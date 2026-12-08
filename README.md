@@ -169,7 +169,7 @@ A rule can combine up to five independently configured triggers with OR semantic
 - 🔌 **Power & Battery:** Charger plugged in / unplugged, battery level rises above or drops below custom percentage.
 - 🔔 **Sound:** Ringer set to normal, vibrate or silent; Do Not Disturb turned on or off (changes made by FlowPilot's own actions are ignored to prevent loops).
 - 💡 **Screen & State:** Screen turned on/off, device unlocked.
-- ⏰ **Schedule & Time:** Daily, weekdays, weekends, or specific days and exact times.
+- ⏰ **Schedule & Time:** Daily, weekdays, weekends, or specific days and exact times, or repeating every N minutes/hours with an optional time window (repeating: next release).
 - 📶 **Connectivity:** Wi-Fi connected/disconnected (any or target SSID), Bluetooth device connected/disconnected.
 - 🎧 **Headset:** Headset connected/disconnected for wired, USB and Bluetooth audio outputs. Fires when the first headset output appears and when the last one is removed (extra devices and the built-in speaker are ignored); no permission needed and nothing is replayed at startup.
 - 🔄 **Sensors & Motion:**

@@ -169,7 +169,7 @@ Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştire
 - 🔌 **Güç & Pil:** Şarja takılma / çıkarılma, pil seviyesinin belirlenen yüzdenin üstüne çıkması veya altına inmesi.
 - 🔔 **Ses:** Zil modunun normal, titreşim veya sessize alınması; Rahatsız Etme'nin açılması / kapanması (FlowPilot'un kendi eylemlerinin yaptığı değişiklikler döngüyü önlemek için yok sayılır).
 - 💡 **Ekran & Durum:** Ekranın açılması / kapanması, kilit ekranının açılması.
-- ⏰ **Zaman & Takvim:** Günlük, hafta içi, hafta sonu veya özel seçili gün ve saatlerde zamanlanmış tetikleme.
+- ⏰ **Zaman & Takvim:** Günlük, hafta içi, hafta sonu veya özel seçili gün ve saatlerde zamanlanmış tetikleme ya da isteğe bağlı saat aralığıyla her N dakikada/saatte bir tekrar (tekrarlama: sonraki sürümde).
 - 📶 **Bağlantılar:** Wi-Fi ağına bağlanma / ayrılma (tüm ağlar veya belirli SSID), Bluetooth cihazına bağlanma / ayrılma.
 - 🎧 **Kulaklık:** Kablolu, USB ve Bluetooth ses çıkışları için kulaklık bağlandı / çıkarıldı. İlk kulaklık çıkışı göründüğünde ve sonuncusu kaldırıldığında tetiklenir (ek cihazlar ve dahili hoparlör yok sayılır); izin gerekmez ve açılışta eski durum tekrar işlenmez.
 - 🔄 **Sensörler & Hareket:**
