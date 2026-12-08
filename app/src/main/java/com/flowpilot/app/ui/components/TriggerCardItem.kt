@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -29,12 +30,20 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
 import com.flowpilot.app.data.model.SmsMatchMode
 import com.flowpilot.app.data.model.NotificationMatchMode
+import com.flowpilot.app.data.model.TriggerDefinition
 import com.flowpilot.app.data.model.TriggerEvent
+import com.flowpilot.app.engine.nextIntervalOccurrence
+import com.flowpilot.app.ui.util.formatIntervalScheduleSummary
+import com.flowpilot.app.ui.util.formatNextIntervalRun
 import com.flowpilot.app.ui.util.localizedLabel
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.math.roundToInt
 
 fun triggerIcon(event: TriggerEvent): ImageVector = when (event) {
@@ -124,6 +133,12 @@ fun TriggerCardItem(
     scheduledDays: Set<Int> = emptySet(),
     onOpenTimePicker: () -> Unit = {},
     onDaysChange: (Set<Int>) -> Unit = {},
+    intervalMinutes: Int? = null,
+    windowStartMinute: Int? = null,
+    windowEndMinute: Int? = null,
+    onIntervalConfigChange: (Int?, Int?, Int?) -> Unit = { _, _, _ -> },
+    onOpenWindowStartPicker: () -> Unit = {},
+    onOpenWindowEndPicker: () -> Unit = {},
     // Battery
     batteryLevel: Int = 50,
     onBatteryLevelChange: (Int) -> Unit = {},
@@ -261,7 +276,15 @@ fun TriggerCardItem(
                         TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> if (pkg.isEmpty()) stringResource(R.string.tap_to_choose_app) else appName.ifBlank { pkg }
                         TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED -> if (wifiSsid.isBlank()) stringResource(R.string.trigger_wifi_any) else wifiSsid
                         TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED -> if (bluetoothAddress.isBlank()) stringResource(R.string.bluetooth_device_choose) else bluetoothName.ifBlank { bluetoothAddress }
-                        TriggerEvent.TIME_SCHEDULE -> "%02d:%02d".format(scheduledMinute / 60, scheduledMinute % 60)
+                        TriggerEvent.TIME_SCHEDULE -> if (intervalMinutes != null) {
+                            if (intervalMinutes in 1..1440) {
+                                formatIntervalScheduleSummary(context, intervalMinutes, windowStartMinute, windowEndMinute)
+                            } else {
+                                stringResource(R.string.schedule_mode_repeating)
+                            }
+                        } else {
+                            "%02d:%02d".format(scheduledMinute / 60, scheduledMinute % 60)
+                        }
                         TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> stringResource(R.string.detail_threshold_battery, batteryLevel)
                         TriggerEvent.CHARGER_CONNECTED -> stringResource(R.string.trigger_charger_connected_desc)
                         TriggerEvent.CHARGER_DISCONNECTED -> stringResource(R.string.trigger_charger_disconnected_desc)
@@ -352,22 +375,250 @@ fun TriggerCardItem(
                     }
                 }
                 TriggerEvent.TIME_SCHEDULE -> {
+                    val isRepeating = intervalMinutes != null
                     Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedCard(
-                            onClick = onOpenTimePicker,
-                            shape = RoundedCornerShape(12.dp),
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        SegmentedButton(
+                            selected = !isRepeating,
+                            onClick = {
+                                if (isRepeating) onIntervalConfigChange(null, null, null)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                            label = { Text(stringResource(R.string.schedule_mode_fixed)) },
+                        )
+                        SegmentedButton(
+                            selected = isRepeating,
+                            onClick = {
+                                if (!isRepeating) onIntervalConfigChange(15, null, null)
+                            },
+                            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                            label = { Text(stringResource(R.string.schedule_mode_repeating)) },
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    if (intervalMinutes == null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Schedule, null, tint = accent, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("%02d:%02d".format(scheduledMinute / 60, scheduledMinute % 60), style = MaterialTheme.typography.titleMedium)
+                            OutlinedCard(
+                                onClick = onOpenTimePicker,
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Schedule, null, tint = accent, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("%02d:%02d".format(scheduledMinute / 60, scheduledMinute % 60), style = MaterialTheme.typography.titleMedium)
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FilterChip(
+                                    selected = scheduledDays.isEmpty(),
+                                    onClick = { onDaysChange(emptySet()) },
+                                    label = { Text(stringResource(R.string.schedule_daily)) },
+                                )
+                                FilterChip(
+                                    selected = scheduledDays == setOf(1, 2, 3, 4, 5),
+                                    onClick = { onDaysChange(setOf(1, 2, 3, 4, 5)) },
+                                    label = { Text(stringResource(R.string.schedule_weekdays)) },
+                                )
                             }
                         }
+                        ScheduleDayOfWeekChips(scheduledDays = scheduledDays, onDaysChange = onDaysChange)
+                    } else {
+                        var useHours by remember(isRepeating) {
+                            mutableStateOf(intervalMinutes > 0 && intervalMinutes % 60 == 0)
+                        }
+                        var intervalText by remember(isRepeating) {
+                            mutableStateOf(
+                                when {
+                                    intervalMinutes <= 0 -> ""
+                                    intervalMinutes % 60 == 0 -> (intervalMinutes / 60).toString()
+                                    else -> intervalMinutes.toString()
+                                }
+                            )
+                        }
+                        LaunchedEffect(intervalMinutes) {
+                            if (intervalMinutes > 0) {
+                                val currentParsed = intervalText.toIntOrNull()
+                                val currentTotal = if (currentParsed != null && currentParsed > 0) {
+                                    if (useHours) currentParsed * 60 else currentParsed
+                                } else 0
+                                if (currentTotal != intervalMinutes) {
+                                    if (intervalMinutes % 60 == 0) {
+                                        useHours = true
+                                        intervalText = (intervalMinutes / 60).toString()
+                                    } else {
+                                        useHours = false
+                                        intervalText = intervalMinutes.toString()
+                                    }
+                                }
+                            }
+                        }
+                        val intervalInvalid = intervalMinutes !in 1..1440
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OutlinedTextField(
+                                value = intervalText,
+                                onValueChange = { raw ->
+                                    val digits = raw.filter { it.isDigit() }.take(4)
+                                    intervalText = digits
+                                    val parsed = digits.toIntOrNull()
+                                    val total = if (parsed != null && parsed > 0) {
+                                        if (useHours) parsed * 60 else parsed
+                                    } else 0
+                                    onIntervalConfigChange(total, windowStartMinute, windowEndMinute)
+                                },
+                                label = { Text(stringResource(R.string.schedule_interval_label)) },
+                                isError = intervalInvalid,
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Number,
+                                    imeAction = ImeAction.Done,
+                                ),
+                                modifier = Modifier.weight(1f),
+                            )
+                            FilterChip(
+                                selected = !useHours,
+                                onClick = {
+                                    if (useHours) {
+                                        useHours = false
+                                        val parsed = intervalText.toIntOrNull()
+                                        val total = if (parsed != null && parsed > 0) parsed else 0
+                                        onIntervalConfigChange(total, windowStartMinute, windowEndMinute)
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.schedule_unit_minutes)) },
+                            )
+                            FilterChip(
+                                selected = useHours,
+                                onClick = {
+                                    if (!useHours) {
+                                        useHours = true
+                                        val parsed = intervalText.toIntOrNull()
+                                        val total = if (parsed != null && parsed > 0) parsed * 60 else 0
+                                        onIntervalConfigChange(total, windowStartMinute, windowEndMinute)
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.schedule_unit_hours)) },
+                            )
+                        }
+                        if (intervalInvalid) {
+                            Text(
+                                text = stringResource(R.string.schedule_interval_error),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+
+                        val hasWindow = windowStartMinute != null && windowEndMinute != null
+                        val windowInvalid = hasWindow && windowStartMinute == windowEndMinute
+                        val isOvernight = windowStartMinute != null && windowEndMinute != null && windowStartMinute > windowEndMinute
+
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.schedule_window_switch),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            FollowSwitch(
+                                checked = hasWindow,
+                                onCheckedChange = { enabled ->
+                                    if (enabled) {
+                                        onIntervalConfigChange(intervalMinutes, 8 * 60, 22 * 60)
+                                    } else {
+                                        onIntervalConfigChange(intervalMinutes, null, null)
+                                    }
+                                },
+                            )
+                        }
+
+                        if (windowStartMinute != null && windowEndMinute != null) {
+                            val startMin = windowStartMinute
+                            val endMin = windowEndMinute
+                            val cardBorder = if (windowInvalid) {
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+                            } else {
+                                CardDefaults.outlinedCardBorder()
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                OutlinedCard(
+                                    onClick = onOpenWindowStartPicker,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = cardBorder,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Default.Schedule, null, tint = accent, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Column {
+                                            Text(
+                                                text = stringResource(R.string.schedule_window_start),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = "%02d:%02d".format(startMin / 60, startMin % 60),
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+                                        }
+                                    }
+                                }
+                                OutlinedCard(
+                                    onClick = onOpenWindowEndPicker,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = cardBorder,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Row(
+                                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Default.Schedule, null, tint = accent, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Column {
+                                            Text(
+                                                text = stringResource(R.string.schedule_window_end),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Text(
+                                                text = "%02d:%02d".format(endMin / 60, endMin % 60),
+                                                style = MaterialTheme.typography.titleMedium,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            if (windowInvalid) {
+                                Text(
+                                    text = stringResource(R.string.schedule_window_same_error),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             FilterChip(
                                 selected = scheduledDays.isEmpty(),
@@ -380,26 +631,38 @@ fun TriggerCardItem(
                                 label = { Text(stringResource(R.string.schedule_weekdays)) },
                             )
                         }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        listOf(
-                            1 to R.string.day_m,
-                            2 to R.string.day_t,
-                            3 to R.string.day_w,
-                            4 to R.string.day_th,
-                            5 to R.string.day_f,
-                            6 to R.string.day_sa,
-                            7 to R.string.day_su,
-                        ).forEach { (day, labelRes) ->
-                            FilterChip(
-                                selected = scheduledDays.isNotEmpty() && day in scheduledDays,
-                                onClick = {
-                                    val next = if (day in scheduledDays) scheduledDays - day else scheduledDays + day
-                                    onDaysChange(next)
-                                },
-                                label = { Text(stringResource(labelRes)) },
+                        ScheduleDayOfWeekChips(scheduledDays = scheduledDays, onDaysChange = onDaysChange)
+
+                        val nextRun = remember(intervalMinutes, windowStartMinute, windowEndMinute, scheduledDays) {
+                            nextIntervalOccurrence(
+                                TriggerDefinition.Schedule(
+                                    scheduledMinute = scheduledMinute,
+                                    scheduledDays = scheduledDays,
+                                    intervalMinutes = intervalMinutes,
+                                    windowStartMinute = windowStartMinute,
+                                    windowEndMinute = windowEndMinute,
+                                ),
+                                Instant.now(),
+                                ZoneId.systemDefault(),
                             )
                         }
+                        if (nextRun != null) {
+                            Text(
+                                text = formatNextIntervalRun(context, nextRun),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(
+                                if (isOvernight) R.string.schedule_helper_note_overnight
+                                else R.string.schedule_helper_note,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = if (nextRun != null) 2.dp else 8.dp),
+                        )
                     }
                 }
                 TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> {
@@ -957,6 +1220,33 @@ fun TriggerCardItem(
                     // Triggers with no extra configuration
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ScheduleDayOfWeekChips(
+    scheduledDays: Set<Int>,
+    onDaysChange: (Set<Int>) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
+        listOf(
+            1 to R.string.day_m,
+            2 to R.string.day_t,
+            3 to R.string.day_w,
+            4 to R.string.day_th,
+            5 to R.string.day_f,
+            6 to R.string.day_sa,
+            7 to R.string.day_su,
+        ).forEach { (day, labelRes) ->
+            FilterChip(
+                selected = scheduledDays.isNotEmpty() && day in scheduledDays,
+                onClick = {
+                    val next = if (day in scheduledDays) scheduledDays - day else scheduledDays + day
+                    onDaysChange(next)
+                },
+                label = { Text(stringResource(labelRes)) },
+            )
         }
     }
 }

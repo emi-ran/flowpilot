@@ -403,6 +403,53 @@ fun Automation.localizedActionSummary(): String {
     }.joinToString(" + ")
 }
 
+fun formatIntervalScheduleSummary(
+    context: android.content.Context,
+    intervalMinutes: Int,
+    windowStartMinute: Int?,
+    windowEndMinute: Int?,
+): String {
+    val intervalPart = if (intervalMinutes % 60 == 0) {
+        context.getString(R.string.schedule_every_hr, intervalMinutes / 60)
+    } else {
+        context.getString(R.string.schedule_every_min, intervalMinutes)
+    }
+    return if (windowStartMinute != null && windowEndMinute != null && windowStartMinute != windowEndMinute) {
+        val windowPart = "%02d:%02d–%02d:%02d".format(
+            windowStartMinute / 60,
+            windowStartMinute % 60,
+            windowEndMinute / 60,
+            windowEndMinute % 60,
+        )
+        "$intervalPart · $windowPart"
+    } else {
+        intervalPart
+    }
+}
+
+fun formatNextIntervalRun(
+    context: android.content.Context,
+    next: java.time.Instant,
+    zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+): String {
+    val nowDate = java.time.Instant.now().atZone(zone).toLocalDate()
+    val nextZdt = next.atZone(zone)
+    val nextDate = nextZdt.toLocalDate()
+    val timeText = "%02d:%02d".format(nextZdt.hour, nextZdt.minute)
+    val formatted = when {
+        nextDate == nowDate -> timeText
+        nextDate == nowDate.plusDays(1) -> context.getString(R.string.schedule_next_run_tomorrow, timeText)
+        else -> {
+            val locale = context.resources.configuration.locales.let {
+                if (!it.isEmpty) it.get(0) else java.util.Locale.getDefault()
+            }
+            val dayText = nextZdt.format(java.time.format.DateTimeFormatter.ofPattern("EEE", locale))
+            "$dayText $timeText"
+        }
+    }
+    return context.getString(R.string.schedule_next_run, formatted)
+}
+
 class LocalizedContextWrapper(
     base: android.content.Context,
     private val localizedConfig: android.content.res.Configuration,

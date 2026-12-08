@@ -112,6 +112,7 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
                 TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> R.string.validation_trigger_app
                 TriggerEvent.NFC_TAG_SCANNED -> R.string.validation_trigger_nfc
                 TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> R.string.validation_trigger_geofence
+                TriggerEvent.TIME_SCHEDULE -> R.string.validation_trigger_schedule
                 else -> R.string.validation_trigger_generic
             }
             val requester = remember { BringIntoViewRequester() }
@@ -301,25 +302,39 @@ private fun TriggerSummaryAction(
     }
 }
 
+private enum class ScheduleTimeTarget { FIXED, WINDOW_START, WINDOW_END }
+
 @Composable
 private fun TriggerDefinitionEditor(view: Automation, onChangeType: () -> Unit, onUpdate: (Automation) -> Unit) {
     val context = LocalContext.current
     var appPicker by remember { mutableStateOf(false) }
     var notificationPicker by remember { mutableStateOf(false) }
     var mediaPicker by remember { mutableStateOf(false) }
-    var timePicker by remember { mutableStateOf(false) }
+    var activeTimePicker by remember { mutableStateOf<ScheduleTimeTarget?>(null) }
     if (appPicker) AppPicker(select = { p, n -> onUpdate(view.copy(appPackage = p, appName = n)); appPicker = false },
         selectedPackage = view.appPackage, onDismiss = { appPicker = false })
     if (notificationPicker) AppPicker(select = { p, n -> onUpdate(view.copy(notificationAppPackage = p, notificationAppName = n)); notificationPicker = false },
         selectedPackage = view.notificationAppPackage, onDismiss = { notificationPicker = false })
     if (mediaPicker) AppPicker(select = { p, _ -> onUpdate(view.copy(mediaTriggerPackage = p)); mediaPicker = false },
         selectedPackage = view.mediaTriggerPackage, onDismiss = { mediaPicker = false })
-    if (timePicker) {
-        DisposableEffect(Unit) {
+    activeTimePicker?.let { target ->
+        DisposableEffect(target) {
+            val initialMinute = when (target) {
+                ScheduleTimeTarget.FIXED -> view.scheduledMinute
+                ScheduleTimeTarget.WINDOW_START -> view.windowStartMinute ?: (8 * 60)
+                ScheduleTimeTarget.WINDOW_END -> view.windowEndMinute ?: (22 * 60)
+            }
             val dialog = android.app.TimePickerDialog(context, { _, h, m ->
-                onUpdate(view.copy(scheduledMinute = h * 60 + m)); timePicker = false
-            }, view.scheduledMinute / 60, view.scheduledMinute % 60, true)
-            dialog.setOnCancelListener { timePicker = false }; dialog.show()
+                val minutes = h * 60 + m
+                val updated = when (target) {
+                    ScheduleTimeTarget.FIXED -> view.copy(scheduledMinute = minutes)
+                    ScheduleTimeTarget.WINDOW_START -> view.copy(windowStartMinute = minutes)
+                    ScheduleTimeTarget.WINDOW_END -> view.copy(windowEndMinute = minutes)
+                }
+                onUpdate(updated)
+                activeTimePicker = null
+            }, initialMinute / 60, initialMinute % 60, true)
+            dialog.setOnCancelListener { activeTimePicker = null }; dialog.show()
             onDispose { dialog.dismiss() }
         }
     }
@@ -342,7 +357,11 @@ private fun TriggerDefinitionEditor(view: Automation, onChangeType: () -> Unit, 
         event = view.triggerEvent, onChangeTrigger = onChangeType,
         pkg = view.appPackage, appName = view.appName, onOpenAppPicker = { appPicker = true },
         scheduledMinute = view.scheduledMinute, scheduledDays = view.scheduledDays,
-        onOpenTimePicker = { timePicker = true }, onDaysChange = { onUpdate(view.copy(scheduledDays = it)) },
+        onOpenTimePicker = { activeTimePicker = ScheduleTimeTarget.FIXED }, onDaysChange = { onUpdate(view.copy(scheduledDays = it)) },
+        intervalMinutes = view.intervalMinutes, windowStartMinute = view.windowStartMinute, windowEndMinute = view.windowEndMinute,
+        onIntervalConfigChange = { interval, start, end -> onUpdate(view.copy(intervalMinutes = interval, windowStartMinute = start, windowEndMinute = end)) },
+        onOpenWindowStartPicker = { activeTimePicker = ScheduleTimeTarget.WINDOW_START },
+        onOpenWindowEndPicker = { activeTimePicker = ScheduleTimeTarget.WINDOW_END },
         batteryLevel = view.batteryLevel, onBatteryLevelChange = { onUpdate(view.copy(batteryLevel = it)) },
         wifiSsid = view.wifiSsid, onWifiSsidChange = { onUpdate(view.copy(wifiSsid = it)) },
         bluetoothAddress = view.bluetoothDeviceAddress, bluetoothName = view.bluetoothDeviceName,

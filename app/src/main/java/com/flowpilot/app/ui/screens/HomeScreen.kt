@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
 import com.flowpilot.app.data.model.Automation
+import com.flowpilot.app.data.model.TriggerDefinition
 import com.flowpilot.app.data.model.TriggerEvent
 import com.flowpilot.app.data.model.normalizedTriggers
 import com.flowpilot.app.ui.AppViewModel
@@ -52,6 +53,7 @@ import com.flowpilot.app.ui.components.triggerAccent
 import com.flowpilot.app.ui.components.triggerIcon
 import com.flowpilot.app.ui.components.successAccent
 import com.flowpilot.app.ui.components.AppIconImage
+import com.flowpilot.app.ui.util.formatIntervalScheduleSummary
 import com.flowpilot.app.ui.util.localizedActionSummary
 import com.flowpilot.app.ui.util.localizedLabel
 import com.flowpilot.app.engine.GeofenceDiagnosticStatus
@@ -450,6 +452,7 @@ private fun RuleCard(
     onDuplicate: () -> Unit,
     onPermission: () -> Unit,
 ) {
+    val context = LocalContext.current
     val isRuleEnabled = item.rule.enabled
     val accent = triggerAccent(item.rule.triggerEvent)
     var showOverflow by remember { mutableStateOf(false) }
@@ -550,6 +553,17 @@ private fun RuleCard(
                 )
 
                 val detail = when (item.rule.triggerEvent) {
+                    TriggerEvent.TIME_SCHEDULE -> {
+                        val schedule = item.rule.normalizedTriggers().firstOrNull() as? TriggerDefinition.Schedule
+                        val interval = schedule?.intervalMinutes ?: item.rule.intervalMinutes
+                        val start = schedule?.windowStartMinute ?: item.rule.windowStartMinute
+                        val end = schedule?.windowEndMinute ?: item.rule.windowEndMinute
+                        if (interval != null && interval > 0) {
+                            formatIntervalScheduleSummary(context, interval, start, end)
+                        } else {
+                            ""
+                        }
+                    }
                     TriggerEvent.BATTERY_BELOW,
                     TriggerEvent.BATTERY_ABOVE -> stringResource(R.string.detail_threshold_battery, item.rule.batteryLevel)
                     TriggerEvent.WIFI_CONNECTED,

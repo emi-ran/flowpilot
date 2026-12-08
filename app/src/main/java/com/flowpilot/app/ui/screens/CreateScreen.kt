@@ -131,6 +131,9 @@ fun CreateScreen(
     val now = java.time.LocalTime.now()
     var scheduledMinute by remember { mutableIntStateOf(now.hour * 60 + now.minute) }
     var scheduledDays by remember { mutableStateOf(emptySet<Int>()) }
+    var intervalMinutes by remember { mutableStateOf<Int?>(null) }
+    var windowStartMinute by remember { mutableStateOf<Int?>(null) }
+    var windowEndMinute by remember { mutableStateOf<Int?>(null) }
     var batteryLevel by remember { mutableIntStateOf(50) }
     var wifiSsid by remember { mutableStateOf("") }
     var bluetoothDeviceAddress by remember { mutableStateOf("") }
@@ -256,7 +259,10 @@ fun CreateScreen(
     var showPresets by remember { mutableStateOf(false) }
 
     var triggerItems by remember() { mutableStateOf(listOf<TriggerDefinition>(TriggerDefinition.AppOpened())) }
-    val triggerDefinitions = if (triggerItems.size > 1 || (triggerItems.firstOrNull() as? TriggerDefinition.Notification)?.let { it.notificationTitleFilter.isNotEmpty() || it.notificationMessageFilter.isNotEmpty() || it.notificationTitleMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS || it.notificationMessageMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS } == true) TriggerDefinitions(items = triggerItems) else null
+    val triggerDefinitions = if (triggerItems.size > 1 ||
+        (triggerItems.firstOrNull() as? TriggerDefinition.Notification)?.let { it.notificationTitleFilter.isNotEmpty() || it.notificationMessageFilter.isNotEmpty() || it.notificationTitleMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS || it.notificationMessageMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS } == true ||
+        (triggerItems.firstOrNull() as? TriggerDefinition.Schedule)?.intervalMinutes != null
+    ) TriggerDefinitions(items = triggerItems) else null
     val invalidAction = when {
                                     ActionType.CREATE_CALENDAR_EVENT in actions && (!calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) || !com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis)) -> ActionType.CREATE_CALENDAR_EVENT
                                     ActionType.LAUNCH_APP in actions && launchPackage.isEmpty() -> ActionType.LAUNCH_APP
@@ -301,6 +307,9 @@ fun CreateScreen(
         appName = t.appName
         scheduledMinute = t.scheduledMinute
         scheduledDays = t.scheduledDays
+        intervalMinutes = t.intervalMinutes
+        windowStartMinute = t.windowStartMinute
+        windowEndMinute = t.windowEndMinute
         batteryLevel = t.batteryLevel
         wifiSsid = t.wifiSsid
         bluetoothDeviceAddress = t.bluetoothDeviceAddress
@@ -492,6 +501,9 @@ fun CreateScreen(
                         actionDelays = actions.indices.map { actionDelays.getOrElse(it) { 0 } },
                         scheduledMinute = scheduledMinute,
                         scheduledDays = scheduledDays,
+                        intervalMinutes = intervalMinutes,
+                        windowStartMinute = windowStartMinute,
+                        windowEndMinute = windowEndMinute,
                         batteryLevel = batteryLevel,
                         wifiSsid = wifiSsid,
                         bluetoothDeviceAddress = bluetoothDeviceAddress,
@@ -701,6 +713,9 @@ fun CreateScreen(
                     batteryLevel = first.batteryLevel
                     scheduledMinute = first.scheduledMinute
                     scheduledDays = first.scheduledDays
+                    intervalMinutes = first.intervalMinutes
+                    windowStartMinute = first.windowStartMinute
+                    windowEndMinute = first.windowEndMinute
                     wifiSsid = first.wifiSsid
                     bluetoothDeviceAddress = first.bluetoothDeviceAddress
                     bluetoothDeviceName = first.bluetoothDeviceName
@@ -1101,6 +1116,9 @@ fun CreateScreen(
                                 lightLux = lightLux,
                                 geofenceName = geofenceName,
                                 geofenceRadiusMeters = geofenceRadiusMeters,
+                                intervalMinutes = intervalMinutes,
+                                windowStartMinute = windowStartMinute,
+                                windowEndMinute = windowEndMinute,
                             )
                         }
                         val conflictCandidate = Automation(
@@ -1111,6 +1129,9 @@ fun CreateScreen(
                             appPackage = pkg,
                             scheduledMinute = scheduledMinute,
                             scheduledDays = scheduledDays,
+                            intervalMinutes = intervalMinutes,
+                            windowStartMinute = windowStartMinute,
+                            windowEndMinute = windowEndMinute,
                             batteryLevel = batteryLevel,
                             wifiSsid = wifiSsid,
                             bluetoothDeviceAddress = bluetoothDeviceAddress,
