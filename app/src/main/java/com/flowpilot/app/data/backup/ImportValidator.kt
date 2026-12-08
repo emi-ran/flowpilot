@@ -9,6 +9,7 @@ import com.flowpilot.app.data.model.SoundPreset
 import com.flowpilot.app.data.model.TriggerDefinitions
 import com.flowpilot.app.data.model.normalizedTriggers
 import com.flowpilot.app.data.model.triggerViews
+import com.flowpilot.app.data.model.validIntervalConfig
 import com.flowpilot.app.engine.NfcTagUtils
 import com.flowpilot.app.actions.TemplateRenderer
 import com.flowpilot.app.actions.WebhookExecutor
@@ -163,7 +164,7 @@ internal object ImportValidator {
             require(r.actions.size <= MAX_ITEMS && r.actionDelays.size <= MAX_ITEMS && r.conditions.size <= MAX_ITEMS) { "Too many rule items" }
             require(r.actionDelays.size <= r.effectiveActions.size && r.actionDelays.all { it in 0..300 }) { "Invalid action delays" }
             when (r.triggerEvent) {
-                TriggerEvent.TIME_SCHEDULE -> require(r.scheduledMinute in 0..1439 && r.scheduledDays.all { it in 1..7 }) { "Invalid schedule" }
+                TriggerEvent.TIME_SCHEDULE -> require(r.scheduledMinute in 0..1439 && r.scheduledDays.all { it in 1..7 } && validIntervalConfig(r.intervalMinutes, r.windowStartMinute, r.windowEndMinute)) { "Invalid schedule" }
                 TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> require(r.batteryLevel in 0..100) { "Invalid battery level" }
                 TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> require(r.lightLux in 0..1000000) { "Invalid light level" }
                 TriggerEvent.DEVICE_SHAKE -> require(

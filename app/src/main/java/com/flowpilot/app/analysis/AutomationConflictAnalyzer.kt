@@ -97,7 +97,7 @@ object AutomationConflictAnalyzer {
             TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED ->
                 TriggerTargetMatcher.bluetoothTargetsMatch(a.bluetoothDeviceAddress, b.bluetoothDeviceAddress)
             TriggerEvent.NFC_TAG_SCANNED -> TriggerTargetMatcher.nfcTargetsMatch(a.nfcTagId, b.nfcTagId)
-            TriggerEvent.TIME_SCHEDULE -> TriggerTargetMatcher.scheduleTargetsOverlap(
+            TriggerEvent.TIME_SCHEDULE -> a.intervalMinutes != null || b.intervalMinutes != null || TriggerTargetMatcher.scheduleTargetsOverlap(
                 a.scheduledMinute, a.scheduledDays, b.scheduledMinute, b.scheduledDays,
             )
             TriggerEvent.NOTIFICATION_RECEIVED ->
@@ -108,6 +108,7 @@ object AutomationConflictAnalyzer {
     }
 
     private fun triggerOverlapIsCertain(a: Automation, b: Automation): Boolean = when (a.triggerEvent) {
+        TriggerEvent.TIME_SCHEDULE -> a.intervalMinutes == null && b.intervalMinutes == null
         TriggerEvent.NOTIFICATION_RECEIVED ->
             TriggerTargetMatcher.notificationKeywordsCertainlyOverlap(a.notificationKeyword, b.notificationKeyword) &&
                 a.notificationTitleFilter.isBlank() && b.notificationTitleFilter.isBlank() &&

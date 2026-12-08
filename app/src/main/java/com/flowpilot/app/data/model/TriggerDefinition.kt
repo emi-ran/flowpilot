@@ -58,7 +58,7 @@ sealed interface TriggerDefinition {
     }
     @Serializable
     @SerialName("TIME_SCHEDULE")
-    data class Schedule(val scheduledMinute: Int = 0, val scheduledDays: Set<Int> = emptySet()) : TriggerDefinition {
+    data class Schedule(val scheduledMinute: Int = 0, val scheduledDays: Set<Int> = emptySet(), val intervalMinutes: Int? = null, val windowStartMinute: Int? = null, val windowEndMinute: Int? = null) : TriggerDefinition {
         override val event: TriggerEvent get() = TriggerEvent.TIME_SCHEDULE
     }
     @Serializable
@@ -220,7 +220,7 @@ fun Automation.legacyTriggerDefinition(): TriggerDefinition = when (triggerEvent
     TriggerEvent.BATTERY_ABOVE -> TriggerDefinition.BatteryAbove(batteryLevel)
     TriggerEvent.SCREEN_ON -> TriggerDefinition.ScreenOn
     TriggerEvent.SCREEN_OFF -> TriggerDefinition.ScreenOff
-    TriggerEvent.TIME_SCHEDULE -> TriggerDefinition.Schedule(scheduledMinute, scheduledDays)
+    TriggerEvent.TIME_SCHEDULE -> TriggerDefinition.Schedule(scheduledMinute, scheduledDays, intervalMinutes, windowStartMinute, windowEndMinute)
     TriggerEvent.WIFI_CONNECTED -> TriggerDefinition.WifiConnected(wifiSsid)
     TriggerEvent.WIFI_DISCONNECTED -> TriggerDefinition.WifiDisconnected(wifiSsid)
     TriggerEvent.BLUETOOTH_CONNECTED -> TriggerDefinition.BluetoothConnected(bluetoothDeviceAddress, bluetoothDeviceName)
@@ -262,7 +262,7 @@ fun Automation.withTrigger(definition: TriggerDefinition): Automation = when (de
     is TriggerDefinition.BatteryAbove -> copy(triggerEvent = definition.event, triggerDefinitions = null, batteryLevel = definition.batteryLevel)
     TriggerDefinition.ScreenOn -> copy(triggerEvent = definition.event, triggerDefinitions = null)
     TriggerDefinition.ScreenOff -> copy(triggerEvent = definition.event, triggerDefinitions = null)
-    is TriggerDefinition.Schedule -> copy(triggerEvent = definition.event, triggerDefinitions = null, scheduledMinute = definition.scheduledMinute, scheduledDays = definition.scheduledDays)
+    is TriggerDefinition.Schedule -> copy(triggerEvent = definition.event, triggerDefinitions = null, scheduledMinute = definition.scheduledMinute, scheduledDays = definition.scheduledDays, intervalMinutes = definition.intervalMinutes, windowStartMinute = definition.windowStartMinute, windowEndMinute = definition.windowEndMinute)
     is TriggerDefinition.WifiConnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, wifiSsid = definition.wifiSsid)
     is TriggerDefinition.WifiDisconnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, wifiSsid = definition.wifiSsid)
     is TriggerDefinition.BluetoothConnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, bluetoothDeviceAddress = definition.bluetoothDeviceAddress, bluetoothDeviceName = definition.bluetoothDeviceName)
@@ -313,7 +313,7 @@ fun TriggerDefinition.isValidTriggerDefinition(): Boolean {
     val r = Automation(id = "", name = "", createdAt = 0).withTrigger(this)
     return when (event) {
         TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$").matches(r.appPackage)
-        TriggerEvent.TIME_SCHEDULE -> r.scheduledMinute in 0..1439 && r.scheduledDays.all { it in 1..7 }
+        TriggerEvent.TIME_SCHEDULE -> r.scheduledMinute in 0..1439 && r.scheduledDays.all { it in 1..7 } && validIntervalConfig(r.intervalMinutes, r.windowStartMinute, r.windowEndMinute)
         TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> r.batteryLevel in 0..100
         TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> r.lightLux in 0..1_000_000
         TriggerEvent.DEVICE_SHAKE -> r.shakeThreshold.isFinite() && r.shakeThreshold in Automation.MIN_SHAKE_THRESHOLD..Automation.MAX_SHAKE_THRESHOLD
@@ -338,3 +338,9 @@ fun List<Automation>.geofenceRegistrationViews(): List<Automation> = flatMap { r
         )
     }
 }
+
+/** Null interval denotes a legacy fixed-time schedule. */
+fun validIntervalConfig(interval: Int?, start: Int?, end: Int?): Boolean =
+    if (interval == null) start == null && end == null
+    else interval in 1..1440 && ((start == null && end == null) ||
+        (start != null && end != null && start in 0..1439 && end in 0..1439 && start != end))

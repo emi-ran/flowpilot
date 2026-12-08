@@ -38,6 +38,15 @@ class ImportValidatorTest {
         }
     }
 
+    @Test fun intervalSchedulesAreValidatedAtImport() {
+        val schedule = TriggerDefinition.Schedule(intervalMinutes = 15, windowStartMinute = 60, windowEndMinute = 120)
+        fun intervalRule(value: TriggerDefinition.Schedule) = rule(triggerDefinitions = TriggerDefinitions(items = listOf(value)), actions = listOf(ActionType.NFC_ON))
+        ImportValidator.validate(listOf(intervalRule(schedule)))
+        assertRejected(intervalRule(schedule.copy(intervalMinutes = 1441)))
+        assertRejected(intervalRule(schedule.copy(windowEndMinute = 60)))
+        assertRejected(intervalRule(schedule.copy(windowEndMinute = null)))
+    }
+
     @Test fun dismissNotificationRequiresNotificationTrigger() {
         val dismiss = listOf(ActionType.DISMISS_NOTIFICATION)
         ImportValidator.validate(listOf(rule(actions = dismiss)))

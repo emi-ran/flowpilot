@@ -356,6 +356,9 @@ data class Automation(
     val appName: String = "",
     val scheduledMinute: Int = 0,
     val scheduledDays: Set<Int> = emptySet(),
+    val intervalMinutes: Int? = null,
+    val windowStartMinute: Int? = null,
+    val windowEndMinute: Int? = null,
     val batteryLevel: Int = 50,
     val wifiSsid: String = "",
     /** Bonded Bluetooth device selected for Bluetooth trigger matching. */
