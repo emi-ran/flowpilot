@@ -16,7 +16,7 @@ object ScheduleEvaluator {
         val minute = now.hour * 60 + now.minute
         val day = now.dayOfWeek.value
         return rules.triggerViews().filter { rule ->
-            rule.enabled && rule.triggerEvent == TriggerEvent.TIME_SCHEDULE &&
+            rule.enabled && rule.triggerEvent == TriggerEvent.TIME_SCHEDULE && rule.intervalMinutes == null &&
                 !rule.isCoolingDown(nowMs) &&
                 TriggerTargetMatcher.scheduleTargetMatches(rule.scheduledMinute, rule.scheduledDays, minute, day) &&
                 RuleEvaluator.matchesRuleConditions(rule, liveState, nowMs)

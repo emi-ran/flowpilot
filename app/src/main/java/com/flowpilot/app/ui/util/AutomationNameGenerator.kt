@@ -22,16 +22,23 @@ fun automaticAutomationName(
     lightLux: Int,
     geofenceName: String,
     geofenceRadiusMeters: Int,
+    intervalMinutes: Int? = null,
+    windowStartMinute: Int? = null,
+    windowEndMinute: Int? = null,
 ): String {
     val summary = actions.joinToString(" + ") { context.getString(it.labelRes) }
     val triggerLabel = context.getString(trigger.labelRes)
     return when (trigger) {
-        TriggerEvent.TIME_SCHEDULE -> context.getString(
-            R.string.automatic_name_schedule,
-            scheduledMinute / 60,
-            scheduledMinute % 60,
-            summary,
-        )
+        TriggerEvent.TIME_SCHEDULE -> if (intervalMinutes != null && intervalMinutes > 0) {
+            "${formatIntervalScheduleSummary(context, intervalMinutes, windowStartMinute, windowEndMinute)} · $summary"
+        } else {
+            context.getString(
+                R.string.automatic_name_schedule,
+                scheduledMinute / 60,
+                scheduledMinute % 60,
+                summary,
+            )
+        }
         TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> "$triggerLabel $batteryLevel% · $summary"
         TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED ->
             "$triggerLabel ${wifiSsid.ifBlank { context.getString(R.string.automatic_name_any_wifi) }} · $summary"

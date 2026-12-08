@@ -432,7 +432,7 @@ fun TriggerPicker(selected: TriggerEvent, select: (TriggerEvent) -> Unit, onDism
                         subtitle = context.getString(TriggerEvent.TIME_SCHEDULE.descriptionRes),
                         icon = Icons.Default.Schedule,
                         iconTint = Color(0xFFCE93D8),
-                        keywords = listOf("time", "clock", "alarm", "schedule", "daily", "days", "cron", "minute"),
+                        keywords = listOf("time", "clock", "alarm", "schedule", "daily", "days", "cron", "minute", "repeat", "repeating", "interval", "every", "hour"),
                     ),
                 ),
             ),

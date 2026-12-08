@@ -392,6 +392,7 @@ class AutomationEngine(
     @Volatile
     private var state: ForegroundState = ForegroundState()
     private val scheduleWindow = ScheduleWindow()
+    private val intervalScheduleWindow = IntervalScheduleWindow()
     private val triggerDeduplicator = TriggerExecutionDeduplicator()
 
     @Synchronized
@@ -421,6 +422,7 @@ class AutomationEngine(
 
     private suspend fun runLoop() = coroutineScope {
         scheduleWindow.advance(LocalDateTime.now())
+        intervalScheduleWindow.reset(java.time.Instant.now(), java.time.ZoneId.systemDefault())
         tracker.reset()
         state = ForegroundState()
         reconcileListeners(repository.automations.first())
@@ -634,6 +636,19 @@ class AutomationEngine(
     }
 
     private suspend fun pollSchedules(liveState: LiveSystemState) {
+        val intervalRules = repository.automations.first().triggerViews().filter {
+            it.enabled && it.triggerEvent == TriggerEvent.TIME_SCHEDULE && it.intervalMinutes != null
+        }
+        val now = java.time.Instant.now()
+        val occurrences = intervalScheduleWindow.advance(now, java.time.ZoneId.systemDefault(), intervalRules.map {
+            com.flowpilot.app.data.model.TriggerDefinition.Schedule(it.scheduledMinute, it.scheduledDays, it.intervalMinutes, it.windowStartMinute, it.windowEndMinute)
+        })
+        for ((index, occurrence) in occurrences) {
+            val rule = intervalRules[index]
+            if (!rule.isCoolingDown(now.toEpochMilli()) && RuleEvaluator.matchesRuleConditions(rule, liveState, now.toEpochMilli())) {
+                executeAll(listOf(rule), liveState = liveState, eventContext = EventTemplateContext.live(liveState), eventId = occurrence.toString())
+            }
+        }
         if (!TriggerListenerDemand.from(repository.automations.first()).needs(TriggerEvent.TIME_SCHEDULE)) {
             scheduleWindow.advance(LocalDateTime.now())
             return

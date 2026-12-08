@@ -119,8 +119,12 @@ fun DetailScreen(
     var pendingSave by remember(initialRule.id) { mutableStateOf<Automation?>(null) }
     var pendingConflicts by remember(initialRule.id) { mutableStateOf<List<AutomationConflict>>(emptyList()) }
     var event by remember(initialRule.id) { mutableStateOf(initialRule.triggerEvent) }
+    val initialSchedule = initialRule.normalizedTriggers().firstOrNull() as? TriggerDefinition.Schedule
     var scheduledMinute by remember(initialRule.id) { mutableIntStateOf(initialRule.scheduledMinute) }
     var scheduledDays by remember(initialRule.id) { mutableStateOf(initialRule.scheduledDays) }
+    var intervalMinutes by remember(initialRule.id) { mutableStateOf(initialSchedule?.intervalMinutes ?: initialRule.intervalMinutes) }
+    var windowStartMinute by remember(initialRule.id) { mutableStateOf(initialSchedule?.windowStartMinute ?: initialRule.windowStartMinute) }
+    var windowEndMinute by remember(initialRule.id) { mutableStateOf(initialSchedule?.windowEndMinute ?: initialRule.windowEndMinute) }
     var batteryLevel by remember(initialRule.id) { mutableIntStateOf(initialRule.batteryLevel) }
     var wifiSsid by remember(initialRule.id) { mutableStateOf(initialRule.wifiSsid) }
     var bluetoothDeviceAddress by remember(initialRule.id) { mutableStateOf(initialRule.bluetoothDeviceAddress) }
@@ -301,6 +305,9 @@ fun DetailScreen(
         actionDelays = actions.indices.map { actionDelays.getOrElse(it) { 0 } },
         scheduledMinute = scheduledMinute,
         scheduledDays = scheduledDays,
+        intervalMinutes = intervalMinutes,
+        windowStartMinute = windowStartMinute,
+        windowEndMinute = windowEndMinute,
         batteryLevel = batteryLevel,
         wifiSsid = wifiSsid,
         bluetoothDeviceAddress = bluetoothDeviceAddress,
@@ -607,6 +614,9 @@ fun DetailScreen(
                     batteryLevel = first.batteryLevel
                     scheduledMinute = first.scheduledMinute
                     scheduledDays = first.scheduledDays
+                    intervalMinutes = first.intervalMinutes
+                    windowStartMinute = first.windowStartMinute
+                    windowEndMinute = first.windowEndMinute
                     wifiSsid = first.wifiSsid
                     bluetoothDeviceAddress = first.bluetoothDeviceAddress
                     bluetoothDeviceName = first.bluetoothDeviceName
@@ -1059,6 +1069,9 @@ fun DetailScreen(
                                 lightLux = lightLux,
                                 geofenceName = geofenceName,
                                 geofenceRadiusMeters = geofenceRadiusMeters,
+                                intervalMinutes = intervalMinutes,
+                                windowStartMinute = windowStartMinute,
+                                windowEndMinute = windowEndMinute,
                             )
                         }
                         val updatedRule = draftRule(finalName)
