@@ -18,8 +18,10 @@ fun nextIntervalOccurrence(config: TriggerDefinition.Schedule, after: Instant, z
         val startMinute = config.windowStartMinute ?: 0
         val endMinute = config.windowEndMinute
         val anchorLocal = date.atStartOfDay().plusMinutes(startMinute.toLong())
-        // A nonexistent local anchor is not an occurrence; atZone advances to the first valid time.
-        val anchor = anchorLocal.atZone(zone).toInstant()
+        // A window start inside a DST gap begins at the first real instant after the gap. atZone would shift
+        // it by the whole gap length (02:30 -> 03:30) and could skip real minutes still inside the window.
+        val gap = zone.rules.getTransition(anchorLocal)?.takeIf { it.isGap }
+        val anchor = (gap?.instant ?: anchorLocal.atZone(zone).toInstant())
         val endDate = if (endMinute != null && startMinute > endMinute) date.plusDays(1) else date
         val endLocal = if (endMinute == null) date.plusDays(1).atStartOfDay() else endDate.atStartOfDay().plusMinutes(endMinute.toLong())
         val step = interval * 60L

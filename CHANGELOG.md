@@ -26,6 +26,7 @@ All notable FlowPilot changes are documented here.
 - Move remaining hardcoded English and Turkish UI, notification and accessibility text into localized string resources (EN/TR).
 - Update the website's v2.3.0 feature, privacy, backup and Shizuku guidance, and organize release notes, plans and reviews into dedicated documentation directories.
 ### Fixed
+- Repeating interval schedules whose window start falls inside a forward DST gap now begin at the first real minute after the gap (for example a 02:30–03:15 window starts at 03:00 on the spring-forward day) instead of skipping the whole window. A window that lies entirely inside the gap has no occurrence that day.
 - Time triggers no longer replay local times skipped by a forward clock change (DST): catch-up now ignores minutes that never existed in the device's time zone.
 - Prevent JSON injection through template variables: values substituted into JSON commands and JSON webhook bodies (notification text, SMS body, etc.) are now JSON-escaped, so quotes, backslashes and control characters can no longer break out of strings or add keys.
 - Refuse rule writes when stored rules are unreadable instead of overwriting them with an empty list; the raw data is backed up and the rules screen no longer crashes. Orphan TTS audio cleanup is skipped while rules are unreadable.
