@@ -413,6 +413,11 @@
     <string name="dialog_delete_single_confirm">\'%1$s\' otomasyonunu silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</string>
     <string name="dialog_delete_selected_confirm">%1$d otomasyonu silmek istediğinize emin misiniz? Bu işlem geri alınamaz.</string>
     <string name="selected_count">%1$d seçildi</string>
+    <string name="btn_enable_selected">Seçilenleri aç</string>
+    <string name="btn_disable_selected">Seçilenleri kapat</string>
+    <string name="bulk_enable_skipped">%1$d açıldı, çakışması olan %2$d atlandı</string>
+    <string name="home_search_hint">Kurallarda ara</string>
+    <string name="btn_clear_search">Aramayı temizle</string>
     <string name="btn_select_all">Tümünü seç</string>
     <string name="btn_deselect_all">Seçimi kaldır</string>
     <string name="content_desc_cancel_selection">Seçimi iptal et</string>
