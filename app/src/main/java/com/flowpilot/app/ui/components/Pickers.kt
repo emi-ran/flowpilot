@@ -1436,15 +1436,30 @@ fun <T> ModernChoiceDialog(
                                 )
                             }
                             items(
-                                items = group.items,
-                                key = { "${group.id}-${it.displayTitle(context)}" },
-                            ) { item ->
-                                val selected = isSelected(item.value)
-                                PickerOptionCard(
-                                    item = item,
-                                    selected = selected,
-                                    onClick = { onSelect(item.value) },
-                                )
+                                items = group.items.toPickerRows(),
+                                key = { "${group.id}-${it.first().displayTitle(context)}" },
+                            ) { row ->
+                                if (row.size == 1) {
+                                    val item = row[0]
+                                    PickerOptionCard(
+                                        item = item,
+                                        selected = isSelected(item.value),
+                                        onClick = { onSelect(item.value) },
+                                    )
+                                } else {
+                                    // On/off twins share one row to keep the list short.
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        row.forEach { item ->
+                                            PickerOptionCard(
+                                                item = item,
+                                                selected = isSelected(item.value),
+                                                onClick = { onSelect(item.value) },
+                                                compact = true,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
+                                }
                             }
                             item(key = "spacer-${group.id}") {
                                 Spacer(Modifier.height(6.dp))
@@ -1455,6 +1470,26 @@ fun <T> ModernChoiceDialog(
             }
         }
     }
+}
+
+/** Groups adjacent `X_ON` / `X_OFF` actions into one two-item row; everything else stays single. */
+private fun <T> List<PickerItem<T>>.toPickerRows(): List<List<PickerItem<T>>> {
+    val rows = mutableListOf<List<PickerItem<T>>>()
+    var i = 0
+    while (i < size) {
+        val current = this[i]
+        val next = getOrNull(i + 1)
+        val a = (current.value as? ActionType)?.name
+        val b = (next?.value as? ActionType)?.name
+        if (a != null && b != null && a.endsWith("_ON") && b == a.removeSuffix("_ON") + "_OFF") {
+            rows += listOf(current, next)
+            i += 2
+        } else {
+            rows += listOf(current)
+            i++
+        }
+    }
+    return rows
 }
 
 /** Category header row with colored leading icon, name and item count pill. */
@@ -1505,10 +1540,16 @@ private fun <T> PickerOptionCard(
     item: PickerItem<T>,
     selected: Boolean,
     onClick: () -> Unit,
+    compact: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val itemTitle = item.displayTitle(context)
-    val itemSubtitle = item.displaySubtitle(context)
+    val needsShizuku = (item.value as? ActionType)?.requirement == CapabilityRequirement.SHIZUKU
+    val itemSubtitle = item.displaySubtitle(context).let {
+        // The requirement is shown as a badge instead of repeating it in every description.
+        if (needsShizuku) it.replace(Regex("\\s*\\((requires Shizuku|Shizuku gerekir)\\)"), "") else it
+    }
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.surfaceContainerHighest
@@ -1530,7 +1571,7 @@ private fun <T> PickerOptionCard(
     val borderStroke = BorderStroke(1.dp, borderColor)
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .selectable(
                 selected = selected,
@@ -1544,7 +1585,7 @@ private fun <T> PickerOptionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val iconBg = (item.iconTint ?: MaterialTheme.colorScheme.primary).copy(alpha = if (selected) 0.25f else 0.15f)
@@ -1552,7 +1593,7 @@ private fun <T> PickerOptionCard(
 
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(iconBg),
                 contentAlignment = Alignment.Center,
@@ -1568,22 +1609,40 @@ private fun <T> PickerOptionCard(
             Spacer(Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = itemTitle,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = itemSubtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = itemTitle,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (needsShizuku && !compact) {
+                        Spacer(Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f),
+                        ) {
+                            Text(
+                                "Shizuku",
+                                style = MaterialTheme.typography.labelSmall,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                }
+                if (!compact) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = itemSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             if (selected) {

@@ -50,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
 import com.flowpilot.app.ui.components.SecondaryActionButton
+import androidx.compose.ui.text.style.TextOverflow
 import com.flowpilot.app.ui.components.SectionHeader
 import com.flowpilot.app.ui.util.automaticAutomationName
 import com.flowpilot.app.ui.util.localizedLabel
@@ -700,6 +701,27 @@ fun CreateScreen(
                 singleLine = true,
             )
 
+            if (actions.isNotEmpty()) {
+                // One-line rule summary: first trigger (+N more) → actions.
+                val extraTriggers = triggerItems.size - 1
+                val whenText = triggerItems.first().event.localizedLabel() +
+                    if (extraTriggers > 0) " +$extraTriggers" else ""
+                val doText = actions.map { it.localizedLabel() }.joinToString(", ")
+                Surface(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                ) {
+                    Text(
+                        "$whenText → $doText",
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+
             SectionHeader(
                 title = stringResource(R.string.section_when),
                 modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
@@ -1009,25 +1031,27 @@ fun CreateScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column(Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { showAdvanced = !showAdvanced },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text(stringResource(R.string.advanced_options), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         val cdText = if (cooldownMinutes == 0) stringResource(R.string.cooldown_none) else "${cooldownMinutes}m"
-                        Text(
-                            stringResource(R.string.cooldown_prefix, cdText),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.advanced_options), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                stringResource(R.string.cooldown_prefix, cdText),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Spacer(Modifier.width(4.dp))
                         Icon(
                             Icons.Default.KeyboardArrowDown,
@@ -1051,8 +1075,6 @@ fun CreateScreen(
                     ) {
                         Column {
                             Spacer(Modifier.height(12.dp))
-                            Text(stringResource(R.string.execution_cooldown), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.height(6.dp))
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
                         }
                     }

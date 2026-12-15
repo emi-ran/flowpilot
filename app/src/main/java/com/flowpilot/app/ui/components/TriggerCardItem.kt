@@ -10,6 +10,9 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -310,7 +313,7 @@ fun TriggerCardItem(
                         TriggerEvent.DND_ENABLED -> stringResource(R.string.trigger_dnd_enabled_desc)
                         TriggerEvent.DND_DISABLED -> stringResource(R.string.trigger_dnd_disabled_desc)
                         TriggerEvent.SMS_RECEIVED -> {
-                            val filterDesc = when (smsMatchMode) {
+                            val filterDesc = when (if (smsKeyword.isBlank()) SmsMatchMode.ANY else smsMatchMode) {
                                 SmsMatchMode.ANY -> stringResource(R.string.sms_any_sms)
                                 SmsMatchMode.CONTAINS -> stringResource(R.string.sms_contains_quoted, smsKeyword)
                                 SmsMatchMode.EQUALS -> stringResource(R.string.sms_equals_quoted, smsKeyword)
@@ -483,30 +486,36 @@ fun TriggerCardItem(
                                 ),
                                 modifier = Modifier.weight(1f),
                             )
-                            FilterChip(
-                                selected = !useHours,
-                                onClick = {
-                                    if (useHours) {
-                                        useHours = false
-                                        val parsed = intervalText.toIntOrNull()
-                                        val total = if (parsed != null && parsed > 0) parsed else 0
-                                        onIntervalConfigChange(total, windowStartMinute, windowEndMinute)
-                                    }
-                                },
-                                label = { Text(stringResource(R.string.schedule_unit_minutes)) },
-                            )
-                            FilterChip(
-                                selected = useHours,
-                                onClick = {
-                                    if (!useHours) {
-                                        useHours = true
-                                        val parsed = intervalText.toIntOrNull()
-                                        val total = if (parsed != null && parsed > 0) parsed * 60 else 0
-                                        onIntervalConfigChange(total, windowStartMinute, windowEndMinute)
-                                    }
-                                },
-                                label = { Text(stringResource(R.string.schedule_unit_hours)) },
-                            )
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.width(176.dp)) {
+                                SegmentedButton(
+                                    selected = !useHours,
+                                    onClick = {
+                                        if (useHours) {
+                                            useHours = false
+                                            val parsed = intervalText.toIntOrNull()
+                                            val total = if (parsed != null && parsed > 0) parsed else 0
+                                            onIntervalConfigChange(total, windowStartMinute, windowEndMinute)
+                                        }
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                    icon = {},
+                                    label = { Text(stringResource(R.string.schedule_unit_minutes), maxLines = 1) },
+                                )
+                                SegmentedButton(
+                                    selected = useHours,
+                                    onClick = {
+                                        if (!useHours) {
+                                            useHours = true
+                                            val parsed = intervalText.toIntOrNull()
+                                            val total = if (parsed != null && parsed > 0) parsed * 60 else 0
+                                            onIntervalConfigChange(total, windowStartMinute, windowEndMinute)
+                                        }
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                    icon = {},
+                                    label = { Text(stringResource(R.string.schedule_unit_hours), maxLines = 1) },
+                                )
+                            }
                         }
                         if (intervalInvalid) {
                             Text(
@@ -889,11 +898,10 @@ fun TriggerCardItem(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    // Presets in a responsive FlowRow
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                     ) {
                         listOf(
                             5 to R.string.light_preset_dark_room,
@@ -902,12 +910,28 @@ fun TriggerCardItem(
                             300 to R.string.light_preset_office,
                             600 to R.string.light_preset_daylight
                         ).forEach { (presetLux, stringRes) ->
-                            FilterChip(
-                                selected = lightLux == presetLux,
+                            val on = lightLux == presetLux
+                            Surface(
                                 onClick = { onLightLuxChange(presetLux) },
-                                label = { Text(stringResource(stringRes), style = MaterialTheme.typography.bodySmall) },
-                                shape = RoundedCornerShape(8.dp),
-                            )
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp),
+                                ) {
+                                    Text("$presetLux", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = if (on) MaterialTheme.colorScheme.onSecondaryContainer else accent)
+                                    Text(
+                                        stringResource(stringRes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                        maxLines = 2,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -972,10 +996,9 @@ fun TriggerCardItem(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(6.dp))
-                    FlowRow(
+                    Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     ) {
                         SmsMatchMode.entries.forEach { mode ->
                             FilterChip(
@@ -1153,21 +1176,6 @@ fun TriggerCardItem(
                         modifier = Modifier.fillMaxWidth(),
                     )
 
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        listOf(50, 100, 150, 250, 500).forEach { radius ->
-                            FilterChip(
-                                selected = geofenceRadiusMeters == radius,
-                                onClick = { onGeofenceRadiusChange(radius) },
-                                label = { Text("${radius}m", style = MaterialTheme.typography.bodySmall) },
-                                shape = RoundedCornerShape(8.dp),
-                            )
-                        }
-                    }
-
                     if (!hasBackgroundPermission) {
                         Spacer(Modifier.height(12.dp))
                         Card(
@@ -1229,7 +1237,7 @@ private fun ScheduleDayOfWeekChips(
     scheduledDays: Set<Int>,
     onDaysChange: (Set<Int>) -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 8.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         listOf(
             1 to R.string.day_m,
             2 to R.string.day_t,
@@ -1245,7 +1253,8 @@ private fun ScheduleDayOfWeekChips(
                     val next = if (day in scheduledDays) scheduledDays - day else scheduledDays + day
                     onDaysChange(next)
                 },
-                label = { Text(stringResource(labelRes)) },
+                label = { Text(stringResource(labelRes), modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1) },
+                modifier = Modifier.weight(1f),
             )
         }
     }
