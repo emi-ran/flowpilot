@@ -196,6 +196,8 @@ Kurallar yalnızca koşulları sağlandığında çalışır. Koşulları VE vey
 - 📶 **Wi-Fi Ağı:** Yalnızca belirli bir Wi-Fi ağına (SSID) bağlıyken çalış.
 - 🎧 **Bluetooth Cihazı / Kulaklık:** Seçili (veya herhangi bir) Bluetooth cihazının ya da kablolu/USB/Bluetooth kulaklığın bağlı olması.
 - 🔕 **Rahatsız Etmeyin, Zil Modu, Uçak Modu:** DND'nin açık olması, zil modunun normal/titreşim/sessiz olması veya Uçak modunun açık olması.
+- 🌐 **Radyolar ve Konum:** Mobil veri, Wi-Fi radyosu veya Konum açık olsun.
+- 🔌 **Şarj Türü / Pil Sıcaklığı:** AC, USB veya kablosuz şarj olsun ya da pil belirli bir sıcaklığın üstünde olsun.
 - 🧩 **İç İçe Mantık:** Koşulları grup başına VE/VEYA ile birleştir, bir grubu tersine çevir ve dört seviyeye kadar iç içe kur.
 
 ---

@@ -1723,6 +1723,30 @@ private fun ConditionEditorCard(
                                 }
                             }
                         }
+                    } else if (cond.type == ConditionType.CHARGER_TYPE) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            listOf(
+                                com.flowpilot.app.data.model.ChargerTypeCondition.AC to R.string.cond_charger_ac,
+                                com.flowpilot.app.data.model.ChargerTypeCondition.USB to R.string.cond_charger_usb,
+                                com.flowpilot.app.data.model.ChargerTypeCondition.WIRELESS to R.string.cond_charger_wireless,
+                            ).forEach { (type, labelRes) ->
+                                FilterChip(
+                                    selected = cond.chargerType == type,
+                                    onClick = { onUpdate(cond.copy(chargerType = type)) },
+                                    label = { Text(stringResource(labelRes)) },
+                                )
+                            }
+                        }
+                    } else if (cond.type == ConditionType.BATTERY_TEMPERATURE_ABOVE) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                            Text("${cond.temperatureC}°C", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(56.dp))
+                            Slider(
+                                value = cond.temperatureC.toFloat(),
+                                onValueChange = { onUpdate(cond.copy(temperatureC = it.toInt())) },
+                                valueRange = 25f..60f,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     } else if (cond.type == ConditionType.RINGER_MODE) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                             listOf(

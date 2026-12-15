@@ -110,6 +110,12 @@ val ActionType.labelRes: Int
         ActionType.AUTO_BRIGHTNESS_ON -> R.string.action_auto_brightness_on
         ActionType.AUTO_BRIGHTNESS_OFF -> R.string.action_auto_brightness_off
         ActionType.LOCK_SCREEN -> R.string.action_lock_screen
+        ActionType.SCREEN_TIMEOUT_15S -> R.string.action_screen_timeout_15s
+        ActionType.SCREEN_TIMEOUT_30S -> R.string.action_screen_timeout_30s
+        ActionType.SCREEN_TIMEOUT_1M -> R.string.action_screen_timeout_1m
+        ActionType.SCREEN_TIMEOUT_5M -> R.string.action_screen_timeout_5m
+        ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_10m
+        ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app
         ActionType.LOCATION_ON -> R.string.action_location_on
         ActionType.LOCATION_OFF -> R.string.action_location_off
@@ -133,6 +139,11 @@ val ConditionType.labelRes: Int
         ConditionType.DND_ON -> R.string.cond_dnd_on
         ConditionType.RINGER_MODE -> R.string.cond_ringer_mode
         ConditionType.AIRPLANE_MODE_ON -> R.string.cond_airplane_mode_on
+        ConditionType.MOBILE_DATA_ON -> R.string.cond_mobile_data_on
+        ConditionType.WIFI_ENABLED -> R.string.cond_wifi_enabled
+        ConditionType.LOCATION_ON -> R.string.cond_location_on
+        ConditionType.CHARGER_TYPE -> R.string.cond_charger_type
+        ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above
     }
 
 @get:StringRes
@@ -314,6 +325,9 @@ val ActionType.descriptionRes: Int
         ActionType.AUTO_BRIGHTNESS_ON -> R.string.action_auto_brightness_on_desc
         ActionType.AUTO_BRIGHTNESS_OFF -> R.string.action_auto_brightness_off_desc
         ActionType.LOCK_SCREEN -> R.string.action_lock_screen_desc
+        ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
+        ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_desc
+        ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot_desc
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app_desc
         ActionType.LOCATION_ON -> R.string.action_location_on_desc
         ActionType.LOCATION_OFF -> R.string.action_location_off_desc
@@ -337,6 +351,11 @@ val ConditionType.descriptionRes: Int
         ConditionType.DND_ON -> R.string.cond_dnd_on_desc
         ConditionType.RINGER_MODE -> R.string.cond_ringer_mode_desc
         ConditionType.AIRPLANE_MODE_ON -> R.string.cond_airplane_mode_on_desc
+        ConditionType.MOBILE_DATA_ON -> R.string.cond_mobile_data_on_desc
+        ConditionType.WIFI_ENABLED -> R.string.cond_wifi_enabled_desc
+        ConditionType.LOCATION_ON -> R.string.cond_location_on_desc
+        ConditionType.CHARGER_TYPE -> R.string.cond_charger_type_desc
+        ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above_desc
     }
 
 @get:StringRes

@@ -2,6 +2,12 @@ package com.flowpilot.app.engine
 
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.location.LocationManager
+import android.net.wifi.WifiManager
+import android.os.BatteryManager
+import androidx.core.location.LocationManagerCompat
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
@@ -21,6 +27,10 @@ data class ConditionStateDemand(
     val dnd: Boolean = false,
     val ringer: Boolean = false,
     val airplane: Boolean = false,
+    val mobileData: Boolean = false,
+    val wifiEnabled: Boolean = false,
+    val location: Boolean = false,
+    val battery: Boolean = false,
 ) {
     companion object {
         fun from(rules: List<Automation>): ConditionStateDemand {
@@ -33,6 +43,10 @@ data class ConditionStateDemand(
                 dnd = ConditionType.DND_ON in types,
                 ringer = ConditionType.RINGER_MODE in types,
                 airplane = ConditionType.AIRPLANE_MODE_ON in types,
+                mobileData = ConditionType.MOBILE_DATA_ON in types,
+                wifiEnabled = ConditionType.WIFI_ENABLED in types,
+                location = ConditionType.LOCATION_ON in types,
+                battery = ConditionType.CHARGER_TYPE in types || ConditionType.BATTERY_TEMPERATURE_ABOVE in types,
             )
         }
     }
@@ -95,6 +109,9 @@ class ConditionStateReader(context: Context) {
         val audio = if (demand.headset || demand.bluetoothDevices) {
             appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         } else null
+        val batteryIntent = if (demand.battery) safe {
+            appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        } else null
         val outputs = if (audio != null) safe { audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList() } else null
         return base.copy(
             connectedBluetoothAddresses = if (demand.bluetoothDevices) {
@@ -117,6 +134,19 @@ class ConditionStateReader(context: Context) {
             isAirplaneModeOn = if (demand.airplane) safe {
                 Settings.Global.getInt(appContext.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
             } else null,
+            isMobileDataOn = if (demand.mobileData) safe {
+                Settings.Global.getInt(appContext.contentResolver, "mobile_data", 1) == 1
+            } else null,
+            isWifiEnabled = if (demand.wifiEnabled) safe {
+                (appContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager)?.isWifiEnabled
+            } else null,
+            isLocationOn = if (demand.location) safe {
+                (appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)
+                    ?.let { LocationManagerCompat.isLocationEnabled(it) }
+            } else null,
+            chargerPlugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
+            batteryTemperatureC = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+                ?.takeIf { it != Int.MIN_VALUE }?.let { it / 10f },
         )
     }
 

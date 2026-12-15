@@ -1,6 +1,7 @@
 package com.flowpilot.app.engine
 
 import com.flowpilot.app.data.model.Automation
+import com.flowpilot.app.data.model.ChargerTypeCondition
 import com.flowpilot.app.data.model.ConditionCombinator
 import com.flowpilot.app.data.model.ConditionNode
 import com.flowpilot.app.data.model.ConditionType
@@ -29,6 +30,16 @@ data class LiveSystemState(
     val ringerMode: RingerModeCondition? = null,
     /** Airplane mode active; null when not read. */
     val isAirplaneModeOn: Boolean? = null,
+    /** Mobile data enabled; null when not read. */
+    val isMobileDataOn: Boolean? = null,
+    /** Wi-Fi radio enabled; null when not read. */
+    val isWifiEnabled: Boolean? = null,
+    /** Location services enabled; null when not read. */
+    val isLocationOn: Boolean? = null,
+    /** BatteryManager plug source (0 = unplugged); null when not read. */
+    val chargerPlugged: Int? = null,
+    /** Battery temperature in degrees Celsius; null when not read. */
+    val batteryTemperatureC: Float? = null,
 )
 
 /** A foreground-app transition event fed into the engine. */
@@ -125,6 +136,18 @@ object RuleEvaluator {
         ConditionType.DND_ON -> state.isDndOn == true
         ConditionType.RINGER_MODE -> state.ringerMode != null && state.ringerMode == condition.ringerMode
         ConditionType.AIRPLANE_MODE_ON -> state.isAirplaneModeOn == true
+        ConditionType.MOBILE_DATA_ON -> state.isMobileDataOn == true
+        ConditionType.WIFI_ENABLED -> state.isWifiEnabled == true
+        ConditionType.LOCATION_ON -> state.isLocationOn == true
+        ConditionType.CHARGER_TYPE -> state.chargerPlugged?.let { plugged ->
+            when (condition.chargerType) {
+                ChargerTypeCondition.AC -> plugged and 1 != 0
+                ChargerTypeCondition.USB -> plugged and 2 != 0
+                ChargerTypeCondition.WIRELESS -> plugged and 4 != 0
+            }
+        } == true
+        ConditionType.BATTERY_TEMPERATURE_ABOVE ->
+            state.batteryTemperatureC != null && state.batteryTemperatureC >= condition.temperatureC
         ConditionType.TIME_BETWEEN -> {
             val zdt = java.time.Instant.ofEpochMilli(nowMs).atZone(zoneId)
             val currentMinute = zdt.hour * 60 + zdt.minute

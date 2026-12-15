@@ -25,6 +25,8 @@ class JsonCommandAllActionsTest {
         ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.TORCH_TOGGLE,
         ActionType.AUTO_BRIGHTNESS_ON, ActionType.AUTO_BRIGHTNESS_OFF,
         ActionType.LOCK_SCREEN, ActionType.LOCATION_ON, ActionType.LOCATION_OFF,
+        ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
+        ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M, ActionType.TAKE_SCREENSHOT,
     )
 
     @Test fun allActionTypesAreClassified() {

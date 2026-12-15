@@ -11,6 +11,8 @@ All notable FlowPilot changes are documented here.
 
 ### Added
 
+- Add rule conditions for Mobile data on, Wi-Fi radio on, Location on, charger type (AC, USB, wireless) and battery temperature at or above a threshold. Each is read only while an enabled rule uses it; unknown state evaluates to false. Unit tests only; not verified on a device.
+- Add Screen timeout actions (15 s, 30 s, 1 min, 5 min, 10 min; Modify system settings, with readback) and a Take screenshot action (Shizuku `input keyevent 120`; completion is not verifiable). Both are available to JSON commands.
 - Add core support for recurring elapsed-minute schedules with optional inclusive daily or overnight windows and selected days. Execution is best effort, without startup replay; the editor and device sleep verification are pending.
 - Add a Dismiss notification action for notification-triggered rules: dismiss the triggering notification or all active notifications from its app through the notification listener. Requires notification access and a Notification received trigger; the notification key is transient and never stored or logged.
 - Add rule conditions for a connected Bluetooth device (selectable), headset connected, Do Not Disturb on, ringer mode (normal, vibrate, silent) and Airplane mode on. They work in AND/OR/NOT trees and backups, and their state is read only when an enabled rule uses it.
