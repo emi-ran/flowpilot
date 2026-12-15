@@ -378,7 +378,7 @@
     <string name="cond_ringer_vibrate">Vibrate</string>
     <string name="cond_ringer_silent">Silent</string>
     <string name="cond_bluetooth_any_device">Any Bluetooth device</string>
-    <string name="picker_group_system_state">System state</string>
+    <string name="picker_group_variables">Variables</string>
 
     <!-- Categories -->
     <string name="cat_app">App</string>

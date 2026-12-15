@@ -378,7 +378,7 @@
     <string name="cond_ringer_vibrate">Titreşim</string>
     <string name="cond_ringer_silent">Sessiz</string>
     <string name="cond_bluetooth_any_device">Herhangi bir Bluetooth cihazı</string>
-    <string name="picker_group_system_state">Sistem durumu</string>
+    <string name="picker_group_variables">Değişkenler</string>
 
     <!-- Categories -->
     <string name="cat_app">Uygulama</string>
