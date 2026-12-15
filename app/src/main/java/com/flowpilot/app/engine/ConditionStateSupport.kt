@@ -12,6 +12,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.os.Build
 import android.provider.Settings
+import com.flowpilot.app.actions.VariableStore
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.ConditionType
 import com.flowpilot.app.data.model.RingerModeCondition
@@ -31,6 +32,7 @@ data class ConditionStateDemand(
     val wifiEnabled: Boolean = false,
     val location: Boolean = false,
     val battery: Boolean = false,
+    val variables: Boolean = false,
 ) {
     companion object {
         fun from(rules: List<Automation>): ConditionStateDemand {
@@ -46,6 +48,7 @@ data class ConditionStateDemand(
                 mobileData = ConditionType.MOBILE_DATA_ON in types,
                 wifiEnabled = ConditionType.WIFI_ENABLED in types,
                 location = ConditionType.LOCATION_ON in types,
+                variables = ConditionType.VARIABLE_EQUALS in types,
                 battery = ConditionType.CHARGER_TYPE in types || ConditionType.BATTERY_TEMPERATURE_ABOVE in types,
             )
         }
@@ -144,6 +147,7 @@ class ConditionStateReader(context: Context) {
                 (appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)
                     ?.let { LocationManagerCompat.isLocationEnabled(it) }
             } else null,
+            variables = if (demand.variables) safe { VariableStore(appContext).all() } else null,
             chargerPlugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
             batteryTemperatureC = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
                 ?.takeIf { it != Int.MIN_VALUE }?.let { it / 10f },

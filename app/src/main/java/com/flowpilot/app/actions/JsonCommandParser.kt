@@ -160,6 +160,18 @@ object JsonCommandParser {
                     else -> ActionParameters(screenBrightnessPercent = percent)
                 }
             }
+            ActionType.SET_VARIABLE -> {
+                if (!fields(setOf("name", "value"), setOf("revertAfterMinutes"))) return null
+                val name = p.string("name")?.takeIf { VariableStore.isValidName(it) } ?: return null
+                val value = p.string("value")?.takeIf { it.length <= VariableStore.MAX_VALUE_LENGTH } ?: return null
+                ActionParameters(variableName = name, variableValue = value, revertAfterMinutes = number("revertAfterMinutes", 0, 0..1440) ?: return null)
+            }
+            ActionType.SET_RULE_ENABLED -> {
+                if (!fields(setOf("ruleName", "enabled"), setOf("revertAfterMinutes"))) return null
+                val ruleName = p.string("ruleName")?.takeIf { it.isNotBlank() && it.length <= 200 } ?: return null
+                val enabled = (p["enabled"] as? Value.Bool)?.value ?: return null
+                ActionParameters(targetRuleName = ruleName, targetRuleEnabled = enabled, revertAfterMinutes = number("revertAfterMinutes", 0, 0..1440) ?: return null)
+            }
             ActionType.DISMISS_NOTIFICATION -> {
                 if (!fields(emptySet(), setOf("scope"))) return null
                 val scope = text("scope", NotificationDismissScope.THIS.name)
@@ -256,6 +268,7 @@ object JsonCommandParser {
         data class Number(val text: String) : Value()
         data class Object(val fields: Map<String, Value>) : Value()
         data class Array(val numbers: List<Int>) : Value()
+        data class Bool(val value: Boolean) : Value()
         object Other : Value()
     }
     private class InvalidJson : Exception()
@@ -333,7 +346,9 @@ object JsonCommandParser {
             val start = pos
             while (pos < input.length && input[pos] !in ",}] \t\r\n") pos++
             val token = input.substring(start, pos)
-            if (token in setOf("true", "false", "null")) return Value.Other
+            if (token == "true") return Value.Bool(true)
+            if (token == "false") return Value.Bool(false)
+            if (token == "null") return Value.Other
             if (!NUMBER.matches(token)) throw InvalidJson()
             return Value.Number(token)
         }

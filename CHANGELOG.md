@@ -11,6 +11,7 @@ All notable FlowPilot changes are documented here.
 
 ### Added
 
+- Add persistent rule variables: JSON `SET_VARIABLE` (optional `revertAfterMinutes`) and a Variable equals condition. Add JSON `SET_RULE_ENABLED` to turn another rule on or off by name, also with optional automatic revert. Pending reverts are stored on the device and applied by the running engine. Unit tests only.
 - Home list: search field for rule names (shown from four rules) and bulk Enable/Disable for selected rules; bulk enable skips rules that would conflict and reports how many were skipped.
 - Add a `CREATE_RULE` JSON command: an agent can send a complete rule (backup-export schema) and FlowPilot creates it disabled after the usual import validation. A token is mandatory for this command; the user reviews permissions and enables the rule in the app. Unit tests only.
 - Add rule conditions for Mobile data on, Wi-Fi radio on, Location on, charger type (AC, USB, wireless) and battery temperature at or above a threshold. Each is read only while an enabled rule uses it; unknown state evaluates to false. Unit tests only; not verified on a device.

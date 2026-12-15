@@ -54,6 +54,11 @@ Calendar timestamps are Unix epoch milliseconds: `startMillis` must be positive 
 
 Webhook `method` is trimmed and case-normalized to `GET`, `POST`, `PUT`, `PATCH`, `DELETE` or `HEAD`; only POST, PUT and PATCH permit a nonempty body. Headers are newline-separated `Name: Value` strings; after trimming, names use token characters and names and values contain no controls or connection-managed headers such as `Host` or `Content-Length`. Blank lines and lines beginning with `#` are ignored. Never put real credentials in examples or disclose private URLs, headers, bodies, phone numbers or notification content. Sending a webhook can disclose data to its destination. Calling and messaging can incur charges or expose information; obtain the user's permission for paid operations, and distinguish opening a dialer or draft from actually placing a call or sending a message.
 
+## Variables and rule control
+
+- `SET_VARIABLE`: `{"name":"mode","value":"night","revertAfterMinutes":30}`. `name` is 1-40 of `A-Za-z0-9_.-`, `value` at most 200 characters, `revertAfterMinutes` optional 0-1440 (restores the previous value, or unsets it). Rules read variables with the Variable equals condition.
+- `SET_RULE_ENABLED`: `{"ruleName":"Night mode","enabled":false,"revertAfterMinutes":60}`. `ruleName` must match exactly one rule (case-insensitive). A rule that disables itself revokes its own remaining actions.
+
 ## Creating rules (`CREATE_RULE`)
 
 `{"version":1,"token":"<rule token>","action":"CREATE_RULE","params":{"rule":{...}}}`. `params` has exactly one key, `rule`: a rule object in the same schema as one entry of a FlowPilot backup export (`name`, trigger fields such as `triggerEvent`, `actions`, `conditions`, `conditionTree`, per-action fields). Omit `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state; they are ignored. The receiving rule must have an `@token=` first line and the command must carry the same `token`: without a configured token the command is refused. The rule is always created **disabled** and passes the same validation as a backup import (invalid or unsafe rules are rejected whole); the user reviews permissions and enables it in the app. Never invent credentials or webhook secrets; tell the user what to fill in.
