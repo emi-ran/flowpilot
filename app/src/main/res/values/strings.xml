@@ -413,6 +413,11 @@
     <string name="dialog_delete_single_confirm">Are you sure you want to delete \'%1$s\'? This action cannot be undone.</string>
     <string name="dialog_delete_selected_confirm">Are you sure you want to delete %1$d automations? This cannot be undone.</string>
     <string name="selected_count">%1$d selected</string>
+    <string name="btn_enable_selected">Enable selected</string>
+    <string name="btn_disable_selected">Disable selected</string>
+    <string name="bulk_enable_skipped">Enabled %1$d, skipped %2$d with conflicts</string>
+    <string name="home_search_hint">Search rules</string>
+    <string name="btn_clear_search">Clear search</string>
     <string name="btn_select_all">Select all</string>
     <string name="btn_deselect_all">Deselect all</string>
     <string name="content_desc_cancel_selection">Cancel selection</string>

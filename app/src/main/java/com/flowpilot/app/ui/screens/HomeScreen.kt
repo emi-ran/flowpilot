@@ -26,6 +26,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -91,6 +94,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     var selectedRuleIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var showPresetsSheet by remember { mutableStateOf(false) }
     var pendingShare by remember { mutableStateOf<List<Automation>?>(null) }
     var pendingEnable by remember { mutableStateOf<Automation?>(null) }
@@ -179,6 +183,35 @@ fun HomeScreen(
                             selectedRuleIds = if (selectedRuleIds.size == rules.size) emptySet() else rules.map { it.rule.id }.toSet()
                         }) {
                             Text(if (selectedRuleIds.size == rules.size) stringResource(R.string.btn_deselect_all) else stringResource(R.string.btn_select_all))
+                        }
+                        IconButton({
+                            val ids = selectedRuleIds
+                            ids.forEach { vm.setEnabled(it, false) }
+                            selectedRuleIds = emptySet()
+                        }) {
+                            Icon(Icons.Default.Pause, stringResource(R.string.btn_disable_selected))
+                        }
+                        IconButton({
+                            val all = rules.map { it.rule }
+                            val targets = all.filter { it.id in selectedRuleIds && !it.enabled }
+                            var enabledCount = 0
+                            var skipped = 0
+                            targets.forEach { rule ->
+                                if (AutomationConflictAnalyzer.analyze(rule.copy(enabled = true), all).isEmpty()) {
+                                    vm.setEnabled(rule.id, true)
+                                    enabledCount++
+                                } else {
+                                    skipped++
+                                }
+                            }
+                            selectedRuleIds = emptySet()
+                            if (skipped > 0) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(context.getString(R.string.bulk_enable_skipped, enabledCount, skipped))
+                                }
+                            }
+                        }) {
+                            Icon(Icons.Default.PlayArrow, stringResource(R.string.btn_enable_selected))
                         }
                         IconButton({
                             val selected = rules.filter { it.rule.id in selectedRuleIds }.map { it.rule }
@@ -316,12 +349,32 @@ fun HomeScreen(
                     onExplorePresets = { showPresetsSheet = true },
                 )
             } else {
+                if (rules.size >= 4 && !isSelectionMode) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                        placeholder = { Text(stringResource(R.string.home_search_hint)) },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton({ searchQuery = "" }) {
+                                    Icon(Icons.Default.Close, stringResource(R.string.btn_clear_search))
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                    )
+                }
+                val visibleRules = if (searchQuery.isBlank() || rules.size < 4) rules
+                else rules.filter { it.rule.name.contains(searchQuery.trim(), ignoreCase = true) }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 112.dp),
                 ) {
-                    items(rules, key = { it.rule.id }) { item ->
+                    items(visibleRules, key = { it.rule.id }) { item ->
                         val isSelected = item.rule.id in selectedRuleIds
                         val copyName = stringResource(R.string.rule_copy_name, item.rule.name)
                         RuleCard(
