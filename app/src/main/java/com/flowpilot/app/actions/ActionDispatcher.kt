@@ -36,6 +36,8 @@ class ActionDispatcher private constructor(
     private val sms: SmsExecutor,
     private val dismissNotification: DismissNotificationExecutor,
     private val clipboard: ClipboardExecutor,
+    private val screenTimeout: ScreenTimeoutExecutor,
+    private val screenshot: ScreenshotExecutor,
 ) {
     private val map: Map<ActionType, ActionExecutor> by lazy {
         listOf(
@@ -43,7 +45,7 @@ class ActionDispatcher private constructor(
             vibration, sound, soundProfile, mediaVolume, mediaControl, music, launcher, tts, dnd,
             clock, calendar, webhook, phone, wifi, mobileData, airplaneMode, hotspot, torch,
             brightness, lockScreen, forceStop, location, sms,
-            dismissNotification, clipboard,
+            dismissNotification, clipboard, screenTimeout, screenshot,
         )
             .flatMap { e -> e.supportedTypes.map { it to e } }
             .toMap()
@@ -120,6 +122,8 @@ class ActionDispatcher private constructor(
                     SmsExecutor(context.applicationContext),
                     DismissNotificationExecutor(context.applicationContext),
                     ClipboardExecutor(context.applicationContext),
+                    ScreenTimeoutExecutor(context.applicationContext),
+                    ScreenshotExecutor(context.applicationContext),
                 ).also { instance = it }
             }
     }

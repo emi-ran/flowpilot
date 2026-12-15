@@ -86,6 +86,11 @@ object AutomationConflictAnalyzer {
         ActionType.TORCH_OFF -> "torch" to "off"
         ActionType.LOCATION_ON -> "location" to "on"
         ActionType.LOCATION_OFF -> "location" to "off"
+        ActionType.SCREEN_TIMEOUT_15S -> "screen-timeout" to "15s"
+        ActionType.SCREEN_TIMEOUT_30S -> "screen-timeout" to "30s"
+        ActionType.SCREEN_TIMEOUT_1M -> "screen-timeout" to "1m"
+        ActionType.SCREEN_TIMEOUT_5M -> "screen-timeout" to "5m"
+        ActionType.SCREEN_TIMEOUT_10M -> "screen-timeout" to "10m"
         else -> null
     }
 

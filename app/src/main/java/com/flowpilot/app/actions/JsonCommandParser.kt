@@ -200,7 +200,9 @@ object JsonCommandParser {
             ActionType.OPEN_DIALER, ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF, ActionType.WIFI_ON, ActionType.WIFI_OFF,
             ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF, ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF,
             ActionType.TORCH_TOGGLE, ActionType.AUTO_BRIGHTNESS_ON, ActionType.AUTO_BRIGHTNESS_OFF, ActionType.LOCK_SCREEN,
-            ActionType.LOCATION_ON, ActionType.LOCATION_OFF -> if (p.isEmpty()) ActionParameters() else null
+            ActionType.LOCATION_ON, ActionType.LOCATION_OFF, ActionType.TAKE_SCREENSHOT,
+            ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
+            ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> if (p.isEmpty()) ActionParameters() else null
         }
     }
 

@@ -126,7 +126,13 @@ enum class ActionType(val label: String, val category: ActionCategory, val requi
     LOCK_SCREEN("Lock screen", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
     FORCE_STOP_APP("Force stop app", ActionCategory.APPS_LINKS, CapabilityRequirement.SHIZUKU),
     LOCATION_ON("Turn Location on", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
-    LOCATION_OFF("Turn Location off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU);
+    LOCATION_OFF("Turn Location off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
+    SCREEN_TIMEOUT_15S("Screen timeout 15 seconds", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
+    SCREEN_TIMEOUT_30S("Screen timeout 30 seconds", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
+    SCREEN_TIMEOUT_1M("Screen timeout 1 minute", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
+    SCREEN_TIMEOUT_5M("Screen timeout 5 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
+    SCREEN_TIMEOUT_10M("Screen timeout 10 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
+    TAKE_SCREENSHOT("Take screenshot", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU);
 
     companion object {
         fun fromId(id: String): ActionType? = entries.firstOrNull { it.name == id }
@@ -180,11 +186,20 @@ enum class ConditionType(val label: String) {
     DND_ON("Do Not Disturb is on"),
     RINGER_MODE("Ringer mode is"),
     AIRPLANE_MODE_ON("Airplane mode is on"),
+    MOBILE_DATA_ON("Mobile data is on"),
+    WIFI_ENABLED("Wi-Fi is turned on"),
+    LOCATION_ON("Location is on"),
+    CHARGER_TYPE("Charger type is"),
+    BATTERY_TEMPERATURE_ABOVE("Battery temperature above"),
 }
 
 /** Ringer mode a [ConditionType.RINGER_MODE] condition compares against. */
 @Serializable
 enum class RingerModeCondition { NORMAL, VIBRATE, SILENT }
+
+/** Plug source a [ConditionType.CHARGER_TYPE] condition compares against. */
+@Serializable
+enum class ChargerTypeCondition { AC, USB, WIRELESS }
 
 @Serializable
 data class RuleCondition(
@@ -200,6 +215,10 @@ data class RuleCondition(
     val bluetoothDeviceName: String = "",
     /** Expected ringer mode for [ConditionType.RINGER_MODE]. */
     val ringerMode: RingerModeCondition = RingerModeCondition.NORMAL,
+    /** Expected plug source for [ConditionType.CHARGER_TYPE]. */
+    val chargerType: ChargerTypeCondition = ChargerTypeCondition.AC,
+    /** Threshold in degrees Celsius for [ConditionType.BATTERY_TEMPERATURE_ABOVE]. */
+    val temperatureC: Int = 40,
 )
 
 @Serializable
