@@ -39,6 +39,17 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 
 @Composable
 internal fun BackupDisclosureDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -56,6 +67,7 @@ internal fun BackupDisclosureDialog(
     onConfirmWithPassword: (password: String?) -> Unit,
 ) {
     var showPasswordFlow by remember { mutableStateOf(false) }
+    var encryptedChoice by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
@@ -82,29 +94,21 @@ internal fun BackupDisclosureDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!showPasswordFlow) {
-                    Text(
-                        stringResource(R.string.backup_disclosure_body),
-                        style = MaterialTheme.typography.bodyMedium,
+                    BackupTypeOption(
+                        selected = !encryptedChoice,
+                        title = stringResource(R.string.backup_type_standard),
+                        description = stringResource(R.string.backup_disclosure_body),
+                        onClick = { encryptedChoice = false },
                     )
-
                     if (allowEncryption) {
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        Text(
-                            text = stringResource(R.string.backup_encrypted_warning),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                        BackupTypeOption(
+                            selected = encryptedChoice,
+                            title = stringResource(R.string.backup_btn_export_encrypted),
+                            description = stringResource(R.string.backup_encrypted_warning),
+                            descriptionColor = MaterialTheme.colorScheme.error,
+                            leadingIcon = Icons.Default.Lock,
+                            onClick = { encryptedChoice = true },
                         )
-                        OutlinedButton(
-                            onClick = { showPasswordFlow = true },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Icon(
-                                Icons.Default.Lock,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 8.dp),
-                            )
-                            Text(stringResource(R.string.backup_btn_export_encrypted))
-                        }
                     }
                 } else {
                     Text(
@@ -169,7 +173,7 @@ internal fun BackupDisclosureDialog(
                 }
             } else {
                 TextButton(
-                    onClick = { onConfirmWithPassword(null) },
+                    onClick = { if (encryptedChoice) showPasswordFlow = true else onConfirmWithPassword(null) },
                 ) {
                     Text(stringResource(R.string.backup_disclosure_continue))
                 }
@@ -191,6 +195,40 @@ internal fun BackupDisclosureDialog(
             }
         },
     )
+}
+
+@Composable
+private fun BackupTypeOption(
+    selected: Boolean,
+    title: String,
+    description: String,
+    onClick: () -> Unit,
+    descriptionColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    leadingIcon: ImageVector? = null,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        ),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
+            RadioButton(selected = selected, onClick = null)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (leadingIcon != null) {
+                        Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 4.dp))
+                    }
+                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                }
+                Text(description, style = MaterialTheme.typography.bodySmall, color = descriptionColor)
+            }
+        }
+    }
 }
 
 @Composable

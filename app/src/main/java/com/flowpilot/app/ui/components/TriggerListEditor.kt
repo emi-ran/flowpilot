@@ -80,10 +80,13 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
         pickingType = false
     }) { pickingType = false }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.triggers_any_summary), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (items.size > 1) {
+            Text(stringResource(R.string.triggers_any_summary), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items.forEachIndexed { i, definition ->
+            // A single trigger needs no selector: its editor card below already shows the title.
+            if (items.size > 1) items.forEachIndexed { i, definition ->
                 TriggerSummaryCard(
                     index = i,
                     definition = definition,
@@ -236,13 +239,16 @@ private fun TriggerSummaryCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Text(
-                        definition.event.localizedLabel(),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // The selected trigger's title is shown once, by the editor card below.
+                    if (!selected) {
+                        Text(
+                            definition.event.localizedLabel(),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 if (selected) {
                     Icon(

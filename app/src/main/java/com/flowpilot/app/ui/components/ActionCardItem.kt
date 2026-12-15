@@ -17,6 +17,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -376,7 +377,8 @@ fun ActionCardItem(
             ) {
                 Surface(
                     onClick = { showDelaySlider = !showDelaySlider },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
                     color = if (delaySeconds > 0) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     Row(
@@ -396,6 +398,12 @@ fun ActionCardItem(
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        Icon(
+                            Icons.Default.KeyboardArrowDown,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -412,17 +420,17 @@ fun ActionCardItem(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .padding(top = 8.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text("${delaySeconds}s", style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(32.dp))
-                    Slider(
-                        value = delaySeconds.toFloat(),
-                        onValueChange = { onDelayChange(it.toInt().coerceIn(0, 300)) },
-                        valueRange = 0f..300f,
-                        steps = 0,
-                        modifier = Modifier.weight(1f),
-                    )
+                    listOf(0, 1, 2, 3, 5, 10, 15, 30, 60, 120, 300).forEach { sec ->
+                        FilterChip(
+                            selected = delaySeconds == sec,
+                            onClick = { onDelayChange(sec) },
+                            label = { Text(if (sec == 0) stringResource(R.string.action_no_delay) else if (sec >= 60) "${sec / 60}m" else "${sec}s") },
+                        )
+                    }
                 }
             }
 
