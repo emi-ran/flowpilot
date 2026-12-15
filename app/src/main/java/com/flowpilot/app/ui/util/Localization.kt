@@ -146,6 +146,7 @@ val ConditionType.labelRes: Int
         ConditionType.LOCATION_ON -> R.string.cond_location_on
         ConditionType.CHARGER_TYPE -> R.string.cond_charger_type
         ConditionType.VARIABLE_EQUALS -> R.string.cond_variable_equals
+        ConditionType.APP_IN_FOREGROUND -> R.string.cond_app_foreground
         ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above
     }
 
@@ -361,6 +362,7 @@ val ConditionType.descriptionRes: Int
         ConditionType.LOCATION_ON -> R.string.cond_location_on_desc
         ConditionType.CHARGER_TYPE -> R.string.cond_charger_type_desc
         ConditionType.VARIABLE_EQUALS -> R.string.cond_variable_equals_desc
+        ConditionType.APP_IN_FOREGROUND -> R.string.cond_app_foreground_desc
         ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above_desc
     }
 

@@ -364,6 +364,9 @@
     <string name="cond_variable_equals_desc">Yalnızca bir değişken (JSON komutuyla ayarlanır) belirli değerdeyken çalışır</string>
     <string name="cond_variable_name">Değişken adı</string>
     <string name="cond_variable_value">Değer</string>
+    <string name="cond_app_foreground">Uygulama ön planda</string>
+    <string name="cond_app_foreground_desc">Yalnızca seçilen uygulama ekrandayken çalışır (Kullanım Erişimi gerekir)</string>
+    <string name="cond_app_foreground_choose">Uygulama seç</string>
     <string name="cond_charger_ac">AC</string>
     <string name="cond_charger_usb">USB</string>
     <string name="cond_charger_wireless">Kablosuz</string>

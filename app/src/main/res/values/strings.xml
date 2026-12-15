@@ -364,6 +364,9 @@
     <string name="cond_variable_equals_desc">Run only while a variable (set by a JSON command) has a value</string>
     <string name="cond_variable_name">Variable name</string>
     <string name="cond_variable_value">Value</string>
+    <string name="cond_app_foreground">App in foreground</string>
+    <string name="cond_app_foreground_desc">Run only while a chosen app is on screen (needs Usage Access)</string>
+    <string name="cond_app_foreground_choose">Choose app</string>
     <string name="cond_charger_ac">AC</string>
     <string name="cond_charger_usb">USB</string>
     <string name="cond_charger_wireless">Wireless</string>
