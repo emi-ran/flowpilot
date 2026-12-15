@@ -33,6 +33,7 @@ data class ConditionStateDemand(
     val location: Boolean = false,
     val battery: Boolean = false,
     val variables: Boolean = false,
+    val foreground: Boolean = false,
 ) {
     companion object {
         fun from(rules: List<Automation>): ConditionStateDemand {
@@ -49,6 +50,7 @@ data class ConditionStateDemand(
                 wifiEnabled = ConditionType.WIFI_ENABLED in types,
                 location = ConditionType.LOCATION_ON in types,
                 variables = ConditionType.VARIABLE_EQUALS in types,
+                foreground = ConditionType.APP_IN_FOREGROUND in types,
                 battery = ConditionType.CHARGER_TYPE in types || ConditionType.BATTERY_TEMPERATURE_ABOVE in types,
             )
         }
@@ -103,6 +105,27 @@ object ConditionStateDecoders {
 class ConditionStateReader(context: Context) {
     private val appContext = context.applicationContext
 
+    /** Replays recent usage events to find the app currently on screen; null without Usage Access. */
+    private fun currentForegroundPackage(): String? {
+        val usm = appContext.getSystemService(Context.USAGE_STATS_SERVICE) as? android.app.usage.UsageStatsManager ?: return null
+        val now = System.currentTimeMillis()
+        val events = usm.queryEvents(now - 60 * 60_000L, now) ?: return null
+        var current: String? = null
+        val event = android.app.usage.UsageEvents.Event()
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            @Suppress("DEPRECATION")
+            when (event.eventType) {
+                android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND,
+                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> current = event.packageName
+                android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND,
+                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
+                android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED -> if (current == event.packageName) current = null
+            }
+        }
+        return current
+    }
+
     fun read(
         demand: ConditionStateDemand,
         base: LiveSystemState,
@@ -147,6 +170,7 @@ class ConditionStateReader(context: Context) {
                 (appContext.getSystemService(Context.LOCATION_SERVICE) as? LocationManager)
                     ?.let { LocationManagerCompat.isLocationEnabled(it) }
             } else null,
+            foregroundPackage = if (demand.foreground) safe { currentForegroundPackage() } else null,
             variables = if (demand.variables) safe { VariableStore(appContext).all() } else null,
             chargerPlugged = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0),
             batteryTemperatureC = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)

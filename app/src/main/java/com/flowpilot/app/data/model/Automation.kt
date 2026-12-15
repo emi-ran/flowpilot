@@ -196,6 +196,7 @@ enum class ConditionType(val label: String) {
     CHARGER_TYPE("Charger type is"),
     BATTERY_TEMPERATURE_ABOVE("Battery temperature above"),
     VARIABLE_EQUALS("Variable equals"),
+    APP_IN_FOREGROUND("App in foreground"),
 }
 
 /** Ringer mode a [ConditionType.RINGER_MODE] condition compares against. */
@@ -227,6 +228,9 @@ data class RuleCondition(
     /** Variable name and expected value for [ConditionType.VARIABLE_EQUALS]. */
     val variableName: String = "",
     val variableValue: String = "",
+    /** Package and cached label for [ConditionType.APP_IN_FOREGROUND]. */
+    val appPackage: String = "",
+    val appName: String = "",
 )
 
 @Serializable

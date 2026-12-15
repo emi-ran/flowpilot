@@ -1320,6 +1320,14 @@ fun ConditionPicker(
                         keywords = listOf("charger", "charging", "usb", "ac", "wireless", "şarj"),
                     ),
                     PickerItem(
+                        value = ConditionType.APP_IN_FOREGROUND,
+                        title = context.getString(ConditionType.APP_IN_FOREGROUND.labelRes),
+                        subtitle = context.getString(ConditionType.APP_IN_FOREGROUND.descriptionRes),
+                        icon = Icons.Default.Apps,
+                        iconTint = Color(0xFF4DB6AC),
+                        keywords = listOf("app", "foreground", "uygulama", "ön plan"),
+                    ),
+                    PickerItem(
                         value = ConditionType.VARIABLE_EQUALS,
                         title = context.getString(ConditionType.VARIABLE_EQUALS.labelRes),
                         subtitle = context.getString(ConditionType.VARIABLE_EQUALS.descriptionRes),

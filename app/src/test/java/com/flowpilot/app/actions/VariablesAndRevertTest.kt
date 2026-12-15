@@ -66,6 +66,15 @@ class VariablesAndRevertTest {
         assertThat(m(null)).isFalse()
     }
 
+    @Test fun appInForegroundCondition() {
+        val c = RuleCondition(ConditionType.APP_IN_FOREGROUND, appPackage = "com.example.app")
+        fun m(pkg: String?) = RuleEvaluator.matchesConditions(listOf(c), LiveSystemState(foregroundPackage = pkg))
+        assertThat(m("com.example.app")).isTrue()
+        assertThat(m("com.other")).isFalse()
+        assertThat(m(null)).isFalse()
+        assertThat(RuleEvaluator.matchesConditions(listOf(RuleCondition(ConditionType.APP_IN_FOREGROUND)), LiveSystemState(foregroundPackage = ""))).isFalse()
+    }
+
     @Test fun jsonParsesVariableAndRuleCommands() {
         val v = JsonCommandParser.parse("""{"version":1,"action":"SET_VARIABLE","params":{"name":"mode","value":"night","revertAfterMinutes":30}}""")
         val ok = v as JsonCommandParser.Result.Success

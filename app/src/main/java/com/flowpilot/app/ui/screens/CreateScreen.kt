@@ -1654,6 +1654,12 @@ private fun ConditionEditorCard(
 ) {
     val cond = condition
     var timePickerTarget by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
+    var showAppPicker by remember { mutableStateOf(false) }
+    if (showAppPicker) AppPicker(
+        select = { p, n -> onUpdate(cond.copy(appPackage = p, appName = n)); showAppPicker = false },
+        selectedPackage = cond.appPackage,
+        onDismiss = { showAppPicker = false },
+    )
 
     if (timePickerTarget != null) {
         val (isStart, initialMinute) = timePickerTarget!!
@@ -1722,6 +1728,18 @@ private fun ConditionEditorCard(
                                     Text(stringResource(R.string.cond_bluetooth_any_device))
                                 }
                             }
+                        }
+                    } else if (cond.type == ConditionType.APP_IN_FOREGROUND) {
+                        OutlinedCard(
+                            onClick = { showAppPicker = true },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Text(
+                                text = cond.appName.ifBlank { cond.appPackage }.ifBlank { stringResource(R.string.cond_app_foreground_choose) },
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(12.dp),
+                            )
                         }
                     } else if (cond.type == ConditionType.VARIABLE_EQUALS) {
                         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
