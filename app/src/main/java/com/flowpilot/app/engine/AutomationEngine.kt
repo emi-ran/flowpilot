@@ -1160,7 +1160,7 @@ class AutomationEngine(
                                             if (action != com.flowpilot.app.data.model.ActionType.EXECUTE_JSON_COMMAND) {
                                                 return dispatcher.executeAsync(action, parameters)
                                             }
-                                            val outcome = com.flowpilot.app.actions.JsonCommandExecution.execute(parameters.jsonCommandSource, parameters.jsonCommandToken) { nestedAction, nestedParameters ->
+                                            val outcome = com.flowpilot.app.actions.JsonCommandExecution.execute(parameters.jsonCommandSource, parameters.jsonCommandToken, { rule -> repository.importAutomations(listOf(rule), com.flowpilot.app.data.backup.ImportStrategy.MERGE) }) { nestedAction, nestedParameters ->
                                                 dispatcher.executeAsync(
                                                     nestedAction,
                                                     nestedParameters.copy(
