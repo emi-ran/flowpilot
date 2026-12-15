@@ -1,6 +1,7 @@
 package com.flowpilot.app.actions
 
 import com.flowpilot.app.data.model.ActionType
+import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.diagnostics.ReasonCode
 
 /** Per-run, in-memory result; command IDs and payloads are never part of history records. */
@@ -38,6 +39,7 @@ internal object JsonCommandExecution {
     suspend fun execute(
         input: String,
         expectedToken: String = "",
+        createRule: (suspend (Automation) -> Unit)? = null,
         dispatch: suspend (ActionType, ActionParameters) -> ActionResult,
     ): CommandOutcome = when (val parsed = JsonCommandParser.parse(input)) {
         is JsonCommandParser.Result.Error -> CommandOutcome(
@@ -52,6 +54,22 @@ internal object JsonCommandExecution {
             },
             detail = "parser=" + parsed.reason.name,
         )
+        is JsonCommandParser.Result.CreateRule -> when {
+            // Creating rules always requires a configured token, unlike ordinary commands.
+            expectedToken.isBlank() || !JsonCommandToken.isAuthorized(expectedToken, parsed.token) ->
+                CommandOutcome(false, "unauthorized", "Command not authorized", parsed.id.orEmpty())
+            createRule == null -> CommandOutcome(false, "execution_failed", "Command execution failed", parsed.id.orEmpty(), ReasonCode.JSON_DISPATCH_FAILED)
+            else -> try {
+                createRule(parsed.rule.copy(enabled = false))
+                CommandOutcome(true, "success", "Rule created (disabled)", parsed.id.orEmpty(), detail = "nestedAction=CREATE_RULE")
+            } catch (ce: java.util.concurrent.CancellationException) {
+                throw ce
+            } catch (_: IllegalArgumentException) {
+                CommandOutcome(false, "invalid_command", "Invalid or unsupported command", parsed.id.orEmpty(), ReasonCode.JSON_INVALID_PARAMETERS, "parser=INVALID_PARAMETERS")
+            } catch (_: Exception) {
+                CommandOutcome(false, "execution_failed", "Command execution failed", parsed.id.orEmpty(), ReasonCode.JSON_DISPATCH_FAILED, "nestedAction=CREATE_RULE")
+            }
+        }
         is JsonCommandParser.Result.Success -> if (!JsonCommandToken.isAuthorized(expectedToken, parsed.token)) {
             CommandOutcome(false, "unauthorized", "Command not authorized", parsed.id.orEmpty())
         } else {

@@ -1,11 +1,13 @@
 package com.flowpilot.app.actions
 
 import com.flowpilot.app.data.model.ActionType
+import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.NotificationDismissScope
 import com.flowpilot.app.data.model.SoundPreset
 import com.flowpilot.app.data.model.VibrationPattern
 import java.net.URI
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /** Parses one bounded command without retaining input in failure results. */
@@ -18,11 +20,17 @@ object JsonCommandParser {
 
     sealed class Result {
         data class Success(val action: ActionType, val parameters: ActionParameters, val id: String?, val token: String? = null) : Result()
+        /** A `CREATE_RULE` command carrying a complete rule in the same schema as a backup export. */
+        data class CreateRule(val rule: Automation, val id: String?, val token: String?) : Result()
         data class Error(val reason: ErrorReason) : Result()
     }
 
+    const val CREATE_RULE = "CREATE_RULE"
+    private val ruleJson = Json { encodeDefaults = true }
+
     fun parse(input: String): Result {
         if (input.length > MAX_INPUT_LENGTH) return Result.Error(ErrorReason.INPUT_TOO_LARGE)
+        parseCreateRule(input)?.let { return it }
         val root = try { Reader(input.trim()).read() } catch (_: InvalidJson) {
             return Result.Error(ErrorReason.INVALID_JSON)
         }
@@ -66,6 +74,33 @@ object JsonCommandParser {
             else -> additionalParameters(action, params) ?: return error(ErrorReason.INVALID_PARAMETERS)
         }
         return Result.Success(action, parameters, id, token)
+    }
+
+    /** Returns null when the input is not a CREATE_RULE command, so the normal parser handles it. */
+    private fun parseCreateRule(input: String): Result? {
+        val root = try { Json.parseToJsonElement(input.trim()) as? JsonObject } catch (_: Exception) { null } ?: return null
+        if ((root["action"] as? JsonPrimitive)?.takeIf { it.isString }?.content != CREATE_RULE) return null
+        fun bad(reason: ErrorReason) = Result.Error(reason)
+        if (root.keys.any { it !in setOf("version", "id", "action", "params", "token") }) return bad(ErrorReason.INVALID_SCHEMA)
+        val version = (root["version"] as? JsonPrimitive)?.takeIf { !it.isString }?.content
+            ?: return bad(ErrorReason.INVALID_SCHEMA)
+        if (version != "1") return bad(ErrorReason.UNSUPPORTED_VERSION)
+        val id = (root["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (root.containsKey("id") && (id == null || id.isBlank() || id.length > MAX_ID_LENGTH)) return bad(ErrorReason.INVALID_SCHEMA)
+        val token = (root["token"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+        if (root.containsKey("token") && (token == null || token.length > JsonCommandToken.MAX_LENGTH)) return bad(ErrorReason.INVALID_SCHEMA)
+        val params = root["params"] as? JsonObject ?: return bad(ErrorReason.INVALID_SCHEMA)
+        if (params.keys != setOf("rule")) return bad(ErrorReason.INVALID_PARAMETERS)
+        val ruleElement = params["rule"] as? JsonObject ?: return bad(ErrorReason.INVALID_PARAMETERS)
+        val rule = try {
+            // Stored identity and runtime state are never taken from the command.
+            val cleaned = JsonObject(ruleElement - setOf("id", "createdAt", "lastTriggeredAt", "enabled", "executionRevision", "executionLeaseToken", "executionLeaseExpiresAt"))
+            val withDefaults = JsonObject(cleaned + mapOf("id" to JsonPrimitive("pending"), "createdAt" to JsonPrimitive(0)))
+            ruleJson.decodeFromJsonElement(Automation.serializer(), withDefaults)
+        } catch (_: Exception) {
+            return bad(ErrorReason.INVALID_PARAMETERS)
+        }
+        return Result.CreateRule(rule, id, token)
     }
 
     private fun calendar(params: Map<String, Value>): ActionParameters? {
