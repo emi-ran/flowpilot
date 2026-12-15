@@ -11,6 +11,7 @@ All notable FlowPilot changes are documented here.
 
 ### Added
 
+- Add an optional label per rule (advanced options) and label filter chips on the home list. Labels are exported and imported with the rule.
 - Add an App in foreground condition (needs Usage Access; reads recent usage events). Unit tests only.
 - Add persistent rule variables: JSON `SET_VARIABLE` (optional `revertAfterMinutes`) and a Variable equals condition. Add JSON `SET_RULE_ENABLED` to turn another rule on or off by name, also with optional automatic revert. Pending reverts are stored on the device and applied by the running engine. Unit tests only.
 - Home list: search field for rule names (shown from four rules) and bulk Enable/Disable for selected rules; bulk enable skips rules that would conflict and reports how many were skipped.

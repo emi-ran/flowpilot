@@ -198,6 +198,7 @@ Rules execute only when their conditions pass. Combine them with AND or OR, nest
 - 🔕 **Do Not Disturb, Ringer Mode, Airplane Mode:** Require DND to be on, the ringer to be normal/vibrate/silent, or Airplane mode to be on.
 - 🌐 **Radios and Location:** Require Mobile data, the Wi-Fi radio or Location to be on.
 - 🔌 **Charger Type / Battery Temperature:** Require AC, USB or wireless charging, or the battery to be at or above a temperature.
+- 🏷️ **Labels:** Tag rules and filter the home list by label.
 - 📱 **App in foreground:** Run only while a chosen app is on screen (Usage Access).
 - 🏷️ **Variable equals:** Match a persistent variable that a JSON command set (for example a mode flag).
 - 🧩 **Nested Logic:** Group conditions with per-group AND/OR, negate a group, and nest up to four levels.

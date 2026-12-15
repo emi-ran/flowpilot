@@ -427,6 +427,8 @@
     <string name="btn_enable_selected">Enable selected</string>
     <string name="btn_disable_selected">Disable selected</string>
     <string name="bulk_enable_skipped">Enabled %1$d, skipped %2$d with conflicts</string>
+    <string name="rule_label">Label (optional)</string>
+    <string name="home_filter_all">All</string>
     <string name="home_search_hint">Search rules</string>
     <string name="btn_clear_search">Clear search</string>
     <string name="btn_select_all">Select all</string>

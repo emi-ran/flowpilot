@@ -413,6 +413,7 @@ class AutomationRepository(private val context: Context) {
         actions: List<com.flowpilot.app.data.model.ActionType>,
         actionDelays: List<Int> = emptyList(),
         cooldownMinutes: Int = 0,
+        label: String = "",
         flipScreenOffDetection: Boolean = false,
         scheduledMinute: Int = 0,
         scheduledDays: Set<Int> = emptySet(),
@@ -597,6 +598,7 @@ class AutomationRepository(private val context: Context) {
             actions = actions,
             actionDelays = actionDelays,
             cooldownMinutes = cooldownMinutes,
+            label = label.trim().take(Automation.MAX_LABEL_LENGTH),
             flipScreenOffDetection = flipScreenOffDetection,
             createdAt = System.currentTimeMillis(),
         )

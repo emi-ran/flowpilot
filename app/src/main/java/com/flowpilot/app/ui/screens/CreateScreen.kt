@@ -188,6 +188,7 @@ fun CreateScreen(
     var timerDurationSeconds by remember { mutableIntStateOf(300) }
     var timerMessage by remember { mutableStateOf("") }
     var cooldownMinutes by remember { mutableIntStateOf(0) }
+    var label by remember { mutableStateOf("") }
     var webhookMethod by remember { mutableStateOf("POST") }
     var webhookUrl by remember { mutableStateOf("") }
     var webhookHeaders by remember { mutableStateOf("") }
@@ -553,6 +554,7 @@ fun CreateScreen(
                         timerDurationSeconds = timerDurationSeconds,
                         timerMessage = timerMessage,
                         cooldownMinutes = cooldownMinutes,
+                        label = label,
                         webhookMethod = webhookMethod,
                         webhookUrl = webhookUrl,
                         webhookHeaders = webhookHeaders,
@@ -1076,6 +1078,8 @@ fun CreateScreen(
                         Column {
                             Spacer(Modifier.height(12.dp))
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
+                            Spacer(Modifier.height(12.dp))
+                            RuleLabelField(label) { label = it }
                         }
                     }
                 }
@@ -1186,6 +1190,7 @@ fun CreateScreen(
                                 actions = actions,
                                 actionDelays = actionDelays,
                                 cooldownMinutes = cooldownMinutes,
+                                label = label,
                                 flipScreenOffDetection = flipScreenOffDetection,
                                 scheduledMinute = scheduledMinute,
                                 scheduledDays = scheduledDays,
@@ -1644,6 +1649,17 @@ private fun WebhookVariableRow(token: String, example: String, description: Stri
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+@Composable
+internal fun RuleLabelField(label: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = label,
+        onValueChange = { onChange(it.take(Automation.MAX_LABEL_LENGTH)) },
+        label = { Text(stringResource(R.string.rule_label)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

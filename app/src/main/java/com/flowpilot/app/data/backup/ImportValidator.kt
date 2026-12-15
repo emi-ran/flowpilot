@@ -45,6 +45,10 @@ internal object ImportValidator {
             !uri.host.isNullOrBlank() && uri.userInfo == null
     } catch (_: Exception) { false }
 
+    private fun validateLabel(label: String) {
+        require(label.length <= com.flowpilot.app.data.model.Automation.MAX_LABEL_LENGTH) { "Invalid label" }
+    }
+
     private fun validateCondition(condition: RuleCondition) {
         when (condition.type) {
             com.flowpilot.app.data.model.ConditionType.BATTERY_BELOW,
@@ -182,6 +186,7 @@ internal object ImportValidator {
                 TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> require(r.geofenceLatitude.isFinite() && r.geofenceLatitude in -90.0..90.0 && r.geofenceLongitude.isFinite() && r.geofenceLongitude in -180.0..180.0 && r.geofenceRadiusMeters in 50..1000) { "Invalid location range" }
                 else -> Unit
             }
+            validateLabel(r.label)
             r.conditions.forEach { condition -> validateCondition(condition) }
             r.conditionTree?.let { validateConditionTree(it) }
             val actions = r.effectiveActions

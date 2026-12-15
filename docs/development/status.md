@@ -99,6 +99,7 @@ Last updated: 2026-11-25
   - `Automation.conditionTree` supports recursive groups with a per-group combinator, negation, and leaf conditions; rules without a tree keep the legacy flat-AND list unchanged.
   - Create/Edit expose a Match AND/OR selector that converts the flat list into a root group, nested group editing with a collapsed summary, and an AND/OR control plus NOT toggle per group. Add actions are disabled once a tree reaches the 32-leaf import limit.
   - Import rejects trees deeper than 4 levels, trees with more than 32 leaves, and empty groups before any mutation; legacy payloads without a tree still import.
+- Rule labels: `Automation.label` (max 40 chars, validated on import), editor field in advanced options, filter chips on the home list.
 - App in foreground condition: `ConditionStateReader.currentForegroundPackage` replays the last hour of UsageStats events. Inside-location condition is not implemented.
 - Variables and rule control: `VariableStore` and `PendingRevertStore` (SharedPreferences), `VariableExecutor`/`RuleControlExecutor`, `RevertProcessor` poll step, `VARIABLE_EQUALS` condition. The two actions are JSON-command only (no picker entry yet). JVM unit tests only.
 - Home screen: name search (from four rules) and bulk enable/disable in selection mode (conflicting rules are skipped on bulk enable). Debug build installed on the test device; not exercised by hand.
