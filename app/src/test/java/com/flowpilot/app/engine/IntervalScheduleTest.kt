@@ -26,6 +26,17 @@ class IntervalScheduleTest {
         assertThat(next(c, "2027-03-28T00:59:00Z")).isEqualTo(Instant.parse("2027-03-28T01:00:00Z"))
         assertThat(next(c, "2027-10-31T00:59:00Z")).isEqualTo(Instant.parse("2027-10-31T01:00:00Z"))
     }
+    @Test fun windowStartInsideDstGapBeginsAtFirstRealMinute() {
+        val c = Schedule(scheduledDays = setOf(7), intervalMinutes = 5, windowStartMinute = 150, windowEndMinute = 195)
+        // 2027-03-28: 02:00 -> 03:00 local (Sunday). Real window minutes are 03:00-03:15 (01:00Z-01:15Z).
+        assertThat(next(c, "2027-03-27T12:00:00Z")).isEqualTo(Instant.parse("2027-03-28T01:00:00Z"))
+        assertThat(next(c, "2027-03-28T01:00:00Z")).isEqualTo(Instant.parse("2027-03-28T01:05:00Z"))
+        assertThat(next(c, "2027-03-28T01:15:00Z")).isEqualTo(Instant.parse("2027-04-04T00:30:00Z"))
+    }
+    @Test fun windowEntirelyInsideDstGapHasNoOccurrence() {
+        val c = Schedule(scheduledDays = setOf(7), intervalMinutes = 5, windowStartMinute = 130, windowEndMinute = 160)
+        assertThat(next(c, "2027-03-27T12:00:00Z")).isEqualTo(Instant.parse("2027-04-04T00:10:00Z"))
+    }
     @Test fun claimsOnlyLatestRecentAndSuppressesRollback() {
         val w = IntervalScheduleWindow(); val c = listOf(Schedule(intervalMinutes = 1))
         val start = Instant.parse("2027-03-28T00:59:00Z")
