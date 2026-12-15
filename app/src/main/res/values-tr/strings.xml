@@ -326,6 +326,8 @@
     <string name="action_set_variable_desc">Kalıcı bir değişken ayarlar (yalnızca JSON komutu)</string>
     <string name="action_set_rule_enabled">Kuralı aç veya kapat</string>
     <string name="action_set_rule_enabled_desc">Başka bir kuralı adıyla açar veya kapatır (yalnızca JSON komutu)</string>
+    <string name="action_screen_timeout_group">Ekran zaman aşımı</string>
+    <string name="action_screen_timeout_group_desc">Ekranın uykuya geçmeden önce ne kadar açık kalacağını seç</string>
     <string name="action_take_screenshot">Ekran görüntüsü al</string>
     <string name="action_force_stop_app">Uygulamayı durdurmaya zorla</string>
     <string name="action_location_on">Konumu aç</string>

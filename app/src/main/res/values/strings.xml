@@ -326,6 +326,8 @@
     <string name="action_set_variable_desc">Set a persistent variable (JSON command only)</string>
     <string name="action_set_rule_enabled">Enable or disable rule</string>
     <string name="action_set_rule_enabled_desc">Turn another rule on or off by name (JSON command only)</string>
+    <string name="action_screen_timeout_group">Screen timeout</string>
+    <string name="action_screen_timeout_group_desc">Choose how long the screen stays on before sleeping</string>
     <string name="action_take_screenshot">Take screenshot</string>
     <string name="action_force_stop_app">Force stop app</string>
     <string name="action_location_on">Turn Location on</string>
