@@ -1723,6 +1723,23 @@ private fun ConditionEditorCard(
                                 }
                             }
                         }
+                    } else if (cond.type == ConditionType.VARIABLE_EQUALS) {
+                        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = cond.variableName,
+                                onValueChange = { onUpdate(cond.copy(variableName = it.filter { c -> c.isLetterOrDigit() || c in "_.-" }.take(40))) },
+                                label = { Text(stringResource(R.string.cond_variable_name)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = cond.variableValue,
+                                onValueChange = { onUpdate(cond.copy(variableValue = it.take(200))) },
+                                label = { Text(stringResource(R.string.cond_variable_value)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     } else if (cond.type == ConditionType.CHARGER_TYPE) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                             listOf(

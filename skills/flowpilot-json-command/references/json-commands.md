@@ -79,6 +79,15 @@ For a device-specific, partial inventory of observed voice names, see the [Xiaom
 
 Webhook methods, after trimming and uppercasing, are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`; a nonempty body is permitted only for `POST`, `PUT` or `PATCH`. `headers` is a string of newline-separated `Name: value` lines, not a JSON object; blank and `#` comment lines are allowed. Header syntax and forbidden transport headers are validated. The HTTPS destination is subject to the executor's address safety checks, TLS verification and no redirects; an HTTP 2xx response indicates request success, not downstream delivery. JSON string bounds also apply to URL, headers and body.
 
+## Variables and rule control
+
+| Action | Parameters |
+| --- | --- |
+| `SET_VARIABLE` | `name` (1-40 of `A-Za-z0-9_.-`), `value` (at most 200 chars), optional `revertAfterMinutes` 0-1440 |
+| `SET_RULE_ENABLED` | `ruleName` (exactly one case-insensitive match), `enabled` (JSON boolean), optional `revertAfterMinutes` 0-1440 |
+
+Variables persist on the device (up to 64) and are matched by the Variable equals condition. A revert restores the value or enabled state seen just before the first change; pending reverts are stored on the device and applied by the running engine, so they wait while the engine is stopped.
+
 ## Creating rules (`CREATE_RULE`)
 
 Envelope: `{"version":1,"token":"<rule token>","action":"CREATE_RULE","params":{"rule":{...}}}`. The `rule` object uses the backup-export rule schema; `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state are ignored. A token is mandatory (the executing rule needs an `@token=` first line and the command must repeat it). The new rule is always created disabled and validated like a backup import; rejection leaves no partial rule. Results use the normal `${command.*}` variables.

@@ -322,6 +322,10 @@
     <string name="action_screen_timeout_1m">Ekran zaman aşımı: 1 dakika</string>
     <string name="action_screen_timeout_5m">Ekran zaman aşımı: 5 dakika</string>
     <string name="action_screen_timeout_10m">Ekran zaman aşımı: 10 dakika</string>
+    <string name="action_set_variable">Değişken ayarla</string>
+    <string name="action_set_variable_desc">Kalıcı bir değişken ayarlar (yalnızca JSON komutu)</string>
+    <string name="action_set_rule_enabled">Kuralı aç veya kapat</string>
+    <string name="action_set_rule_enabled_desc">Başka bir kuralı adıyla açar veya kapatır (yalnızca JSON komutu)</string>
     <string name="action_take_screenshot">Ekran görüntüsü al</string>
     <string name="action_force_stop_app">Uygulamayı durdurmaya zorla</string>
     <string name="action_location_on">Konumu aç</string>
@@ -356,6 +360,10 @@
     <string name="cond_location_on_desc">Yalnızca Konum servisleri açıkken çalışır</string>
     <string name="cond_charger_type">Şarj türü</string>
     <string name="cond_charger_type_desc">Yalnızca AC, USB veya kablosuz şarj olurken çalışır</string>
+    <string name="cond_variable_equals">Değişken eşittir</string>
+    <string name="cond_variable_equals_desc">Yalnızca bir değişken (JSON komutuyla ayarlanır) belirli değerdeyken çalışır</string>
+    <string name="cond_variable_name">Değişken adı</string>
+    <string name="cond_variable_value">Değer</string>
     <string name="cond_charger_ac">AC</string>
     <string name="cond_charger_usb">USB</string>
     <string name="cond_charger_wireless">Kablosuz</string>

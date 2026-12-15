@@ -39,7 +39,7 @@ class JsonCommandAllActionsTest {
             ActionType.LAUNCH_APP, ActionType.OPEN_URL, ActionType.HTTP_WEBHOOK, ActionType.COPY_TO_CLIPBOARD,
             ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER, ActionType.SEND_SMS,
             ActionType.DRAFT_SMS, ActionType.SET_SCREEN_BRIGHTNESS, ActionType.FORCE_STOP_APP,
-            ActionType.DISMISS_NOTIFICATION,
+            ActionType.DISMISS_NOTIFICATION, ActionType.SET_VARIABLE, ActionType.SET_RULE_ENABLED,
         )
         assertThat(noParameters.intersect(parameterized)).isEmpty()
         assertThat(noParameters + parameterized + ActionType.EXECUTE_JSON_COMMAND)

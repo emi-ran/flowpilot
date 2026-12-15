@@ -322,6 +322,10 @@
     <string name="action_screen_timeout_1m">Screen timeout: 1 minute</string>
     <string name="action_screen_timeout_5m">Screen timeout: 5 minutes</string>
     <string name="action_screen_timeout_10m">Screen timeout: 10 minutes</string>
+    <string name="action_set_variable">Set variable</string>
+    <string name="action_set_variable_desc">Set a persistent variable (JSON command only)</string>
+    <string name="action_set_rule_enabled">Enable or disable rule</string>
+    <string name="action_set_rule_enabled_desc">Turn another rule on or off by name (JSON command only)</string>
     <string name="action_take_screenshot">Take screenshot</string>
     <string name="action_force_stop_app">Force stop app</string>
     <string name="action_location_on">Turn Location on</string>
@@ -356,6 +360,10 @@
     <string name="cond_location_on_desc">Run only while Location services are on</string>
     <string name="cond_charger_type">Charger type is</string>
     <string name="cond_charger_type_desc">Run only while charging from AC, USB or wireless</string>
+    <string name="cond_variable_equals">Variable equals</string>
+    <string name="cond_variable_equals_desc">Run only while a variable (set by a JSON command) has a value</string>
+    <string name="cond_variable_name">Variable name</string>
+    <string name="cond_variable_value">Value</string>
     <string name="cond_charger_ac">AC</string>
     <string name="cond_charger_usb">USB</string>
     <string name="cond_charger_wireless">Wireless</string>

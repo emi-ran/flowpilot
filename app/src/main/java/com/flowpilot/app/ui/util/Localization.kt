@@ -116,6 +116,8 @@ val ActionType.labelRes: Int
         ActionType.SCREEN_TIMEOUT_5M -> R.string.action_screen_timeout_5m
         ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_10m
         ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot
+        ActionType.SET_VARIABLE -> R.string.action_set_variable
+        ActionType.SET_RULE_ENABLED -> R.string.action_set_rule_enabled
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app
         ActionType.LOCATION_ON -> R.string.action_location_on
         ActionType.LOCATION_OFF -> R.string.action_location_off
@@ -143,6 +145,7 @@ val ConditionType.labelRes: Int
         ConditionType.WIFI_ENABLED -> R.string.cond_wifi_enabled
         ConditionType.LOCATION_ON -> R.string.cond_location_on
         ConditionType.CHARGER_TYPE -> R.string.cond_charger_type
+        ConditionType.VARIABLE_EQUALS -> R.string.cond_variable_equals
         ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above
     }
 
@@ -328,6 +331,8 @@ val ActionType.descriptionRes: Int
         ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
         ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_desc
         ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot_desc
+        ActionType.SET_VARIABLE -> R.string.action_set_variable_desc
+        ActionType.SET_RULE_ENABLED -> R.string.action_set_rule_enabled_desc
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app_desc
         ActionType.LOCATION_ON -> R.string.action_location_on_desc
         ActionType.LOCATION_OFF -> R.string.action_location_off_desc
@@ -355,6 +360,7 @@ val ConditionType.descriptionRes: Int
         ConditionType.WIFI_ENABLED -> R.string.cond_wifi_enabled_desc
         ConditionType.LOCATION_ON -> R.string.cond_location_on_desc
         ConditionType.CHARGER_TYPE -> R.string.cond_charger_type_desc
+        ConditionType.VARIABLE_EQUALS -> R.string.cond_variable_equals_desc
         ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above_desc
     }
 

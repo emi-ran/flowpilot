@@ -38,6 +38,8 @@ class ActionDispatcher private constructor(
     private val clipboard: ClipboardExecutor,
     private val screenTimeout: ScreenTimeoutExecutor,
     private val screenshot: ScreenshotExecutor,
+    private val variable: VariableExecutor,
+    private val ruleControl: RuleControlExecutor,
 ) {
     private val map: Map<ActionType, ActionExecutor> by lazy {
         listOf(
@@ -46,6 +48,7 @@ class ActionDispatcher private constructor(
             clock, calendar, webhook, phone, wifi, mobileData, airplaneMode, hotspot, torch,
             brightness, lockScreen, forceStop, location, sms,
             dismissNotification, clipboard, screenTimeout, screenshot,
+            variable, ruleControl,
         )
             .flatMap { e -> e.supportedTypes.map { it to e } }
             .toMap()
@@ -124,6 +127,8 @@ class ActionDispatcher private constructor(
                     ClipboardExecutor(context.applicationContext),
                     ScreenTimeoutExecutor(context.applicationContext),
                     ScreenshotExecutor(context.applicationContext),
+                    VariableExecutor(context.applicationContext),
+                    RuleControlExecutor(context.applicationContext),
                 ).also { instance = it }
             }
     }

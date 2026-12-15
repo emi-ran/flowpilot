@@ -58,6 +58,10 @@ internal object ImportValidator {
                 require(condition.bluetoothDeviceAddress.isEmpty() || bluetoothAddress.matches(condition.bluetoothDeviceAddress)) {
                     "Invalid Bluetooth condition"
                 }
+            com.flowpilot.app.data.model.ConditionType.VARIABLE_EQUALS ->
+                require(com.flowpilot.app.actions.VariableStore.isValidName(condition.variableName) && condition.variableValue.length <= com.flowpilot.app.actions.VariableStore.MAX_VALUE_LENGTH) {
+                    "Invalid variable condition"
+                }
             else -> Unit
         }
     }

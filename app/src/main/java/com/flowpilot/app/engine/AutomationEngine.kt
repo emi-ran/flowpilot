@@ -379,6 +379,7 @@ class AutomationEngine(
     private var mediaEventSequence = 0L
     private val conditionStateReader = ConditionStateReader(appContext)
     @Volatile private var conditionDemand = ConditionStateDemand()
+    private val revertProcessor = RevertProcessor(appContext)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     @Volatile private var job: Job? = null
@@ -477,6 +478,7 @@ class AutomationEngine(
                             pollStep("sms") { pollSmsEvents(liveState) },
                             pollStep("geofence") { pollGeofenceEvents(liveState) },
                             pollStep("schedule") { pollSchedules(liveState) },
+                            pollStep("revert") { revertProcessor.runDue() },
                         ),
                         failures = pollFailures,
                         onFailure = ::handlePollFailure,

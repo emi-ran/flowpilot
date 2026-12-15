@@ -112,6 +112,8 @@ fun actionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
     ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> Icons.Default.Timer
     ActionType.TAKE_SCREENSHOT -> Icons.Default.Screenshot
+    ActionType.SET_VARIABLE -> Icons.Default.Tune
+    ActionType.SET_RULE_ENABLED -> Icons.Default.Hub
     ActionType.FORCE_STOP_APP -> Icons.Default.Cancel
     ActionType.LOCATION_ON, ActionType.LOCATION_OFF -> Icons.Default.LocationOn
     ActionType.SEND_SMS -> Icons.AutoMirrored.Filled.Send

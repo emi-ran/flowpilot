@@ -132,7 +132,11 @@ enum class ActionType(val label: String, val category: ActionCategory, val requi
     SCREEN_TIMEOUT_1M("Screen timeout 1 minute", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SCREEN_TIMEOUT_5M("Screen timeout 5 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SCREEN_TIMEOUT_10M("Screen timeout 10 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
-    TAKE_SCREENSHOT("Take screenshot", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU);
+    TAKE_SCREENSHOT("Take screenshot", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
+    /** JSON-command only: sets a persistent variable. */
+    SET_VARIABLE("Set variable", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
+    /** JSON-command only: enables or disables another rule by name. */
+    SET_RULE_ENABLED("Enable or disable rule", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE);
 
     companion object {
         fun fromId(id: String): ActionType? = entries.firstOrNull { it.name == id }
@@ -191,6 +195,7 @@ enum class ConditionType(val label: String) {
     LOCATION_ON("Location is on"),
     CHARGER_TYPE("Charger type is"),
     BATTERY_TEMPERATURE_ABOVE("Battery temperature above"),
+    VARIABLE_EQUALS("Variable equals"),
 }
 
 /** Ringer mode a [ConditionType.RINGER_MODE] condition compares against. */
@@ -219,6 +224,9 @@ data class RuleCondition(
     val chargerType: ChargerTypeCondition = ChargerTypeCondition.AC,
     /** Threshold in degrees Celsius for [ConditionType.BATTERY_TEMPERATURE_ABOVE]. */
     val temperatureC: Int = 40,
+    /** Variable name and expected value for [ConditionType.VARIABLE_EQUALS]. */
+    val variableName: String = "",
+    val variableValue: String = "",
 )
 
 @Serializable

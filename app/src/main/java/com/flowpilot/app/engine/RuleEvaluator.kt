@@ -40,6 +40,8 @@ data class LiveSystemState(
     val chargerPlugged: Int? = null,
     /** Battery temperature in degrees Celsius; null when not read. */
     val batteryTemperatureC: Float? = null,
+    /** Persistent rule variables; null when not read. */
+    val variables: Map<String, String>? = null,
 )
 
 /** A foreground-app transition event fed into the engine. */
@@ -146,6 +148,7 @@ object RuleEvaluator {
                 ChargerTypeCondition.WIRELESS -> plugged and 4 != 0
             }
         } == true
+        ConditionType.VARIABLE_EQUALS -> state.variables?.get(condition.variableName) == condition.variableValue
         ConditionType.BATTERY_TEMPERATURE_ABOVE ->
             state.batteryTemperatureC != null && state.batteryTemperatureC >= condition.temperatureC
         ConditionType.TIME_BETWEEN -> {

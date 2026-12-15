@@ -1320,6 +1320,14 @@ fun ConditionPicker(
                         keywords = listOf("charger", "charging", "usb", "ac", "wireless", "şarj"),
                     ),
                     PickerItem(
+                        value = ConditionType.VARIABLE_EQUALS,
+                        title = context.getString(ConditionType.VARIABLE_EQUALS.labelRes),
+                        subtitle = context.getString(ConditionType.VARIABLE_EQUALS.descriptionRes),
+                        icon = Icons.Default.Tune,
+                        iconTint = Color(0xFFBA68C8),
+                        keywords = listOf("variable", "state", "flag", "değişken"),
+                    ),
+                    PickerItem(
                         value = ConditionType.BATTERY_TEMPERATURE_ABOVE,
                         title = context.getString(ConditionType.BATTERY_TEMPERATURE_ABOVE.labelRes),
                         subtitle = context.getString(ConditionType.BATTERY_TEMPERATURE_ABOVE.descriptionRes),

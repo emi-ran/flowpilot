@@ -133,6 +133,12 @@ data class ActionParameters(
     val webhookTimeoutSeconds: Int = 10,
     val phoneNumber: String = "",
     val screenBrightnessPercent: Int = 50,
+    val variableName: String = "",
+    val variableValue: String = "",
+    val targetRuleName: String = "",
+    val targetRuleEnabled: Boolean = true,
+    /** 0 = no automatic revert. */
+    val revertAfterMinutes: Int = 0,
     val forceStopPackage: String = "",
     val smsRecipient: String = "",
     val smsMessage: String = "",
