@@ -15,6 +15,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,6 +96,7 @@ fun HomeScreen(
     var selectedRuleIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showDeleteConfirmDialog by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var labelFilter by remember { mutableStateOf<String?>(null) }
     var showPresetsSheet by remember { mutableStateOf(false) }
     var pendingShare by remember { mutableStateOf<List<Automation>?>(null) }
     var pendingEnable by remember { mutableStateOf<Automation?>(null) }
@@ -367,8 +369,24 @@ fun HomeScreen(
                         shape = RoundedCornerShape(16.dp),
                     )
                 }
-                val visibleRules = if (searchQuery.isBlank() || rules.size < 4) rules
-                else rules.filter { it.rule.name.contains(searchQuery.trim(), ignoreCase = true) }
+                val labels = rules.map { it.rule.label }.filter { it.isNotBlank() }.distinct().sorted()
+                val activeLabel = labelFilter?.takeIf { it in labels }
+                if (labels.isNotEmpty() && !isSelectionMode) {
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(bottom = 12.dp),
+                    ) {
+                        item {
+                            FilterChip(selected = activeLabel == null, onClick = { labelFilter = null }, label = { Text(stringResource(R.string.home_filter_all)) })
+                        }
+                        items(labels) { l ->
+                            FilterChip(selected = activeLabel == l, onClick = { labelFilter = if (activeLabel == l) null else l }, label = { Text(l) })
+                        }
+                    }
+                }
+                val labelRules = if (activeLabel == null) rules else rules.filter { it.rule.label == activeLabel }
+                val visibleRules = if (searchQuery.isBlank() || rules.size < 4) labelRules
+                else labelRules.filter { it.rule.name.contains(searchQuery.trim(), ignoreCase = true) }
                 LazyColumn(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp),

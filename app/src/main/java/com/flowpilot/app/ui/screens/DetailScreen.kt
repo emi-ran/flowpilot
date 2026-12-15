@@ -177,6 +177,7 @@ fun DetailScreen(
     var timerDurationSeconds by remember(initialRule.id) { mutableIntStateOf(initialRule.timerDurationSeconds) }
     var timerMessage by remember(initialRule.id) { mutableStateOf(initialRule.timerMessage) }
     var cooldownMinutes by remember(initialRule.id) { mutableIntStateOf(initialRule.cooldownMinutes) }
+    var label by remember(initialRule.id) { mutableStateOf(initialRule.label) }
     var webhookMethod by remember(initialRule.id) { mutableStateOf(initialRule.webhookMethod) }
     var webhookUrl by remember(initialRule.id) { mutableStateOf(initialRule.webhookUrl) }
     var webhookHeaders by remember(initialRule.id) { mutableStateOf(initialRule.webhookHeaders) }
@@ -356,6 +357,7 @@ fun DetailScreen(
         timerDurationSeconds = timerDurationSeconds,
         timerMessage = timerMessage,
         cooldownMinutes = cooldownMinutes,
+        label = label.trim().take(Automation.MAX_LABEL_LENGTH),
         webhookMethod = webhookMethod,
         webhookUrl = webhookUrl,
         webhookHeaders = webhookHeaders,
@@ -958,6 +960,8 @@ fun DetailScreen(
                             Text(stringResource(R.string.execution_cooldown), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(6.dp))
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
+                            Spacer(Modifier.height(12.dp))
+                            RuleLabelField(label) { label = it }
                             Spacer(Modifier.height(16.dp))
                             Text(
                                 stringResource(R.string.shortcut_section_title),

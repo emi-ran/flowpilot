@@ -427,6 +427,8 @@
     <string name="btn_enable_selected">Seçilenleri aç</string>
     <string name="btn_disable_selected">Seçilenleri kapat</string>
     <string name="bulk_enable_skipped">%1$d açıldı, çakışması olan %2$d atlandı</string>
+    <string name="rule_label">Etiket (isteğe bağlı)</string>
+    <string name="home_filter_all">Tümü</string>
     <string name="home_search_hint">Kurallarda ara</string>
     <string name="btn_clear_search">Aramayı temizle</string>
     <string name="btn_select_all">Tümünü seç</string>

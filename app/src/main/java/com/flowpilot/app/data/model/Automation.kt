@@ -484,6 +484,8 @@ data class Automation(
     val actionDelays: List<Int> = emptyList(),
     /** Cooldown duration in minutes (0 means disabled, stored values clamp to 1440). Blocks automatic trigger evaluation when (now - lastTriggeredAt) < cooldown. */
     val cooldownMinutes: Int = 0,
+    /** Optional free-text group label used by the home list filter; blank means unlabeled. */
+    val label: String = "",
     /** Increments for each saved rule change, invalidating pending executions from older snapshots. */
     val executionRevision: Long = 0L,
     /** Durable automatic-execution lease; never contains action or webhook data. */
@@ -616,6 +618,8 @@ data class Automation(
     )
 
     companion object {
+        const val MAX_LABEL_LENGTH = 40
+
         /** Softest usable shake force handed to the detector. */
         const val MIN_SHAKE_THRESHOLD = 6f
         /** Firmest shake force; higher values are unreachable by hand. */

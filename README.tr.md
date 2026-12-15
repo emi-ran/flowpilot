@@ -198,6 +198,7 @@ Kurallar yalnızca koşulları sağlandığında çalışır. Koşulları VE vey
 - 🔕 **Rahatsız Etmeyin, Zil Modu, Uçak Modu:** DND'nin açık olması, zil modunun normal/titreşim/sessiz olması veya Uçak modunun açık olması.
 - 🌐 **Radyolar ve Konum:** Mobil veri, Wi-Fi radyosu veya Konum açık olsun.
 - 🔌 **Şarj Türü / Pil Sıcaklığı:** AC, USB veya kablosuz şarj olsun ya da pil belirli bir sıcaklığın üstünde olsun.
+- 🏷️ **Etiketler:** Kurallara etiket ver, ana listeyi etikete göre süz.
 - 📱 **Uygulama ön planda:** Yalnızca seçilen uygulama ekrandayken çalış (Kullanım Erişimi).
 - 🏷️ **Değişken eşittir:** Bir JSON komutunun ayarladığı kalıcı değişkeni eşleştir (örneğin mod bayrağı).
 - 🧩 **İç İçe Mantık:** Koşulları grup başına VE/VEYA ile birleştir, bir grubu tersine çevir ve dört seviyeye kadar iç içe kur.
