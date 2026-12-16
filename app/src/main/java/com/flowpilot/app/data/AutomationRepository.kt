@@ -29,6 +29,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
@@ -602,7 +605,7 @@ class AutomationRepository(private val context: Context) {
             flipScreenOffDetection = flipScreenOffDetection,
             createdAt = System.currentTimeMillis(),
         )
-        executionStateMutex.withLock {
+        withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             val current = loadRulesForWrite(prefs) ?: emptyList()
@@ -628,7 +631,7 @@ class AutomationRepository(private val context: Context) {
         var clone: Automation? = null
         var createdCloneTtsFile: java.io.File? = null
         try {
-            executionStateMutex.withLock {
+            withStateLock {
             editRules { prefs ->
                 migrateHistory(prefs)
                 val current = loadRulesForWrite(prefs) ?: return@editRules
@@ -689,7 +692,7 @@ class AutomationRepository(private val context: Context) {
     }
 
     suspend fun update(rule: Automation) {
-        executionStateMutex.withLock {
+        withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             val current = loadRulesForWrite(prefs) ?: emptyList()
@@ -728,7 +731,7 @@ class AutomationRepository(private val context: Context) {
         at: Long = System.currentTimeMillis(),
     ): ExecutionReservation? {
         var reservation: ExecutionReservation? = null
-        executionStateMutex.withLock {
+        withStateLock {
         editRules(failSilently = true) { prefs ->
             val current = loadRulesForWrite(prefs) ?: return@editRules
             val index = current.indexOfFirst { it.id == id }
@@ -765,7 +768,7 @@ class AutomationRepository(private val context: Context) {
 
     /** Releases a reservation only when its exact durable lease token still owns the rule. */
     suspend fun releaseExecutionReservation(reservation: ExecutionReservation, successful: Boolean) {
-        executionStateMutex.withLock {
+        withStateLock {
         editRules(failSilently = true) { prefs ->
             val current = loadRulesForWrite(prefs) ?: return@editRules
             val updated = current.map { stored ->
@@ -791,7 +794,7 @@ class AutomationRepository(private val context: Context) {
         at: Long = System.currentTimeMillis(),
     ): Boolean {
         var renewed = false
-        executionStateMutex.withLock {
+        withStateLock {
         editRules(failSilently = true) { prefs ->
             val current = loadRulesForWrite(prefs) ?: return@editRules
             val updated = current.map { stored ->
@@ -820,7 +823,7 @@ class AutomationRepository(private val context: Context) {
             ?: false
 
     suspend fun setEnabled(id: String, enabled: Boolean) {
-        executionStateMutex.withLock {
+        withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             val current = loadRulesForWrite(prefs) ?: return@editRules
@@ -840,7 +843,7 @@ class AutomationRepository(private val context: Context) {
     }
 
     suspend fun delete(id: String) {
-        executionStateMutex.withLock {
+        withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             val current = loadRulesForWrite(prefs) ?: return@editRules
@@ -854,7 +857,7 @@ class AutomationRepository(private val context: Context) {
 
     suspend fun deleteMany(ids: Set<String>) {
         if (ids.isEmpty()) return
-        executionStateMutex.withLock {
+        withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             val current = loadRulesForWrite(prefs) ?: return@editRules
@@ -902,7 +905,7 @@ class AutomationRepository(private val context: Context) {
             return name
         }
         try {
-        executionStateMutex.withLock {
+        withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             val current = loadRulesForWrite(prefs) ?: emptyList()
@@ -949,7 +952,7 @@ class AutomationRepository(private val context: Context) {
 
     suspend fun replaceAll(rules: List<Automation>) {
         requireUniqueIds(rules)
-        executionStateMutex.withLock {
+        withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             backupUnreadableRules(prefs)
@@ -1050,12 +1053,27 @@ class AutomationRepository(private val context: Context) {
     private fun recoverDuplicateIds(rules: List<Automation>): List<Automation> =
         rules.distinctBy { it.id }
 
+    /**
+     * Holds the execution state lock. An action dispatched under the lock may itself change rules
+     * (SET_RULE_ENABLED, CREATE_RULE), so a nested call in the same coroutine must not lock again.
+     */
+    private suspend fun <T> withStateLock(block: suspend () -> T): T =
+        if (currentCoroutineContext()[StateLockHeld] != null) {
+            block()
+        } else {
+            executionStateMutex.withLock { withContext(StateLockHeld) { block() } }
+        }
+
+    private object StateLockHeld : CoroutineContext.Element, CoroutineContext.Key<StateLockHeld> {
+        override val key: CoroutineContext.Key<*> get() = this
+    }
+
     /** Dispatches a confirmed saved rule only while its exact revision remains enabled. */
     suspend fun <T> dispatchSavedRuleIfAuthorized(
         id: String,
         revision: Long,
         block: suspend () -> T,
-    ): T? = executionStateMutex.withLock {
+    ): T? = withStateLock {
         val stored = rawDataStore.data.first()[key]
             ?.let(::safeDecode)
             ?.firstOrNull { it.id == id }
@@ -1066,7 +1084,7 @@ class AutomationRepository(private val context: Context) {
     suspend fun <T> dispatchIfAuthorized(
         reservation: ExecutionReservation,
         block: suspend () -> T,
-    ): T? = executionStateMutex.withLock {
+    ): T? = withStateLock {
         val stored = rawDataStore.data.first()[key]
             ?.let(::safeDecode)
             ?.firstOrNull { it.id == reservation.rule.id }

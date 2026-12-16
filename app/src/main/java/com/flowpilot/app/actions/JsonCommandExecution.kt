@@ -55,8 +55,7 @@ internal object JsonCommandExecution {
             detail = "parser=" + parsed.reason.name,
         )
         is JsonCommandParser.Result.CreateRule -> when {
-            // Creating rules always requires a configured token, unlike ordinary commands.
-            expectedToken.isBlank() || !JsonCommandToken.isAuthorized(expectedToken, parsed.token) ->
+            !JsonCommandToken.isAuthorized(expectedToken, parsed.token) ->
                 CommandOutcome(false, "unauthorized", "Command not authorized", parsed.id.orEmpty())
             createRule == null -> CommandOutcome(false, "execution_failed", "Command execution failed", parsed.id.orEmpty(), ReasonCode.JSON_DISPATCH_FAILED)
             else -> try {

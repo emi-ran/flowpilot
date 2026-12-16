@@ -90,7 +90,7 @@ Variables persist on the device (up to 64) and are matched by the Variable equal
 
 ## Creating rules (`CREATE_RULE`)
 
-Envelope: `{"version":1,"token":"<rule token>","action":"CREATE_RULE","params":{"rule":{...}}}`. The `rule` object uses the backup-export rule schema; `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state are ignored. A token is mandatory (the executing rule needs an `@token=` first line and the command must repeat it). The new rule is always created disabled and validated like a backup import; rejection leaves no partial rule. Results use the normal `${command.*}` variables.
+Envelope: `{"version":1,"action":"CREATE_RULE","params":{"rule":{...}}}`. The `rule` object uses the backup-export rule schema; `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state are ignored. A token is optional, as for other commands: if the executing rule has an `@token=` first line, the command must repeat it in `token`; without it, anyone who can produce a matching message can add rules. The new rule is always created disabled and validated like a backup import; rejection leaves no partial rule. Results use the normal `${command.*}` variables.
 
 ## Permissions and operational risks
 
