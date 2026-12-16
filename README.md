@@ -84,7 +84,7 @@ Most Android automation tools force you to choose between steep complexity, heav
     </td>
     <td width="50%">
       <h3>🔐 JSON Export &amp; Encrypted Backups</h3>
-      <p>JSON exports remove webhook URL, headers, and body but may retain other personal data; review before sharing. Protect full backups with <b>AES-256-GCM password encryption</b> (PBKDF2 with 100,000 iterations).</p>
+      <p>JSON exports remove webhook URL, headers, and body but may retain other personal data; review before sharing. Protect full backups with <b>AES-256-GCM password encryption</b> (PBKDF2 with 600,000 iterations).</p>
     </td>
   </tr>
 </table>
@@ -169,7 +169,7 @@ A rule can combine up to five independently configured triggers with OR semantic
 - 🔌 **Power & Battery:** Charger plugged in / unplugged, battery level rises above or drops below custom percentage.
 - 🔔 **Sound:** Ringer set to normal, vibrate or silent; Do Not Disturb turned on or off (changes made by FlowPilot's own actions are ignored to prevent loops).
 - 💡 **Screen & State:** Screen turned on/off, device unlocked.
-- ⏰ **Schedule & Time:** Daily, weekdays, weekends, or specific days and exact times, or repeating every N minutes/hours with an optional time window (repeating: next release).
+- ⏰ **Schedule & Time:** Daily, weekdays, weekends, or specific days and exact times, or repeating every N minutes/hours with an optional time window.
 - 📶 **Connectivity:** Wi-Fi connected/disconnected (any or target SSID), Bluetooth device connected/disconnected.
 - 🎧 **Headset:** Headset connected/disconnected for wired, USB and Bluetooth audio outputs. Fires when the first headset output appears and when the last one is removed (extra devices and the built-in speaker are ignored); no permission needed and nothing is replayed at startup.
 - 🔄 **Sensors & Motion:**
@@ -217,6 +217,7 @@ When a rule is incomplete, Save points to the invalid trigger or action and expl
 - 🔔 **Dismiss Notification:** For rules triggered by a received notification, dismiss that notification or every active notification from the same app. Needs notification access and a connected listener; the notification key is a transient event value that is never stored or logged, and removal is requested but not verified. Rules using it must have a Notification received trigger.
 - 🎵 **Find or open a song:** Search Spotify or YouTube Music by title, or open a supported song link in the selected app. Both fields support trigger variables such as `${notification.text}`; a resolved link must match the selected service. YouTube Music links are trimmed at both ends before validation. Automatic playback is not guaranteed and depends on the player, account and Android background-launch restrictions.
   The editor marks missing or disabled music apps; saving and manual execution require the selected app to be installed and enabled.
+- 📸 **Screen timeout and screenshot:** Set the screen timeout (15 s to 10 min) or take a screenshot (Shizuku; completion is not verifiable).
 - 🗣️ **Offline Speech (TTS):** Speak custom messages using Android's on-device TTS engine with speech rate control. The voice picker includes **System default** (the phone's offline TTS voice, or the best offline fallback) and previews sample text in the selected voice's language. Templates can include trigger data such as `${notification.text|stripPrefix:"tts"|trim}`, `${sms.otp}`, `${call.state}`, and `${batteryPercent}`; audio is synthesized on demand and cached.
 - ⏱️ **Clock & Timers:** Request a system alarm with an optional templated label and selected repeat days, or start a timer (1s–24h). The Clock app controls confirmation, actual scheduling, and post-dismissal deletion.
 - 📅 **Calendar event:** Create an event directly in a selected writable calendar with templated details, optional daily, weekly, monthly or yearly recurrence and a preset or custom reminder up to four weeks before. Each trigger creates a new event or series; the calendar provider controls reminders and synchronization. Calendar permissions and an explicit selection are required.
@@ -224,7 +225,7 @@ When a rule is incomplete, Save points to the invalid trigger or action and expl
 - 💬 **Phone & SMS:** Open dialer, place direct phone call, send automated background SMS, or prepare SMS draft.
 - 🔗 **HTTPS Webhook:** Send outbound HTTP requests (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`) with custom headers, JSON body, AES-256-GCM Keystore encrypted secrets, and dynamic template variables.
 - 📋 **Copy to clipboard:** Copy rendered text, such as an SMS OTP via `${sms.otp}`, to the clipboard. Copied text is never logged or stored in history, and Android 13+ hides it in clipboard previews.
-- 🧾 **JSON commands:** Run a bounded, versioned command from a notification, SMS, or another template source. All normal actions are supported; nested `EXECUTE_JSON_COMMAND` is rejected. Existing action permissions and capability checks still apply, but by default the receiver does not authenticate senders; to require a shared secret, start the source template with a line `@token=YOUR_SECRET` and include `"token":"YOUR_SECRET"` in each command (opt-in; existing rules are unchanged). Without it, matching content can trigger SMS or calls (potentially incurring charges), network changes, or device locking. Use trusted sources and restrictive filters. Subsequent webhook or SMS actions can report the result; notification title and message filters are independent. See the [command contract](skills/flowpilot-json-command/references/json-commands.md) and [installable agent skill](skills/flowpilot-json-command/SKILL.md) for the detailed schema and safety guidance. `SET_VARIABLE` and `SET_RULE_ENABLED` store variables and turn other rules on or off, optionally reverting after N minutes. An agent can also send a `CREATE_RULE` command with a complete rule; it always creates the rule disabled (the shared token applies only if you configured one), so you review permissions and turn it on yourself. This expansion is unreleased; device verification is pending.
+- 🧾 **JSON commands:** Run a bounded, versioned command from a notification, SMS, or another template source. All normal actions are supported; nested `EXECUTE_JSON_COMMAND` is rejected. Existing action permissions and capability checks still apply, but by default the receiver does not authenticate senders; to require a shared secret, start the source template with a line `@token=YOUR_SECRET` and include `"token":"YOUR_SECRET"` in each command (opt-in; existing rules are unchanged). Without it, matching content can trigger SMS or calls (potentially incurring charges), network changes, or device locking. Use trusted sources and restrictive filters. Subsequent webhook or SMS actions can report the result; notification title and message filters are independent. See the [command contract](skills/flowpilot-json-command/references/json-commands.md) and [installable agent skill](skills/flowpilot-json-command/SKILL.md) for the detailed schema and safety guidance. `SET_VARIABLE` and `SET_RULE_ENABLED` store variables and turn other rules on or off, optionally reverting after N minutes. An agent can also send a `CREATE_RULE` command with a complete rule; it always creates the rule disabled (the shared token applies only if you configured one), so you review permissions and turn it on yourself. `SET_VARIABLE` and `SET_RULE_ENABLED` are JSON-only. Most of these paths are covered by unit tests only.
 - 🧩 **Template Variables:** Use `${...}` in speech, notification, webhook, SMS, phone, URL, alarm, and timer text. Every template-capable action field opens the same trigger-aware picker with filters (`trim`, `stripPrefix`, `drop`, `truncate`, `lower`, `upper`, `default`, `urlencode`, `jsonescape`). Global values include `${trigger}`, `${trigger.index}`, `${batteryPercent}`, `${isCharging}`, `${wifiSsid}`, `${time}`, `${timestamp}`, and `${rule.name}`.
 
 ---
@@ -307,8 +308,8 @@ If any check fails, do not install the APK. Gradle dependency checksums, reposit
 
 | Mode | Format | Security | Ideal For |
 | :--- | :--- | :--- | :--- |
-| **Sanitized JSON** | Plain JSON | Webhook URL, headers and body stripped; other personal data may remain | Export after reviewing remaining content before sharing |
-| **Encrypted Backup** | Encrypted Container | **AES-256-GCM + PBKDF2** (100k iterations, salt + IV) | Full backup including secrets, phone numbers, and enabled states |
+| **Sanitized JSON** | Plain JSON | Webhook URL/headers/body, JSON command source and phone numbers redacted; other personal data may remain | Export after reviewing remaining content before sharing |
+| **Encrypted Backup** | Encrypted Container | **AES-256-GCM + PBKDF2** (600k iterations, salt + IV, 8+ character password) | Full backup including secrets, phone numbers, and enabled states |
 
 Restoring is effortless: choose your file, enter your password, and select **Merge** or **Replace**. Secrets are automatically re-encrypted with your new device's local Android Keystore.
 
