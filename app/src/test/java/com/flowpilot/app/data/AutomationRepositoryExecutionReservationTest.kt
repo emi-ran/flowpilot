@@ -17,6 +17,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -53,6 +55,22 @@ class AutomationRepositoryExecutionReservationTest {
         SecretCipher.secretKeyProvider = null
     }
 
+
+    @Test fun actionDispatchedUnderLock_canChangeRulesWithoutDeadlock() = runTest {
+        val rule = addRule(cooldownMinutes = 0)
+        val reservation = repository.reserveExecution(rule.id, rule.executionRevision, at = System.currentTimeMillis())!!
+        val done = withContext(Dispatchers.IO) {
+            withTimeoutOrNull(5_000) {
+                repository.dispatchIfAuthorized(reservation) {
+                    repository.importAutomations(listOf(rule.copy(enabled = false)), com.flowpilot.app.data.backup.ImportStrategy.MERGE)
+                    repository.setEnabled(rule.id, false)
+                    true
+                }
+            }
+        }
+        assertThat(done).isTrue()
+        assertThat(repository.automations.first().map { it.enabled }).containsExactly(false, false)
+    }
 
     @Test fun multiTrigger_sourcesShareDurableLeaseAndCooldown_andPersistMatchedSource() = runTest {
         val original = addRule(cooldownMinutes = 5)

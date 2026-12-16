@@ -61,7 +61,7 @@ Webhook `method` is trimmed and case-normalized to `GET`, `POST`, `PUT`, `PATCH`
 
 ## Creating rules (`CREATE_RULE`)
 
-`{"version":1,"token":"<rule token>","action":"CREATE_RULE","params":{"rule":{...}}}`. `params` has exactly one key, `rule`: a rule object in the same schema as one entry of a FlowPilot backup export (`name`, trigger fields such as `triggerEvent`, `actions`, `conditions`, `conditionTree`, per-action fields). Omit `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state; they are ignored. The receiving rule must have an `@token=` first line and the command must carry the same `token`: without a configured token the command is refused. The rule is always created **disabled** and passes the same validation as a backup import (invalid or unsafe rules are rejected whole); the user reviews permissions and enables it in the app. Never invent credentials or webhook secrets; tell the user what to fill in.
+`{"version":1,"action":"CREATE_RULE","params":{"rule":{...}}}`. `params` has exactly one key, `rule`: a rule object in the same schema as one entry of a FlowPilot backup export (`name`, trigger fields such as `triggerEvent`, `actions`, `conditions`, `conditionTree`, per-action fields). Omit `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state; they are ignored. A token is optional: only when the receiving rule has an `@token=` first line must the command carry the same `token`. The rule is always created **disabled** and passes the same validation as a backup import (invalid or unsafe rules are rejected whole); the user reviews permissions and enables it in the app. Never invent credentials or webhook secrets; tell the user what to fill in.
 
 ## Configure and reply safely
 

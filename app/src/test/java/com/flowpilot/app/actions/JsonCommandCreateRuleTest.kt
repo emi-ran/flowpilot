@@ -41,13 +41,15 @@ class JsonCommandCreateRuleTest {
         assertThat(created?.enabled).isFalse()
     }
 
-    @Test fun requiresConfiguredTokenAndMatch() = runBlocking {
+    @Test fun tokenIsOptionalButMustMatchWhenConfigured() = runBlocking {
         var calls = 0
         val noToken = JsonCommandExecution.execute(command(token = null), "", { calls++ }) { _, _ -> ActionResult(true, "") }
-        val blankExpected = JsonCommandExecution.execute(command(), "", { calls++ }) { _, _ -> ActionResult(true, "") }
+        assertThat(noToken.status).isEqualTo("success")
+        assertThat(calls).isEqualTo(1)
+        val missing = JsonCommandExecution.execute(command(token = null), "secret", { calls++ }) { _, _ -> ActionResult(true, "") }
         val wrong = JsonCommandExecution.execute(command(token = "nope"), "secret", { calls++ }) { _, _ -> ActionResult(true, "") }
-        assertThat(listOf(noToken.status, blankExpected.status, wrong.status)).containsExactly("unauthorized", "unauthorized", "unauthorized")
-        assertThat(calls).isEqualTo(0)
+        assertThat(listOf(missing.status, wrong.status)).containsExactly("unauthorized", "unauthorized")
+        assertThat(calls).isEqualTo(1)
     }
 
     @Test fun invalidRuleFromRepositoryIsInvalidCommand() = runBlocking {

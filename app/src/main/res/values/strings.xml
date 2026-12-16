@@ -775,6 +775,10 @@
     <string name="perms_btn_turn_on">Turn on</string>
     <string name="perms_btn_open_list">Open list</string>
     <string name="perms_btn_open_settings">Open settings</string>
+    <string name="perms_calendar_title">Calendar</string>
+    <string name="perms_calendar_desc">Needed to create calendar events.</string>
+    <string name="perms_section_rule">Needed for “%1$s”</string>
+    <string name="perms_section_other">Other permissions</string>
     <string name="perms_usage_title">Usage Access</string>
     <string name="perms_usage_desc">Required to detect when apps open. Open system Settings and allow FlowPilot.</string>
     <string name="perms_notif_title">Notifications</string>
