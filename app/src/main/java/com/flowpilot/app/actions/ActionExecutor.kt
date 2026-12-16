@@ -99,6 +99,7 @@ data class ActionParameters(
     val soundPreset: SoundPreset = SoundPreset.NOTIFICATION,
     val soundUri: String = "",
     val soundDurationMs: Int = 3_000,
+    val soundStopOnUnlock: Boolean = false,
     val launchPackage: String = "",
     val url: String = "",
     val ttsText: String = "",

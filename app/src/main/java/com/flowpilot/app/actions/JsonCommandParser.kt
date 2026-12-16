@@ -141,14 +141,24 @@ object JsonCommandParser {
                 ActionParameters(vibrationPattern = pattern, vibrationDurationMs = duration, vibrationAmplitude = amplitude)
             }
             ActionType.PLAY_SOUND -> {
-                if (!fields(emptySet(), setOf("preset", "uri", "durationMs"))) return null
+                if (!fields(emptySet(), setOf("preset", "uri", "durationMs", "stopOnUnlock"))) return null
                 val preset = text("preset", "NOTIFICATION")?.let { name -> SoundPreset.entries.firstOrNull { it.name == name } } ?: return null
                 val uri = text("uri") ?: return null
                 if (preset == SoundPreset.CUSTOM) {
                     val parsed = try { URI(uri) } catch (_: Exception) { return null }
                     if (parsed.scheme !in setOf("content", "android.resource") || parsed.authority.isNullOrBlank()) return null
                 } else if (p.containsKey("uri")) return null
-                ActionParameters(soundPreset = preset, soundUri = uri, soundDurationMs = number("durationMs", 3000, 1000..60000) ?: return null)
+                val stopOnUnlock = if (p.containsKey("stopOnUnlock")) {
+                    (p["stopOnUnlock"] as? Value.Bool)?.value ?: return null
+                } else {
+                    false
+                }
+                ActionParameters(
+                    soundPreset = preset,
+                    soundUri = uri,
+                    soundDurationMs = number("durationMs", 3000, 1000..60000) ?: return null,
+                    soundStopOnUnlock = stopOnUnlock,
+                )
             }
             ActionType.SET_MEDIA_VOLUME, ActionType.SET_NOTIFICATION_VOLUME, ActionType.SET_ALARM_VOLUME, ActionType.SET_SCREEN_BRIGHTNESS -> {
                 if (!fields(setOf("percent"))) return null

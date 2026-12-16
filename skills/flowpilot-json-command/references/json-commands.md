@@ -35,7 +35,7 @@ All other supported actions use these fields:
 | Action | Required `params` | Optional `params` and defaults |
 | --- | --- | --- |
 | `VIBRATE` | none | `pattern`: `PULSE` (default), `DOUBLE_TAP`, `ALERT`, `HEARTBEAT`, `TRIPLE_TAP`, `SOS`; integer `durationMs` 80..800 (220); integer `amplitude` 1..255 (180) |
-| `PLAY_SOUND` | `uri` for `CUSTOM` | `preset`: `NOTIFICATION` (default), `ALARM`, `RINGTONE`, `CUSTOM`; integer `durationMs` 1000..60000 (3000). For `CUSTOM`, `uri` is a string with `content` or `android.resource` scheme and nonblank authority; for other presets `uri` must be omitted. Actual file access is checked at execution. |
+| `PLAY_SOUND` | `uri` for `CUSTOM` | `preset`: `NOTIFICATION` (default), `ALARM`, `RINGTONE`, `CUSTOM`; integer `durationMs` 1000..60000 (3000); boolean `stopOnUnlock` (default `false`; when `true`, playback stops when the device is unlocked). `ALARM` plays on the Android alarm stream (`USAGE_ALARM`); other presets use the notification event stream. For `CUSTOM`, `uri` is a string with `content` or `android.resource` scheme and nonblank authority; for other presets `uri` must be omitted. Actual file access is checked at execution. |
 | `SET_MEDIA_VOLUME`, `SET_NOTIFICATION_VOLUME`, `SET_ALARM_VOLUME`, `SET_SCREEN_BRIGHTNESS` | integer `percent` 0..100 | none |
 | `MEDIA_PLAY`, `MEDIA_PAUSE`, `MEDIA_TOGGLE`, `MEDIA_NEXT`, `MEDIA_PREVIOUS` | none | string `targetPackage` (default empty, selecting an active session) |
 | `SPEAK_TEXT` | nonblank string `text`, at most 2,000 UTF-16 units | string `voiceName` (default empty); JSON number `speechRate`, converted to finite Float in 0.5..2.0 (default 1.0) |

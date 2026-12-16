@@ -696,6 +696,7 @@
     <string name="sound_no_file_selected">No audio file selected</string>
     <string name="sound_choose_file">Choose MP3 or WAV</string>
     <string name="sound_duration_label">Duration: %1$ds</string>
+    <string name="action_sound_stop_on_unlock">Stop when unlocked</string>
     <string name="sound_btn_play">Play</string>
     <string name="sound_btn_stop">Stop</string>
     <string name="action_choose_app_prompt">Tap to select target app</string>

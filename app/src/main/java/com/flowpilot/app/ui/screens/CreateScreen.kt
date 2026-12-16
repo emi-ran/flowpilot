@@ -167,6 +167,7 @@ fun CreateScreen(
     var soundUri by remember { mutableStateOf("") }
     var soundName by remember { mutableStateOf("") }
     var soundDurationMs by remember { mutableIntStateOf(3_000) }
+    var soundStopOnUnlock by remember { mutableStateOf(false) }
     var launchPackage by remember { mutableStateOf("") }
     var launchAppName by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
@@ -356,6 +357,7 @@ fun CreateScreen(
         soundUri = t.soundUri
         soundName = t.soundName
         soundDurationMs = t.soundDurationMs
+        soundStopOnUnlock = t.soundStopOnUnlock
         launchPackage = t.launchPackage
         launchAppName = t.launchAppName
         url = t.url
@@ -534,6 +536,7 @@ fun CreateScreen(
                         soundUri = soundUri,
                         soundName = soundName,
                         soundDurationMs = soundDurationMs,
+                        soundStopOnUnlock = soundStopOnUnlock,
                         launchPackage = launchPackage,
                         launchAppName = launchAppName,
                         url = url,
@@ -877,10 +880,12 @@ fun CreateScreen(
                                 if (preset != SoundPreset.CUSTOM) soundUri = ""
                             },
                             onSoundDurationChange = { soundDurationMs = it },
+                            soundStopOnUnlock = soundStopOnUnlock,
+                            onSoundStopOnUnlockChange = { soundStopOnUnlock = it },
                             onPreviewSound = {
                                 previewSound.execute(
                                     ActionType.PLAY_SOUND,
-                                    ActionParameters(soundPreset = soundPreset, soundUri = soundUri, soundDurationMs = soundDurationMs),
+                                    ActionParameters(soundPreset = soundPreset, soundUri = soundUri, soundDurationMs = soundDurationMs, soundStopOnUnlock = soundStopOnUnlock),
                                 )
                             },
                             onStopPreviewSound = previewSound::stopPreview,
@@ -1221,6 +1226,7 @@ fun CreateScreen(
                                 soundUri = soundUri,
                                 soundName = soundName,
                                 soundDurationMs = soundDurationMs,
+                                soundStopOnUnlock = soundStopOnUnlock,
                                 launchPackage = launchPackage,
                                 launchAppName = launchAppName,
                                 url = url,

@@ -150,6 +150,8 @@ fun ActionCardItem(
     sourceSoundDurationMs: Int? = null,
     onSoundPresetChange: (SoundPreset) -> Unit = {},
     onSoundDurationChange: (Int) -> Unit = {},
+    soundStopOnUnlock: Boolean = false,
+    onSoundStopOnUnlockChange: (Boolean) -> Unit = {},
     onPreviewSound: () -> Unit = {},
     onStopPreviewSound: () -> Unit = {},
     onChooseCustomSound: () -> Unit = {},
@@ -561,6 +563,14 @@ fun ActionCardItem(
                             steps = 59,
                             modifier = Modifier.weight(1f),
                         )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .toggleable(value = soundStopOnUnlock, role = Role.Switch, onValueChange = onSoundStopOnUnlockChange),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.action_sound_stop_on_unlock), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Switch(checked = soundStopOnUnlock, onCheckedChange = null)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

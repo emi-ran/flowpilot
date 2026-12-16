@@ -696,6 +696,7 @@
     <string name="sound_no_file_selected">Ses dosyası seçilmedi</string>
     <string name="sound_choose_file">MP3 veya WAV seçin</string>
     <string name="sound_duration_label">Süre: %1$ds</string>
+    <string name="action_sound_stop_on_unlock">Kilit açılınca dur</string>
     <string name="sound_btn_play">Oynat</string>
     <string name="sound_btn_stop">Durdur</string>
     <string name="action_choose_app_prompt">Hedef uygulamayı seçmek için dokunun</string>

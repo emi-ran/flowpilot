@@ -434,6 +434,7 @@ data class Automation(
     val soundUri: String = "",
     val soundName: String = "",
     val soundDurationMs: Int = 3_000,
+    val soundStopOnUnlock: Boolean = false,
     val launchPackage: String = "",
     val launchAppName: String = "",
     val url: String = "",
