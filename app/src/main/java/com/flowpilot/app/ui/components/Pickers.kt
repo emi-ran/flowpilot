@@ -112,14 +112,14 @@ data class PickerCategoryGroup<T>(
 
 fun <T> PickerItem<T>.displayTitle(context: Context): String = when (val v = value) {
     is TriggerEvent -> context.getString(v.labelRes)
-    is ActionType -> context.getString(v.labelRes)
+    is ActionType -> if (v == ActionType.SCREEN_TIMEOUT_15S) context.getString(R.string.action_screen_timeout_group) else context.getString(v.labelRes)
     is ConditionType -> context.getString(v.labelRes)
     else -> title
 }
 
 fun <T> PickerItem<T>.displaySubtitle(context: Context): String = when (val v = value) {
     is TriggerEvent -> context.getString(v.descriptionRes)
-    is ActionType -> context.getString(v.descriptionRes)
+    is ActionType -> if (v == ActionType.SCREEN_TIMEOUT_15S) context.getString(R.string.action_screen_timeout_group_desc) else context.getString(v.descriptionRes)
     is ConditionType -> context.getString(v.descriptionRes)
     else -> subtitle
 }
@@ -225,46 +225,6 @@ fun TriggerPicker(selected: TriggerEvent, select: (TriggerEvent) -> Unit, onDism
                         icon = Icons.Default.DoNotDisturbOff,
                         iconTint = Color(0xFF90CAF9),
                         keywords = listOf("dnd", "do not disturb", "focus", "interruption", "off", "disabled"),
-                    ),
-                ),
-            ),
-            PickerCategoryGroup(
-                id = TriggerCategory.PHONE.name,
-                label = TriggerCategory.PHONE.label,
-                icon = Icons.Default.PhoneInTalk,
-                iconTint = Color(0xFF81C784),
-                items = listOf(
-                    PickerItem(
-                        value = TriggerEvent.CALL_RINGING,
-                        title = TriggerEvent.CALL_RINGING.label,
-                        subtitle = context.getString(TriggerEvent.CALL_RINGING.descriptionRes),
-                        icon = Icons.Default.PhoneInTalk,
-                        iconTint = Color(0xFF81C784),
-                        keywords = listOf("phone", "call", "incoming", "ringing", "ring", "caller", "telephony"),
-                    ),
-                    PickerItem(
-                        value = TriggerEvent.CALL_ANSWERED,
-                        title = TriggerEvent.CALL_ANSWERED.label,
-                        subtitle = context.getString(TriggerEvent.CALL_ANSWERED.descriptionRes),
-                        icon = Icons.Default.Phone,
-                        iconTint = Color(0xFF66BB6A),
-                        keywords = listOf("phone", "call", "answered", "answer", "offhook", "pickup", "in-call"),
-                    ),
-                    PickerItem(
-                        value = TriggerEvent.CALL_OUTGOING,
-                        title = TriggerEvent.CALL_OUTGOING.label,
-                        subtitle = context.getString(TriggerEvent.CALL_OUTGOING.descriptionRes),
-                        icon = Icons.Default.PhoneForwarded,
-                        iconTint = Color(0xFF4CAF50),
-                        keywords = listOf("phone", "call", "outgoing", "dialed", "dial", "place", "started"),
-                    ),
-                    PickerItem(
-                        value = TriggerEvent.CALL_ENDED,
-                        title = TriggerEvent.CALL_ENDED.label,
-                        subtitle = context.getString(TriggerEvent.CALL_ENDED.descriptionRes),
-                        icon = Icons.Default.CallEnd,
-                        iconTint = Color(0xFFE57373),
-                        keywords = listOf("phone", "call", "ended", "hangup", "idle", "disconnect", "finished"),
                     ),
                 ),
             ),
@@ -694,22 +654,6 @@ fun ActionPicker(
                         keywords = listOf("dismiss", "clear", "remove", "cancel", "notification", "swipe"),
                     ),
                     PickerItem(
-                        value = ActionType.DND_ON,
-                        title = ActionType.DND_ON.label,
-                        subtitle = context.getString(ActionType.DND_ON.descriptionRes),
-                        icon = Icons.Default.DoNotDisturb,
-                        iconTint = Color(0xFFE57373),
-                        keywords = listOf("dnd", "do not disturb", "mute", "silence", "quiet", "dnd on", "zen"),
-                    ),
-                    PickerItem(
-                        value = ActionType.DND_OFF,
-                        title = ActionType.DND_OFF.label,
-                        subtitle = context.getString(ActionType.DND_OFF.descriptionRes),
-                        icon = Icons.Default.DoNotDisturbOff,
-                        iconTint = Color(0xFF81C784),
-                        keywords = listOf("dnd", "do not disturb", "unmute", "normal", "dnd off", "zen off"),
-                    ),
-                    PickerItem(
                         value = ActionType.VIBRATE,
                         title = ActionType.VIBRATE.label,
                         subtitle = context.getString(ActionType.VIBRATE.descriptionRes),
@@ -789,6 +733,22 @@ fun ActionPicker(
                         keywords = listOf("sound", "profile", "ringer", "silent", "mute", "silence"),
                     ),
                     PickerItem(
+                        value = ActionType.DND_ON,
+                        title = ActionType.DND_ON.label,
+                        subtitle = context.getString(ActionType.DND_ON.descriptionRes),
+                        icon = Icons.Default.DoNotDisturb,
+                        iconTint = Color(0xFFE57373),
+                        keywords = listOf("dnd", "do not disturb", "mute", "silence", "quiet", "dnd on", "zen"),
+                    ),
+                    PickerItem(
+                        value = ActionType.DND_OFF,
+                        title = ActionType.DND_OFF.label,
+                        subtitle = context.getString(ActionType.DND_OFF.descriptionRes),
+                        icon = Icons.Default.DoNotDisturbOff,
+                        iconTint = Color(0xFF81C784),
+                        keywords = listOf("dnd", "do not disturb", "unmute", "normal", "dnd off", "zen off"),
+                    ),
+                    PickerItem(
                         value = ActionType.PLAY_SOUND,
                         title = ActionType.PLAY_SOUND.label,
                         subtitle = context.getString(ActionType.PLAY_SOUND.descriptionRes),
@@ -845,6 +805,14 @@ fun ActionPicker(
                         keywords = listOf("launch", "open", "app", "application", "package", "start", "run"),
                     ),
                     PickerItem(
+                        value = ActionType.FORCE_STOP_APP,
+                        title = ActionType.FORCE_STOP_APP.label,
+                        subtitle = context.getString(ActionType.FORCE_STOP_APP.descriptionRes),
+                        icon = Icons.Default.Cancel,
+                        iconTint = Color(0xFFEF5350),
+                        keywords = listOf("force stop", "kill", "close", "terminate", "app", "application", "shizuku"),
+                    ),
+                    PickerItem(
                         value = ActionType.OPEN_URL,
                         title = ActionType.OPEN_URL.label,
                         subtitle = context.getString(ActionType.OPEN_URL.descriptionRes),
@@ -875,14 +843,6 @@ fun ActionPicker(
                         icon = Icons.Default.Http,
                         iconTint = Color(0xFF26A69A),
                         keywords = listOf("json", "command", "automation"),
-                    ),
-                    PickerItem(
-                        value = ActionType.FORCE_STOP_APP,
-                        title = ActionType.FORCE_STOP_APP.label,
-                        subtitle = context.getString(ActionType.FORCE_STOP_APP.descriptionRes),
-                        icon = Icons.Default.Cancel,
-                        iconTint = Color(0xFFEF5350),
-                        keywords = listOf("force stop", "kill", "close", "terminate", "app", "application", "shizuku"),
                     ),
                 ),
             ),
@@ -949,6 +909,14 @@ fun ActionPicker(
                         keywords = listOf("auto brightness", "manual brightness", "screen", "display", "disable auto brightness"),
                     ),
                     PickerItem(
+                        value = ActionType.SCREEN_TIMEOUT_15S,
+                        title = ActionType.SCREEN_TIMEOUT_15S.label,
+                        subtitle = context.getString(ActionType.SCREEN_TIMEOUT_15S.descriptionRes),
+                        icon = Icons.Default.Timer,
+                        iconTint = Color(0xFF4DD0E1),
+                        keywords = listOf("screen timeout", "sleep", "display off", "15", "ekran zaman aşımı"),
+                    ),
+                    PickerItem(
                         value = ActionType.LOCK_SCREEN,
                         title = ActionType.LOCK_SCREEN.label,
                         subtitle = context.getString(ActionType.LOCK_SCREEN.descriptionRes),
@@ -963,46 +931,6 @@ fun ActionPicker(
                         icon = Icons.Default.Screenshot,
                         iconTint = Color(0xFF4DD0E1),
                         keywords = listOf("screenshot", "capture", "screen", "ekran görüntüsü", "shizuku"),
-                    ),
-                    PickerItem(
-                        value = ActionType.SCREEN_TIMEOUT_15S,
-                        title = ActionType.SCREEN_TIMEOUT_15S.label,
-                        subtitle = context.getString(ActionType.SCREEN_TIMEOUT_15S.descriptionRes),
-                        icon = Icons.Default.Timer,
-                        iconTint = Color(0xFF4DD0E1),
-                        keywords = listOf("screen timeout", "sleep", "display off", "15", "ekran zaman aşımı"),
-                    ),
-                    PickerItem(
-                        value = ActionType.SCREEN_TIMEOUT_30S,
-                        title = ActionType.SCREEN_TIMEOUT_30S.label,
-                        subtitle = context.getString(ActionType.SCREEN_TIMEOUT_30S.descriptionRes),
-                        icon = Icons.Default.Timer,
-                        iconTint = Color(0xFF4DD0E1),
-                        keywords = listOf("screen timeout", "sleep", "display off", "30", "ekran zaman aşımı"),
-                    ),
-                    PickerItem(
-                        value = ActionType.SCREEN_TIMEOUT_1M,
-                        title = ActionType.SCREEN_TIMEOUT_1M.label,
-                        subtitle = context.getString(ActionType.SCREEN_TIMEOUT_1M.descriptionRes),
-                        icon = Icons.Default.Timer,
-                        iconTint = Color(0xFF4DD0E1),
-                        keywords = listOf("screen timeout", "sleep", "display off", "1 minute", "ekran zaman aşımı"),
-                    ),
-                    PickerItem(
-                        value = ActionType.SCREEN_TIMEOUT_5M,
-                        title = ActionType.SCREEN_TIMEOUT_5M.label,
-                        subtitle = context.getString(ActionType.SCREEN_TIMEOUT_5M.descriptionRes),
-                        icon = Icons.Default.Timer,
-                        iconTint = Color(0xFF4DD0E1),
-                        keywords = listOf("screen timeout", "sleep", "display off", "5 minutes", "ekran zaman aşımı"),
-                    ),
-                    PickerItem(
-                        value = ActionType.SCREEN_TIMEOUT_10M,
-                        title = ActionType.SCREEN_TIMEOUT_10M.label,
-                        subtitle = context.getString(ActionType.SCREEN_TIMEOUT_10M.descriptionRes),
-                        icon = Icons.Default.Timer,
-                        iconTint = Color(0xFF4DD0E1),
-                        keywords = listOf("screen timeout", "sleep", "display off", "10 minutes", "ekran zaman aşımı"),
                     ),
                     PickerItem(
                         value = ActionType.TORCH_ON,
@@ -1110,14 +1038,45 @@ fun ActionPicker(
         }
     }
 
+    // The five screen-timeout actions are one card here; the duration is chosen in a small dialog.
+    val timeoutTypes = listOf(
+        ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
+        ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M,
+    )
+    var showTimeoutChoice by remember { mutableStateOf(false) }
     ModernChoiceDialog(
         title = stringResource(R.string.choose_action),
         searchPlaceholder = stringResource(R.string.search_actions_hint),
         groups = availableGroups,
-        isSelected = { selected != null && it == selected },
-        onSelect = { select(it) },
+        isSelected = { selected != null && (it == selected || (it == ActionType.SCREEN_TIMEOUT_15S && selected in timeoutTypes)) },
+        onSelect = { if (it == ActionType.SCREEN_TIMEOUT_15S) showTimeoutChoice = true else select(it) },
         onDismiss = onDismiss,
     )
+    if (showTimeoutChoice) {
+        AlertDialog(
+            onDismissRequest = { showTimeoutChoice = false },
+            title = { Text(stringResource(R.string.action_screen_timeout_group)) },
+            text = {
+                Column {
+                    timeoutTypes.forEach { type ->
+                        TextButton(
+                            onClick = { showTimeoutChoice = false; select(type) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                stringResource(type.labelRes).substringAfter(": "),
+                                modifier = Modifier.fillMaxWidth(),
+                                color = if (type == selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                fontWeight = if (type == selected) FontWeight.Bold else FontWeight.Normal,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showTimeoutChoice = false }) { Text(stringResource(R.string.btn_cancel)) } },
+        )
+    }
 }
 
 /** Full-screen modal picker for conditions, grouped by category with search and icons. */
@@ -1191,6 +1150,22 @@ fun ConditionPicker(
                         iconTint = Color(0xFFFFB74D),
                         keywords = listOf("charger", "unplugged", "discharging", "battery", "disconnected", "şarj"),
                     ),
+                    PickerItem(
+                        value = ConditionType.CHARGER_TYPE,
+                        title = context.getString(ConditionType.CHARGER_TYPE.labelRes),
+                        subtitle = context.getString(ConditionType.CHARGER_TYPE.descriptionRes),
+                        icon = Icons.Default.Power,
+                        iconTint = Color(0xFFFFB74D),
+                        keywords = listOf("charger", "charging", "usb", "ac", "wireless", "şarj"),
+                    ),
+                    PickerItem(
+                        value = ConditionType.BATTERY_TEMPERATURE_ABOVE,
+                        title = context.getString(ConditionType.BATTERY_TEMPERATURE_ABOVE.labelRes),
+                        subtitle = context.getString(ConditionType.BATTERY_TEMPERATURE_ABOVE.descriptionRes),
+                        icon = Icons.Default.Thermostat,
+                        iconTint = Color(0xFFFF8A65),
+                        keywords = listOf("battery", "temperature", "hot", "heat", "sıcaklık", "pil"),
+                    ),
                 ),
             ),
             PickerCategoryGroup(
@@ -1239,54 +1214,6 @@ fun ConditionPicker(
                         iconTint = Color(0xFF81D4FA),
                         keywords = listOf("wifi", "wi-fi", "ssid", "disconnected", "off", "network", "wlan"),
                     ),
-                ),
-            ),
-            PickerCategoryGroup(
-                id = "SYSTEM_STATE",
-                label = context.getString(R.string.picker_group_system_state),
-                icon = Icons.Default.Tune,
-                iconTint = Color(0xFFBA68C8),
-                items = listOf(
-                    PickerItem(
-                        value = ConditionType.BLUETOOTH_DEVICE_CONNECTED,
-                        title = context.getString(ConditionType.BLUETOOTH_DEVICE_CONNECTED.labelRes),
-                        subtitle = context.getString(ConditionType.BLUETOOTH_DEVICE_CONNECTED.descriptionRes),
-                        icon = Icons.Default.Bluetooth,
-                        iconTint = Color(0xFF80CBC4),
-                        keywords = listOf("bluetooth", "device", "paired", "connected", "bt"),
-                    ),
-                    PickerItem(
-                        value = ConditionType.HEADSET_CONNECTED,
-                        title = context.getString(ConditionType.HEADSET_CONNECTED.labelRes),
-                        subtitle = context.getString(ConditionType.HEADSET_CONNECTED.descriptionRes),
-                        icon = Icons.Default.Headset,
-                        iconTint = Color(0xFFBA68C8),
-                        keywords = listOf("headset", "headphones", "earphones", "usb", "wired", "audio", "kulaklık"),
-                    ),
-                    PickerItem(
-                        value = ConditionType.DND_ON,
-                        title = context.getString(ConditionType.DND_ON.labelRes),
-                        subtitle = context.getString(ConditionType.DND_ON.descriptionRes),
-                        icon = Icons.Default.DoNotDisturb,
-                        iconTint = Color(0xFFE57373),
-                        keywords = listOf("dnd", "do not disturb", "silence", "focus", "rahatsız"),
-                    ),
-                    PickerItem(
-                        value = ConditionType.RINGER_MODE,
-                        title = context.getString(ConditionType.RINGER_MODE.labelRes),
-                        subtitle = context.getString(ConditionType.RINGER_MODE.descriptionRes),
-                        icon = Icons.Default.Notifications,
-                        iconTint = Color(0xFFFFB74D),
-                        keywords = listOf("ringer", "ring", "vibrate", "silent", "sound", "profile", "zil", "sessiz"),
-                    ),
-                    PickerItem(
-                        value = ConditionType.AIRPLANE_MODE_ON,
-                        title = context.getString(ConditionType.AIRPLANE_MODE_ON.labelRes),
-                        subtitle = context.getString(ConditionType.AIRPLANE_MODE_ON.descriptionRes),
-                        icon = Icons.Default.AirplanemodeActive,
-                        iconTint = Color(0xFF90CAF9),
-                        keywords = listOf("airplane", "flight", "aeroplane", "radio", "uçak"),
-                    ),
                     PickerItem(
                         value = ConditionType.MOBILE_DATA_ON,
                         title = context.getString(ConditionType.MOBILE_DATA_ON.labelRes),
@@ -1312,13 +1239,21 @@ fun ConditionPicker(
                         keywords = listOf("location", "gps", "konum"),
                     ),
                     PickerItem(
-                        value = ConditionType.CHARGER_TYPE,
-                        title = context.getString(ConditionType.CHARGER_TYPE.labelRes),
-                        subtitle = context.getString(ConditionType.CHARGER_TYPE.descriptionRes),
-                        icon = Icons.Default.Power,
-                        iconTint = Color(0xFFFFB74D),
-                        keywords = listOf("charger", "charging", "usb", "ac", "wireless", "şarj"),
+                        value = ConditionType.AIRPLANE_MODE_ON,
+                        title = context.getString(ConditionType.AIRPLANE_MODE_ON.labelRes),
+                        subtitle = context.getString(ConditionType.AIRPLANE_MODE_ON.descriptionRes),
+                        icon = Icons.Default.AirplanemodeActive,
+                        iconTint = Color(0xFF90CAF9),
+                        keywords = listOf("airplane", "flight", "aeroplane", "radio", "uçak"),
                     ),
+                ),
+            ),
+            PickerCategoryGroup(
+                id = "APP",
+                label = TriggerCategory.APP.label,
+                icon = Icons.Default.Apps,
+                iconTint = Color(0xFF8AB4F8),
+                items = listOf(
                     PickerItem(
                         value = ConditionType.APP_IN_FOREGROUND,
                         title = context.getString(ConditionType.APP_IN_FOREGROUND.labelRes),
@@ -1327,6 +1262,70 @@ fun ConditionPicker(
                         iconTint = Color(0xFF4DB6AC),
                         keywords = listOf("app", "foreground", "uygulama", "ön plan"),
                     ),
+                ),
+            ),
+            PickerCategoryGroup(
+                id = "BLUETOOTH",
+                label = TriggerCategory.BLUETOOTH.label,
+                icon = Icons.Default.Bluetooth,
+                iconTint = Color(0xFF4DB6AC),
+                items = listOf(
+                    PickerItem(
+                        value = ConditionType.BLUETOOTH_DEVICE_CONNECTED,
+                        title = context.getString(ConditionType.BLUETOOTH_DEVICE_CONNECTED.labelRes),
+                        subtitle = context.getString(ConditionType.BLUETOOTH_DEVICE_CONNECTED.descriptionRes),
+                        icon = Icons.Default.Bluetooth,
+                        iconTint = Color(0xFF80CBC4),
+                        keywords = listOf("bluetooth", "device", "paired", "connected", "bt"),
+                    ),
+                ),
+            ),
+            PickerCategoryGroup(
+                id = "SOUND",
+                label = TriggerCategory.SOUND.label,
+                icon = Icons.Default.NotificationsActive,
+                iconTint = Color(0xFFFFB74D),
+                items = listOf(
+                    PickerItem(
+                        value = ConditionType.RINGER_MODE,
+                        title = context.getString(ConditionType.RINGER_MODE.labelRes),
+                        subtitle = context.getString(ConditionType.RINGER_MODE.descriptionRes),
+                        icon = Icons.Default.Notifications,
+                        iconTint = Color(0xFFFFB74D),
+                        keywords = listOf("ringer", "ring", "vibrate", "silent", "sound", "profile", "zil", "sessiz"),
+                    ),
+                    PickerItem(
+                        value = ConditionType.DND_ON,
+                        title = context.getString(ConditionType.DND_ON.labelRes),
+                        subtitle = context.getString(ConditionType.DND_ON.descriptionRes),
+                        icon = Icons.Default.DoNotDisturb,
+                        iconTint = Color(0xFFE57373),
+                        keywords = listOf("dnd", "do not disturb", "silence", "focus", "rahatsız"),
+                    ),
+                ),
+            ),
+            PickerCategoryGroup(
+                id = "AUDIO",
+                label = TriggerCategory.AUDIO.label,
+                icon = Icons.Default.Headphones,
+                iconTint = Color(0xFFBA68C8),
+                items = listOf(
+                    PickerItem(
+                        value = ConditionType.HEADSET_CONNECTED,
+                        title = context.getString(ConditionType.HEADSET_CONNECTED.labelRes),
+                        subtitle = context.getString(ConditionType.HEADSET_CONNECTED.descriptionRes),
+                        icon = Icons.Default.Headset,
+                        iconTint = Color(0xFFBA68C8),
+                        keywords = listOf("headset", "headphones", "earphones", "usb", "wired", "audio", "kulaklık"),
+                    ),
+                ),
+            ),
+            PickerCategoryGroup(
+                id = "VARIABLES",
+                label = context.getString(R.string.picker_group_variables),
+                icon = Icons.Default.Tune,
+                iconTint = Color(0xFFCE93D8),
+                items = listOf(
                     PickerItem(
                         value = ConditionType.VARIABLE_EQUALS,
                         title = context.getString(ConditionType.VARIABLE_EQUALS.labelRes),
@@ -1334,14 +1333,6 @@ fun ConditionPicker(
                         icon = Icons.Default.Tune,
                         iconTint = Color(0xFFBA68C8),
                         keywords = listOf("variable", "state", "flag", "değişken"),
-                    ),
-                    PickerItem(
-                        value = ConditionType.BATTERY_TEMPERATURE_ABOVE,
-                        title = context.getString(ConditionType.BATTERY_TEMPERATURE_ABOVE.labelRes),
-                        subtitle = context.getString(ConditionType.BATTERY_TEMPERATURE_ABOVE.descriptionRes),
-                        icon = Icons.Default.Thermostat,
-                        iconTint = Color(0xFFFF8A65),
-                        keywords = listOf("battery", "temperature", "hot", "heat", "sıcaklık", "pil"),
                     ),
                 ),
             ),
@@ -1520,6 +1511,10 @@ fun <T> ModernChoiceDialog(
                         0
                     }
                     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialScrollIndex)
+                    // Rows and their strings are built once per filter result, not while scrolling.
+                    val pickerRows = remember(filteredGroups) {
+                        filteredGroups.map { group -> group to group.items.toPickerRows(context) }
+                    }
 
                     LazyColumn(
                         state = listState,
@@ -1530,7 +1525,7 @@ fun <T> ModernChoiceDialog(
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        filteredGroups.forEach { group ->
+                        pickerRows.forEach { (group, rows) ->
                             item(key = "hdr-${group.id}") {
                                 CategorySectionHeader(
                                     title = group.displayLabel(context),
@@ -1540,8 +1535,8 @@ fun <T> ModernChoiceDialog(
                                 )
                             }
                             items(
-                                items = group.items.toPickerRows(),
-                                key = { "${group.id}-${it.first().displayTitle(context)}" },
+                                items = rows,
+                                key = { "${group.id}-${it.first().value}" },
                             ) { row ->
                                 if (row.size == 1) {
                                     val item = row[0]
@@ -1576,8 +1571,13 @@ fun <T> ModernChoiceDialog(
     }
 }
 
+private val ShizukuHintRegex = Regex("\\s*\\((requires Shizuku|Shizuku gerekir)\\)")
+
+/** Titles longer than this would be cut off in a half-width card, so those on/off twins stay full-width rows. */
+private const val PAIRED_TITLE_MAX = 22
+
 /** Groups adjacent `X_ON` / `X_OFF` actions into one two-item row; everything else stays single. */
-private fun <T> List<PickerItem<T>>.toPickerRows(): List<List<PickerItem<T>>> {
+private fun <T> List<PickerItem<T>>.toPickerRows(context: android.content.Context): List<List<PickerItem<T>>> {
     val rows = mutableListOf<List<PickerItem<T>>>()
     var i = 0
     while (i < size) {
@@ -1585,7 +1585,9 @@ private fun <T> List<PickerItem<T>>.toPickerRows(): List<List<PickerItem<T>>> {
         val next = getOrNull(i + 1)
         val a = (current.value as? ActionType)?.name
         val b = (next?.value as? ActionType)?.name
-        if (a != null && b != null && a.endsWith("_ON") && b == a.removeSuffix("_ON") + "_OFF") {
+        if (a != null && b != null && a.endsWith("_ON") && b == a.removeSuffix("_ON") + "_OFF" &&
+            current.displayTitle(context).length <= PAIRED_TITLE_MAX && next.displayTitle(context).length <= PAIRED_TITLE_MAX
+        ) {
             rows += listOf(current, next)
             i += 2
         } else {
@@ -1652,26 +1654,15 @@ private fun <T> PickerOptionCard(
     val needsShizuku = (item.value as? ActionType)?.requirement == CapabilityRequirement.SHIZUKU
     val itemSubtitle = item.displaySubtitle(context).let {
         // The requirement is shown as a badge instead of repeating it in every description.
-        if (needsShizuku) it.replace(Regex("\\s*\\((requires Shizuku|Shizuku gerekir)\\)"), "") else it
+        if (needsShizuku) it.replace(ShizukuHintRegex, "") else it
     }
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = tween(160),
-        label = "pickerOptionContainer",
-    )
-    val borderColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-        } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-        },
-        animationSpec = tween(160),
-        label = "pickerOptionBorder",
-    )
+    // No per-card animation: the picker closes on selection and dozens of animated cards made scrolling stutter.
+    val containerColor = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+    }
     val borderStroke = BorderStroke(1.dp, borderColor)
 
     Card(
@@ -1689,7 +1680,7 @@ private fun <T> PickerOptionCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = if (compact) 10.dp else 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val iconBg = (item.iconTint ?: MaterialTheme.colorScheme.primary).copy(alpha = if (selected) 0.25f else 0.15f)
@@ -1710,16 +1701,16 @@ private fun <T> PickerOptionCard(
                 )
             }
 
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(if (compact) 10.dp else 14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = itemTitle,
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                         color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        maxLines = if (compact) 2 else 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
