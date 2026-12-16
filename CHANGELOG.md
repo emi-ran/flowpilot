@@ -4,6 +4,12 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Added
+- Play sound now supports an optional "Stop when unlocked" (`soundStopOnUnlock`, JSON command `PLAY_SOUND` param `stopOnUnlock`) option that stops playback on `ACTION_USER_PRESENT` and cleans up its receiver when playback ends.
+
+### Changed
+- Play sound's `ALARM` preset now plays on the Android alarm stream (`AudioAttributes.USAGE_ALARM`) so it follows alarm volume.
+
 ## [2.4.0] - 2026-12-16
 
 A large release: a reworked rule editor, many new triggers, conditions and actions, repeating schedules, variables, JSON rule creation, readable run history and a round of security and reliability fixes. Existing rules and version 1 encrypted backups keep working.

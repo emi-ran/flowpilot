@@ -20,7 +20,7 @@ object RuleDiagnostics {
             ActionType.SET_ALARM_VOLUME -> "percent=${rule.alarmVolumePercent}"
             ActionType.SET_SCREEN_BRIGHTNESS -> "percent=${rule.screenBrightnessPercent}"
             ActionType.VIBRATE -> "pattern=${rule.vibrationPattern.name}, durationMs=${rule.vibrationDurationMs}, amplitude=${rule.vibrationAmplitude}"
-            ActionType.PLAY_SOUND -> "preset=${rule.soundPreset.name}, durationMs=${rule.soundDurationMs}"
+            ActionType.PLAY_SOUND -> "preset=${rule.soundPreset.name}, durationMs=${rule.soundDurationMs}, stopOnUnlock=${rule.soundStopOnUnlock}"
             ActionType.LAUNCH_APP -> rule.launchPackage.takeIf { it.isNotBlank() }?.let { "package=$it" }
             ActionType.FORCE_STOP_APP -> rule.forceStopPackage.takeIf { it.isNotBlank() }?.let { "package=$it" }
             ActionType.MEDIA_PLAY, ActionType.MEDIA_PAUSE, ActionType.MEDIA_TOGGLE,

@@ -156,6 +156,7 @@ fun DetailScreen(
     var soundUri by remember(initialRule.id) { mutableStateOf(initialRule.soundUri) }
     var soundName by remember(initialRule.id) { mutableStateOf(initialRule.soundName) }
     var soundDurationMs by remember(initialRule.id) { mutableIntStateOf(initialRule.soundDurationMs) }
+    var soundStopOnUnlock by remember(initialRule.id) { mutableStateOf(initialRule.soundStopOnUnlock) }
     var launchPackage by remember(initialRule.id) { mutableStateOf(initialRule.launchPackage) }
     var launchAppName by remember(initialRule.id) { mutableStateOf(initialRule.launchAppName) }
     var url by remember(initialRule.id) { mutableStateOf(initialRule.url) }
@@ -337,6 +338,7 @@ fun DetailScreen(
         soundUri = soundUri,
         soundName = soundName,
         soundDurationMs = soundDurationMs,
+        soundStopOnUnlock = soundStopOnUnlock,
         launchPackage = launchPackage,
         launchAppName = launchAppName,
         url = url,
@@ -757,10 +759,12 @@ fun DetailScreen(
                                 if (preset != SoundPreset.CUSTOM) soundUri = ""
                             },
                             onSoundDurationChange = { soundDurationMs = it },
+                            soundStopOnUnlock = soundStopOnUnlock,
+                            onSoundStopOnUnlockChange = { soundStopOnUnlock = it },
                             onPreviewSound = {
                                 previewSound.execute(
                                     ActionType.PLAY_SOUND,
-                                    ActionParameters(soundPreset = soundPreset, soundUri = soundUri, soundDurationMs = soundDurationMs),
+                                    ActionParameters(soundPreset = soundPreset, soundUri = soundUri, soundDurationMs = soundDurationMs, soundStopOnUnlock = soundStopOnUnlock),
                                 )
                             },
                             onStopPreviewSound = previewSound::stopPreview,

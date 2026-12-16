@@ -49,6 +49,7 @@ object ActionParametersFactory {
             soundPreset = rule.soundPreset,
             soundUri = rule.soundUri,
             soundDurationMs = rule.soundDurationMs,
+            soundStopOnUnlock = rule.soundStopOnUnlock,
             launchPackage = rule.launchPackage,
             url = render(rule.url, context),
             ttsText = tts.text,
