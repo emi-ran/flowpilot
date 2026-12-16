@@ -27,6 +27,8 @@ import com.flowpilot.app.engine.AutomationService
 import com.flowpilot.app.engine.GeofenceDiagnostic
 import com.flowpilot.app.permission.CapabilityManager
 import com.flowpilot.app.permission.CapabilityStatus
+import com.flowpilot.app.permission.PermissionKind
+import com.flowpilot.app.permission.requiredPermissions
 import com.flowpilot.app.permission.ShizukuState
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -333,7 +335,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     else -> CapabilityStatus.AVAILABLE
                 }
 
-                val allStatuses = actionStatuses + triggerStatus
+                // Access the checks above do not cover: usage (app triggers/conditions), incoming SMS, geofence location.
+                val required = requiredPermissions(rule)
+                val missingAccess =
+                    (PermissionKind.USAGE in required && !capabilities.hasUsageAccess()) ||
+                        (PermissionKind.RECEIVE_SMS in required && !capabilities.hasReceiveSmsPermission()) ||
+                        (PermissionKind.BACKGROUND_LOCATION in required &&
+                            !(capabilities.hasBackgroundLocation() && capabilities.isLocationServiceEnabled()))
+                val accessStatus =
+                    if (missingAccess) CapabilityStatus.PERMISSION_REQUIRED else CapabilityStatus.AVAILABLE
+
+                val allStatuses = actionStatuses + triggerStatus + accessStatus
 
                 val aggregate = when {
                     allStatuses.any { it == CapabilityStatus.UNSUPPORTED } -> CapabilityStatus.UNSUPPORTED

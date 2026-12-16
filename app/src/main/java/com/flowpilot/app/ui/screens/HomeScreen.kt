@@ -77,7 +77,7 @@ fun HomeScreen(
     showConflictWarning: Boolean = true,
     create: () -> Unit,
     createWithPreset: (AutomationPreset) -> Unit = {},
-    permissions: () -> Unit,
+    permissions: (Automation) -> Unit,
     settings: () -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
@@ -433,7 +433,7 @@ fun HomeScreen(
                                     }
                                 }
                             },
-                            onPermission = permissions,
+                            onPermission = { permissions(item.rule) },
                         )
                     }
                 }

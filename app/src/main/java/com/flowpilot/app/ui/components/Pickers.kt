@@ -1495,26 +1495,22 @@ fun <T> ModernChoiceDialog(
                         }
                     }
                 } else {
-                    // Compute the position of the selected item in the flattened list (header + items + spacer)
-                    val initialScrollIndex = remember(filteredGroups) {
-                        var index = 0
-                        for (group in filteredGroups) {
-                            index++ // header item
-                            for (item in group.items) {
-                                if (isSelected(item.value)) {
-                                    return@remember (index - 1).coerceAtLeast(0) // Show section header right above or target card
-                                }
-                                index++
-                            }
-                            index++ // spacer item
-                        }
-                        0
-                    }
-                    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialScrollIndex)
                     // Rows and their strings are built once per filter result, not while scrolling.
                     val pickerRows = remember(filteredGroups) {
                         filteredGroups.map { group -> group to group.items.toPickerRows(context) }
                     }
+                    // Open at the selected card. Counted in rows, because an on/off pair is one list item;
+                    // the row (or header) above it stays visible.
+                    val initialScrollIndex = remember(pickerRows) {
+                        var header = 0
+                        for ((_, rows) in pickerRows) {
+                            val row = rows.indexOfFirst { items -> items.any { isSelected(it.value) } }
+                            if (row >= 0) return@remember header + row
+                            header += rows.size + 2 // header + rows + spacer
+                        }
+                        0
+                    }
+                    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialScrollIndex)
 
                     LazyColumn(
                         state = listState,

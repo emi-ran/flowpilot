@@ -50,6 +50,7 @@ fun FlowPilotRoot(vm: AppViewModel = viewModel()) {
     var page by remember { mutableStateOf(Page.HOME) }
     var permissionsReturnPage by remember { mutableStateOf(Page.HOME) }
     var selectedRule by remember { mutableStateOf<Automation?>(null) }
+    var permissionsRule by remember { mutableStateOf<Automation?>(null) }
     var inspectedRule by remember { mutableStateOf<Automation?>(null) }
     var inspectReturnPage by remember { mutableStateOf(Page.HOME) }
     var initialPreset by remember { mutableStateOf<com.flowpilot.app.data.model.AutomationPreset?>(null) }
@@ -98,12 +99,13 @@ fun FlowPilotRoot(vm: AppViewModel = viewModel()) {
                             page = Page.CREATE
                         },
                         settings = { page = Page.SETTINGS },
-                        permissions = { permissionsReturnPage = Page.HOME; page = Page.PERMISSIONS },
+                        permissions = { permissionsRule = it; permissionsReturnPage = Page.HOME; page = Page.PERMISSIONS },
                         bottomBar = { BottomBar(Page.HOME) { page = it } },
                     )
                     Page.SETTINGS -> SettingsScreen(
                         vm = vm,
                         permissions = {
+                            permissionsRule = null
                             permissionsReturnPage = Page.SETTINGS
                             page = Page.PERMISSIONS
                         },
@@ -123,7 +125,7 @@ fun FlowPilotRoot(vm: AppViewModel = viewModel()) {
                         initialPreset = null
                         page = Page.HOME
                     }
-                    Page.PERMISSIONS -> PermissionsScreen(vm) { page = permissionsReturnPage }
+                    Page.PERMISSIONS -> PermissionsScreen(vm, permissionsRule) { page = permissionsReturnPage }
                     Page.HISTORY -> HistoryScreen(
                         vm = vm,
                         back = { page = Page.SETTINGS },

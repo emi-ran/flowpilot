@@ -775,6 +775,10 @@
     <string name="perms_btn_turn_on">Aç</string>
     <string name="perms_btn_open_list">Listeyi aç</string>
     <string name="perms_btn_open_settings">Ayarları aç</string>
+    <string name="perms_calendar_title">Takvim</string>
+    <string name="perms_calendar_desc">Takvim etkinliği oluşturmak için gerekir.</string>
+    <string name="perms_section_rule">“%1$s” için gerekli</string>
+    <string name="perms_section_other">Diğer izinler</string>
     <string name="perms_usage_title">Kullanım Erişimi</string>
     <string name="perms_usage_desc">Uygulamaların ne zaman açıldığını algılamak için gereklidir. Ayarlar\'dan FlowPilot\'a izin verin.</string>
     <string name="perms_notif_title">Bildirimler</string>
