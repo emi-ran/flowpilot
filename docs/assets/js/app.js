@@ -2,7 +2,7 @@
 
 const LANGS = ['tr', 'en'];
 const STORAGE_KEY = 'flowpilot_lang_v2';
-const ADB_COMMAND = 'adb install FlowPilot-v2.3.0.apk';
+const ADB_COMMAND = 'adb install FlowPilot-v2.4.0.apk';
 const AUTOPLAY_MS = 7000;
 
 const I18N = {
@@ -23,7 +23,7 @@ const I18N = {
     cta_title: 'Kendi otomasyonunuzu kurun.',
     cta_desc: 'Root yok, telemetri yok. GPL-3.0 lisanslı, tamamen açık kaynak.',
 
-    hero_eyebrow: 'Açık kaynak · Root gerektirmez · v2.3.0',
+    hero_eyebrow: 'Açık kaynak · Root gerektirmez · v2.4.0',
     hero_title: 'Android\'i <span class="accent">kendi kurallarınızla</span> yönetin.',
     hero_desc: 'Olay tabanlı otomasyon motoru: tetikleyici gerçekleştiğinde yalnız gereken dinleyici çalışır, ayrıcalıklı eylem Shizuku IPC ile uygulanır. Sürekli çalışan wake-lock yok.',
     meta_android: 'Android 8.0 ve üzeri',
@@ -163,7 +163,7 @@ const I18N = {
     inst_title: 'Kurun ve gereken izinleri seçin.',
     inst_desc: 'Root gerekmez. Shizuku yalnız onu gerektiren eylemler için kurulur ve yetkilendirilir.',
     step_1_title: 'APK\'yı yükleyin',
-    step_1_desc: 'GitHub Releases\'ten <code>FlowPilot-v2.3.0.apk</code> dosyasını indirin ya da ADB ile doğrudan kurun.',
+    step_1_desc: 'GitHub Releases\'ten <code>FlowPilot-v2.4.0.apk</code> dosyasını indirin ya da ADB ile doğrudan kurun.',
     step_2_title: 'Gerekirse Shizuku\'yu başlatın',
     step_2_desc: 'Ayrıcalıklı eylemler için Android 11+ üzerinde <em>Kablosuz Hata Ayıklama</em> ile eşleyin veya USB üzerinden başlatın; FlowPilot\'a yetki verin.',
     callout_geo_tag: 'Geofence ve pil',
@@ -196,7 +196,7 @@ const I18N = {
     faq_6_a: 'Motor olay tabanlıdır: kalıcı wake-lock veya sürekli CPU döngüsü yoktur. Dinleyiciler yalnız etkin kuralların ihtiyaç duyduğu sürece kayıtlı kalır.',
 
     footer_desc: 'Olay tabanlı Android otomasyon motoru. Kotlin Coroutines, Jetpack Compose ve Shizuku IPC ile geliştirildi.',
-    mobile_cta_note: 'v2.3.0',
+    mobile_cta_note: 'v2.4.0',
     screen_alt_home_screen: 'FlowPilot ana paneli',
     screen_alt_presets_screen: 'Hazır şablon kataloğu',
     screen_alt_create_screen: 'Kural oluşturucu',
@@ -220,7 +220,7 @@ const I18N = {
     cta_title: 'Build your own automation.',
     cta_desc: 'No root, no telemetry. GPL-3.0, fully open source.',
 
-    hero_eyebrow: 'Open source · No root · v2.3.0',
+    hero_eyebrow: 'Open source · No root · v2.4.0',
     hero_title: 'Run Android by <span class="accent">your own rules</span>.',
     hero_desc: 'An event-driven automation engine: only the listeners a rule needs stay registered, and privileged actions run through Shizuku IPC. No always-on wake-lock.',
     meta_android: 'Android 8.0 and up',
@@ -360,7 +360,7 @@ const I18N = {
     inst_title: 'Install and choose the permissions you need.',
     inst_desc: 'No root required. Set up and authorize Shizuku only for actions that need it.',
     step_1_title: 'Install the APK',
-    step_1_desc: 'Download <code>FlowPilot-v2.3.0.apk</code> from GitHub Releases, or install it over ADB.',
+    step_1_desc: 'Download <code>FlowPilot-v2.4.0.apk</code> from GitHub Releases, or install it over ADB.',
     step_2_title: 'Start Shizuku if needed',
     step_2_desc: 'For privileged actions, pair using <em>Wireless Debugging</em> on Android 11+ or start over USB, then authorize FlowPilot.',
     callout_geo_tag: 'Geofence and battery',
@@ -393,7 +393,7 @@ const I18N = {
     faq_6_a: 'The engine is event-driven: no persistent wake-locks and no continuous CPU loops. Listeners stay registered only while enabled rules need them.',
 
     footer_desc: 'Event-driven Android automation engine. Built with Kotlin Coroutines, Jetpack Compose and Shizuku IPC.',
-    mobile_cta_note: 'v2.3.0',
+    mobile_cta_note: 'v2.4.0',
     screen_alt_home_screen: 'FlowPilot home panel',
     screen_alt_presets_screen: 'Preset catalog',
     screen_alt_create_screen: 'Rule builder',

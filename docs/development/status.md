@@ -1,8 +1,9 @@
 # FlowPilot Status
 
-Last updated: 2026-11-25
+Last updated: 2026-12-16
 
 ## Build state
+- 2.4.0 (version code 10) release preparation: see CHANGELOG.md for contents. Most additions since 2.3.0 are covered by unit tests only; publication is established by the GitHub release, not by this file.
 - Unreleased notification and alarm volume actions use separate saved percentages per rule. Requests below the device-specific minimum or with mismatched system readback fail; volume steps can round percentages, and notification and ring volume may be linked. Device validation of these actions is pending.
 - 2.3.0 release preparation includes editor save guidance, JSON commands, notification filters and media automation. Signed release publication and APK availability are not established by this status document.
 - Editor save guidance selects the first invalid trigger or highlights an invalid action and explains its configuration. On 2026-11-15, limited invalid-trigger and action feedback was observed on an emulator and Xiaomi phone; TalkBack announcements, multiple triggers and rule changes in the detail screen were not checked.
@@ -10,7 +11,7 @@ Last updated: 2026-11-25
 
 - Notification listener connection is shown separately from access permission; a disconnected listener links to system settings. On Xiaomi, the Dev UI was observed changing from disconnected to available. Android controls binding, retry requests do not prove reconnection, and missed notifications are not replayed; recovery of the previously disconnected release listener remains unverified.
 - Media automation in 2.3.0: play, pause, toggle, next and previous controls can target a media app; playing, paused and track-changed triggers support an optional app filter. Notification access is required. Media observation is demand-driven by enabled rules: sessions present when the tracker starts are silently seeded without events, while a newly observed session already playing after startup produces a playing event. Transient `${media.title}` and `${media.artist}` are not stored in logs or history, although explicitly configured template actions may use them. On 2026-11-12 the JDK 17 gate (`testDebugUnitTest lintDebug assembleDebug assembleRelease -PreleaseSigningRequired=false`) and resource contracts passed. The user reported successful phone testing; the exact installed build and scenarios for the final tracker correction were not independently confirmed.
-- Dismiss notification action (unreleased): `DISMISS_NOTIFICATION` cancels the triggering notification (scope THIS) or all active notifications of its package (ALL_FROM_PACKAGE) through the connected notification listener. The key is carried only in the transient event context and is not stored or logged; the result reports a request, not verified removal. Editor save and `ImportValidator` require a NOTIFICATION_RECEIVED trigger; JSON commands accept optional `scope`. Added in code with JVM tests; nothing was compiled, tested or run on a device in this change.
+- Dismiss notification action: `DISMISS_NOTIFICATION` cancels the triggering notification (scope THIS) or all active notifications of its package (ALL_FROM_PACKAGE) through the connected notification listener. The key is carried only in the transient event context and is not stored or logged; the result reports a request, not verified removal. Editor save and `ImportValidator` require a NOTIFICATION_RECEIVED trigger; JSON commands accept optional `scope`. Added in code with JVM tests; nothing was compiled, tested or run on a device in this change.
 - Song search and service-specific song links target Spotify or YouTube Music. The user reported successful YouTube Music playback via ntfy on Xiaomi, including with the screen off; the latest command was not independently attributed to a specific FlowPilot installation. Automatic playback and background launches depend on the app and Android.
 - The song-link editor displays the selected service's accepted formats and validates static links immediately. Search and link fields support trigger variables; resolved links are validated at execution, and manual runs do not carry notification event values. This UI change has not been verified on a device.
 - YouTube Music links have surrounding whitespace trimmed before validation and launch, including resolved templates. Device verification of this whitespace correction is pending.
@@ -61,7 +62,7 @@ Last updated: 2026-11-25
 - First-run spotlight tutorial on Xiaomi 2506BPN68G with the debug APK: each of the six steps highlighted its anchor, "Show presets" closed the tour and opened the preset sheet, "Finish" and Skip closed it, a relaunch did not reopen it, and Settings → "Replay tutorial" started it again from Home.
 - Safe rule duplication, pre-save/pre-enable conflict warnings, background NFC confirmation, and app language switching.
 - Time schedules, charger, battery threshold, screen, Wi-Fi, and notification triggers.
-- Repeating interval schedules with an optional time window (unreleased): JVM-tested; 1-minute repetition confirmed on a phone, screen-off/background behaviour not verified.
+- Repeating interval schedules with an optional time window: JVM-tested; 1-minute repetition confirmed on a phone, screen-off/background behaviour not verified.
 - Ringer-mode (normal/vibrate/silent) and Do Not Disturb (on/off) triggers with a 2 s own-change loop guard; JVM-tested, not device-verified.
 - Notifications, app launch, URL opening, alarm, timer, offline TTS, media volume, vibration, Play sound, webhook base action, NFC, Battery Saver, Auto-rotate, Do Not Disturb, and Dark theme actions.
 - Alarm creation requests UI skipping, supports repeat weekdays and templated labels; scheduling, presentation and deletion remain controlled by the Clock app.
@@ -140,7 +141,7 @@ Last updated: 2026-11-25
   - Engine lifecycle integration: system geofences remain registered during temporary engine restarts while enabled; unregistered only when engine is disabled.
   - Registration diagnostics and status UI on Home screen (`REGISTERED`, `UNREGISTERED`, `TRANSITION_ENTER`, `TRANSITION_EXIT`, `REGISTRATION_FAILED`) and receiver error banners.
 - Password-encrypted full backup and restore (unit tests passed; device smoke test pending):
-  - AES-256-GCM portable envelope with PBKDF2-HMAC-SHA256 (100,000 iterations), random salt/IV, and six-character minimum password.
+  - AES-256-GCM portable envelope with PBKDF2-HMAC-SHA256 (600,000 iterations, backup format 2; version 1 still restores), random salt/IV, and eight-character minimum password.
   - Encrypted export/share retains full rule data and enabled state; wrong passwords, altered payloads, unsupported versions/formats, and unsafe KDF bounds fail before import mutation.
   - Normal JSON export/share remains sanitized and normal import disables imported rules.
 - Localized history results and automatic rule names (unit tests passed):

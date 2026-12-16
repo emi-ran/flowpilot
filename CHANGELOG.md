@@ -4,62 +4,73 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
-### Security
-- Standard (non-encrypted) rule export now redacts phone numbers (dial/call numbers, SMS recipients and SMS sender filters, including multi-trigger SMS definitions) in addition to webhook URL/headers/body and JSON command source. Redacted values import as `[REDACTED]` and must be re-entered; template variables such as `${sms.sender}` are kept. Encrypted export and restore validation are unchanged.
-- Add an optional shared-secret check for JSON commands. Start the rule's source template with a line `@token=YOUR_SECRET` (kept in the encrypted source and removed before rendering) and include the same value as the root `"token"` string of each command; commands with a missing or different token are rejected with an `unauthorized` outcome, compared in constant time. Existing rules without the line behave exactly as before (opt-in, no migration needed); the envelope now also accepts an optional `token` string that is ignored when no token is configured. There is no broadcast or Android permission to harden: the action runs only from the rule's own notification or SMS trigger.
-- Strengthen encrypted backups: new exports use PBKDF2-HMAC-SHA256 with 600,000 iterations (backup format version 2) and require a password of at least 8 characters. Existing version 1 backups (100,000 iterations, 6+ character passwords) still restore; password length and iteration limits are checked before key derivation and before any rules are changed.
+## [2.4.0] - 2026-12-16
+
+A large release: a reworked rule editor, many new triggers, conditions and actions, repeating schedules, variables, JSON rule creation, readable run history and a round of security and reliability fixes. Existing rules and version 1 encrypted backups keep working.
+
+### Upgrade notes
+- New encrypted backups use format version 2 and need a password of at least 8 characters. FlowPilot 2.3.0 and older cannot restore them.
+- Plain (non-encrypted) exports no longer contain phone numbers; re-enter them after importing such a file.
+- Some new conditions, triggers and actions ask for additional access only when a rule uses them.
 
 ### Added
 
-- Add an optional label per rule (advanced options) and label filter chips on the home list. Labels are exported and imported with the rule.
-- Add an App in foreground condition (needs Usage Access; reads recent usage events). Unit tests only.
-- Add persistent rule variables: JSON `SET_VARIABLE` (optional `revertAfterMinutes`) and a Variable equals condition. Add JSON `SET_RULE_ENABLED` to turn another rule on or off by name, also with optional automatic revert. Pending reverts are stored on the device and applied by the running engine. Unit tests only.
-- Home list: search field for rule names (shown from four rules) and bulk Enable/Disable for selected rules; bulk enable skips rules that would conflict and reports how many were skipped.
-- Fix `CREATE_RULE` and `SET_RULE_ENABLED` hanging forever when run by a rule: they re-requested the execution lock their own action was holding, which also blocked later rule runs and edits.
-- Add a `CREATE_RULE` JSON command: an agent can send a complete rule (backup-export schema) and FlowPilot creates it disabled after the usual import validation. A shared token is required only if the receiving rule configures one; the user reviews permissions and enables the rule in the app. Unit tests only.
-- Add rule conditions for Mobile data on, Wi-Fi radio on, Location on, charger type (AC, USB, wireless) and battery temperature at or above a threshold. Each is read only while an enabled rule uses it; unknown state evaluates to false. Unit tests only; not verified on a device.
-- Add Screen timeout actions (15 s, 30 s, 1 min, 5 min, 10 min; Modify system settings, with readback) and a Take screenshot action (Shizuku `input keyevent 120`; completion is not verifiable). Both are available to JSON commands.
-- Add core support for recurring elapsed-minute schedules with optional inclusive daily or overnight windows and selected days. Execution is best effort, without startup replay; the editor and device sleep verification are pending.
-- Add a Dismiss notification action for notification-triggered rules: dismiss the triggering notification or all active notifications from its app through the notification listener. Requires notification access and a Notification received trigger; the notification key is transient and never stored or logged.
-- Add rule conditions for a connected Bluetooth device (selectable), headset connected, Do Not Disturb on, ringer mode (normal, vibrate, silent) and Airplane mode on. They work in AND/OR/NOT trees and backups, and their state is read only when an enabled rule uses it.
-- Add two headset presets: Start Music When Headset Connects (Media play) and Pause Music When Headset Disconnects (Media pause). Both are unverified on a physical device.
-- Add ringer-mode (normal, vibrate, silent) and Do Not Disturb (on, off) triggers. Receivers register only while an enabled rule needs them; initial, sticky and repeated values never fire, and changes made by FlowPilot's own sound, volume and Do Not Disturb actions within 2 seconds are ignored to prevent self-triggering loops. Not verified on a physical device.
-- Add a Copy to clipboard action (Apps & Links) that copies rendered text, such as `${sms.otp}`, to the clipboard. The clip is marked sensitive on Android 13+, and copied text is never logged or stored in history. Also available as a JSON command (`text` parameter).
-- Add headset connected/disconnected triggers for wired, USB and Bluetooth audio outputs using the audio device callback, registered only while an enabled rule needs it. They fire when the first headset output appears and when the last is removed, ignore repeated callbacks, the built-in speaker and startup state, and need no permission. Device names and addresses are never stored or logged. Not yet verified on a physical device.
-- Show Autostart guidance on Xiaomi, Redmi and POCO (MIUI/HyperOS) devices when notification access is granted but the listener is disconnected, with a button that opens the MIUI Autostart settings (falls back to app details).
-- Add notification and alarm volume actions with independent per-rule percentages and system readback. Requests below the device-specific minimum and readback mismatches are reported as failures; notification and ring volume may be linked on some devices.
-- Add a run-history details view and a "Copy report" action: each entry explains what its status means (including why "Unverified"), and each action shows what was attempted, the observed result, a stable reason code (for example JSON parse error, missing permission, Shizuku not running, revoked run) and a suggested fix. The sanitized Markdown report adds app/Android/device info and the rule structure and never includes phone numbers, message or notification text, webhook data, JSON command text, tokens or network identifiers. Older history records still load.
-- Warn on the home screen when both the release and debug FlowPilot builds are installed and the engine is on, since each build runs its own engine and the same rule can fire twice. Detection is install-only; builds do not communicate.
+#### Triggers
+- Repeating schedules: every N minutes or hours, optionally inside a daily or overnight window on selected days. Execution is best effort and missed runs are not replayed at startup.
+- Headset connected / disconnected (wired, USB, Bluetooth audio), with "start music" and "pause music" presets.
+- Ringer mode (normal, vibrate, silent) and Do Not Disturb (on, off). Changes made by FlowPilot's own actions are ignored to prevent loops.
+
+#### Conditions
+- Connected Bluetooth device, headset connected, Do Not Disturb on, ringer mode and Airplane mode.
+- Mobile data on, Wi-Fi radio on, Location on, charger type (AC, USB, wireless) and battery temperature.
+- App in foreground (needs Usage Access).
+- Variable equals.
+
+#### Actions
+- Screen timeout (15 s to 10 min), with readback.
+- Take screenshot (Shizuku; completion cannot be verified).
+- Copy to clipboard, for example an SMS code with `${sms.otp}`; marked sensitive on Android 13+.
+- Dismiss notification, for notification-triggered rules.
+- Notification volume and alarm volume.
+
+#### Automation by JSON
+- `CREATE_RULE`: an agent can send a complete rule. It is always created disabled, so you review it and turn it on. A token is required only if the receiving rule configures one.
+- `SET_VARIABLE` and `SET_RULE_ENABLED`, both with optional `revertAfterMinutes`. These two are available through JSON commands only, not in the action picker.
+- Optional shared-secret token: start the source template with `@token=YOUR_SECRET` and send the same `"token"` with each command.
+
+#### App
+- Rule labels with filter chips on the home list, rule search, and bulk enable / disable (conflicting rules are skipped and counted).
+- Run history details view with a "Copy report" action: what was attempted, what was observed, a reason code and a suggested fix, without personal data.
+- Tapping a rule's permission warning opens permissions with that rule's missing items listed first.
+- Autostart guidance on Xiaomi, Redmi and POCO when the notification listener is disconnected.
+- Warning when both the release and debug builds are installed with the engine on.
+
 ### Changed
-- Opening permissions from a rule's status pill now lists that rule's permissions first, above all the others; added a Calendar permission card. Rule cards now also flag missing usage access, SMS receive permission and background location. The action picker now opens at the selected action instead of past it.
-- Action and condition pickers: the five screen-timeout actions appear as one "Screen timeout" card that asks for the duration, on/off twin cards are paired only when both titles fit without being cut off, conditions are grouped like triggers (Time, Power, Display, Network, App, Bluetooth, Sound, Audio, Variables) instead of one System state list, related actions sit together (Do Not Disturb with sound profiles, app launch next to force stop, screen timeout next to brightness), the trigger picker no longer defines the Phone group twice, and scrolling is lighter (no per-card color animation, rows and strings built once per filter result). Stored rules and JSON commands that use `SCREEN_TIMEOUT_*` are unchanged.
-- Move remaining hardcoded English and Turkish UI, notification and accessibility text into localized string resources (EN/TR).
-- Update the website's v2.3.0 feature, privacy, backup and Shizuku guidance, and organize release notes, plans and reviews into dedicated documentation directories.
+- Reworked rule editor: a one-line rule summary, no duplicated trigger card, presets for action delay, segmented repeat unit and clearer advanced options.
+- Reworked pickers: paired on/off actions, one Screen timeout card, conditions grouped like triggers, related actions together, a check mark on the selected Bluetooth device, opening at the current selection and lighter scrolling.
+- Backup type is chosen with selectable cards.
+- Cards and pickers flag more missing access: usage access, SMS receive and background location.
+
+### Security
+- Plain exports redact dial and call numbers, SMS recipients and SMS sender filters, in addition to webhook data and JSON command source.
+- Encrypted backups use PBKDF2-HMAC-SHA256 with 600,000 iterations and an 8-character minimum password. Limits are checked before key derivation and before any rule changes.
+- Values substituted into JSON commands and JSON webhook bodies are escaped, so notification or SMS text cannot inject keys.
+- SMS regular-expression matching is time-bounded and input-capped, so a pathological pattern cannot stall the engine.
+
 ### Fixed
-- Repeating interval schedules whose window start falls inside a forward DST gap now begin at the first real minute after the gap (for example a 02:30–03:15 window starts at 03:00 on the spring-forward day) instead of skipping the whole window. A window that lies entirely inside the gap has no occurrence that day.
-- Time triggers no longer replay local times skipped by a forward clock change (DST): catch-up now ignores minutes that never existed in the device's time zone.
-- Prevent JSON injection through template variables: values substituted into JSON commands and JSON webhook bodies (notification text, SMS body, etc.) are now JSON-escaped, so quotes, backslashes and control characters can no longer break out of strings or add keys.
-- Refuse rule writes when stored rules are unreadable instead of overwriting them with an empty list; the raw data is backed up and the rules screen no longer crashes. Orphan TTS audio cleanup is skipped while rules are unreadable.
-- Back up the original rules JSON before duplicate-ID rules are dropped on the next write.
-- Fail encrypted export and rule duplication when a stored secret cannot be decrypted (for example after losing the Keystore key), and keep the encrypted value on save instead of replacing it with an empty secret.
-- Store plaintext that happens to start with `enc:v1:` correctly instead of treating it as ciphertext.
-- Bound SMS regex trigger matching: a catastrophic user pattern is aborted after a 100 ms budget and treated as no match, and SMS bodies are capped at 4096 characters before matching, so a crafted pattern can no longer stall the engine.
+- Rules that could be silently lost: unreadable or duplicate stored data is now backed up and writes are refused instead of overwriting; secrets that cannot be decrypted are kept rather than replaced with empty values.
+- A delayed action no longer stalls other triggers or lets queued notification and SMS events expire; one failing engine step no longer skips the rest.
+- `CREATE_RULE` and `SET_RULE_ENABLED` run by a rule no longer deadlock.
+- Incoming SMS are no longer dropped because of skewed carrier timestamps or two messages in the same second.
+- Time triggers no longer replay times skipped by a daylight-saving change.
+- Notification listener reconnection is more robust, with backoff and a direct link to FlowPilot's access screen.
+- Shizuku service connections and helper processes no longer leak.
+- Mobile Data toggles report failure when the result cannot be read; sent SMS is reported as unverified.
+- Geofences are removed when the engine is disabled.
+- Remaining hardcoded English or Turkish texts are localized, errors no longer show raw exception messages, and dialogs gained accessibility labels.
 
-- Run rule actions outside the engine poll loop so a delayed action no longer stalls other triggers or lets queued notification and SMS events expire unseen; runs of the same rule stay sequential.
-- Isolate engine poll steps so one failing step no longer skips the rest, and report repeated failures once.
-- Tear down geofences when the engine is disabled even if the engine job was cancelled.
-- Stamp incoming SMS with the receive time and give each SMS a unique execution ID so a skewed carrier timestamp or two messages in the same second no longer drop a trigger.
-- Log how many stale notification or SMS events were discarded (counts only).
-
-- Localize remaining hardcoded English text in the rule editor and pickers (Turkish users saw English trigger, action and webhook descriptions); trigger pickers now search the localized descriptions.
-- Stop showing raw exception messages in backup export and import errors; show localized messages instead.
-- Add Back and Close accessibility labels to the editor, detail, history and picker dialogs.
-- Remove unsafe non-null assertions on the live light level and the available update.
-- Stop leaking Shizuku user-service connections and orphaned `:command` processes: failed or timed-out binds are now unbound and cancelled, only one bind runs at a time, and spawned shell processes are destroyed on every exit path.
-- Report Mobile Data toggles as failed when the resulting state cannot be read, matching Wi-Fi and Location.
-- Report sent SMS as an unverified request, since Android only confirms that the request was accepted.
-
-- Prevent overlapping `FlowPilotNotificationListener` teardown (`onDestroy`) or `intakeScope` cancellation from clearing the live connection state of a replacement instance or cancelling delayed post-disconnect rebinds; back off repeated `NotificationListenerService.requestRebind()` attempts (30s up to 5m), attempt rebind for active media rules, and deep-link to FlowPilot's Notification Access detail screen on Android 11+ with an immediate rebind attempt on resume.
+### Verification
+- Most new triggers, conditions and actions are covered by unit tests only and have not all been verified on a physical device.
 
 ## [2.3.0] - 2026-11-15
 

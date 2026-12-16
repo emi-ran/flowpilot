@@ -84,7 +84,7 @@ Geleneksel Android otomasyon uygulamaları genelde karmaşık arayüzler, sürek
     </td>
     <td width="50%">
       <h3>🔐 JSON Aktarımı &amp; Şifreli Yedek</h3>
-      <p>JSON dışa aktarımı webhook URL'sini, başlıklarını ve gövdesini çıkarır; başka kişisel veriler kalabilir, paylaşmadan önce inceleyin. Tam yedeklerinizi <b>AES-256-GCM parola korumasıyla</b> (100.000 iterasyon PBKDF2) saklayın.</p>
+      <p>JSON dışa aktarımı webhook URL'sini, başlıklarını ve gövdesini çıkarır; başka kişisel veriler kalabilir, paylaşmadan önce inceleyin. Tam yedeklerinizi <b>AES-256-GCM parola korumasıyla</b> (600.000 iterasyon PBKDF2) saklayın.</p>
     </td>
   </tr>
 </table>
@@ -169,7 +169,7 @@ Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştire
 - 🔌 **Güç & Pil:** Şarja takılma / çıkarılma, pil seviyesinin belirlenen yüzdenin üstüne çıkması veya altına inmesi.
 - 🔔 **Ses:** Zil modunun normal, titreşim veya sessize alınması; Rahatsız Etme'nin açılması / kapanması (FlowPilot'un kendi eylemlerinin yaptığı değişiklikler döngüyü önlemek için yok sayılır).
 - 💡 **Ekran & Durum:** Ekranın açılması / kapanması, kilit ekranının açılması.
-- ⏰ **Zaman & Takvim:** Günlük, hafta içi, hafta sonu veya özel seçili gün ve saatlerde zamanlanmış tetikleme ya da isteğe bağlı saat aralığıyla her N dakikada/saatte bir tekrar (tekrarlama: sonraki sürümde).
+- ⏰ **Zaman & Takvim:** Günlük, hafta içi, hafta sonu veya özel seçili gün ve saatlerde zamanlanmış tetikleme ya da isteğe bağlı saat aralığıyla her N dakikada/saatte bir tekrar.
 - 📶 **Bağlantılar:** Wi-Fi ağına bağlanma / ayrılma (tüm ağlar veya belirli SSID), Bluetooth cihazına bağlanma / ayrılma.
 - 🎧 **Kulaklık:** Kablolu, USB ve Bluetooth ses çıkışları için kulaklık bağlandı / çıkarıldı. İlk kulaklık çıkışı göründüğünde ve sonuncusu kaldırıldığında tetiklenir (ek cihazlar ve dahili hoparlör yok sayılır); izin gerekmez ve açılışta eski durum tekrar işlenmez.
 - 🔄 **Sensörler & Hareket:**
@@ -224,7 +224,7 @@ Kural eksikse Kaydet, geçersiz tetikleyici veya eylemi işaretleyip neyin düze
 - 💬 **Telefon & SMS:** Arama ekranını açma, doğrudan telefon araması başlatma, doğrudan arka planda SMS gönderme veya SMS taslağı hazırlama.
 - 🔗 **HTTPS Webhook:** Canlı şablon değişkenleriyle dış sunuculara güvenli HTTP istekleri (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`) gönderin; başlıklar ve anahtarlar AES-256-GCM Keystore ile cihazda şifrelenir.
 - 📋 **Panoya kopyala:** Çıktı metnini, örneğin `${sms.otp}` ile SMS kodunu, panoya kopyalayın. Kopyalanan metin günlüklere veya geçmişe yazılmaz; Android 13 ve sonrası pano önizlemesinde gizler.
-- 🧾 **JSON komutları:** Bildirim, SMS veya başka bir şablon kaynağından sınırlı, sürümlü komut çalıştırın. Tüm normal eylemler desteklenir; iç içe `EXECUTE_JSON_COMMAND` reddedilir. Mevcut eylem izinleri ve yetenek kontrolleri geçerlidir, ancak alıcı varsayılan olarak gönderenin kimliğini doğrulamaz; ortak sır istemek için kaynak şablonu `@token=SIRRINIZ` satırıyla başlatın ve her komuta `"token":"SIRRINIZ"` ekleyin (isteğe bağlı; mevcut kurallar değişmez). Bu olmadan eşleşen içerik ücret doğurabilecek SMS veya arama, ağ değişikliği ya da cihaz kilitleme başlatabilir. Güvenilir kaynaklar ve kısıtlayıcı filtreler kullanın. Sonraki webhook veya SMS eylemi sonucu iletebilir; bildirim başlığı ve mesajı bağımsız filtrelenebilir. Ayrıntılı şema ve güvenlik bilgileri [komut sözleşmesinde](skills/flowpilot-json-command/references/json-commands.md) ve [kurulabilir ajan skill'inde](skills/flowpilot-json-command/SKILL.md) yer alır. `SET_VARIABLE` ve `SET_RULE_ENABLED` değişken saklar ve diğer kuralları açıp kapatır, istenirse N dakika sonra geri alır. Bir ajan ayrıca tam bir kural içeren `CREATE_RULE` komutu gönderebilir; kural her zaman kapalı oluşturulur (ortak token yalnız tanımladıysan istenir), izinleri sen inceleyip açarsın. Bu genişletme yayımlanmadı; cihaz doğrulaması bekliyor.
+- 🧾 **JSON komutları:** Bildirim, SMS veya başka bir şablon kaynağından sınırlı, sürümlü komut çalıştırın. Tüm normal eylemler desteklenir; iç içe `EXECUTE_JSON_COMMAND` reddedilir. Mevcut eylem izinleri ve yetenek kontrolleri geçerlidir, ancak alıcı varsayılan olarak gönderenin kimliğini doğrulamaz; ortak sır istemek için kaynak şablonu `@token=SIRRINIZ` satırıyla başlatın ve her komuta `"token":"SIRRINIZ"` ekleyin (isteğe bağlı; mevcut kurallar değişmez). Bu olmadan eşleşen içerik ücret doğurabilecek SMS veya arama, ağ değişikliği ya da cihaz kilitleme başlatabilir. Güvenilir kaynaklar ve kısıtlayıcı filtreler kullanın. Sonraki webhook veya SMS eylemi sonucu iletebilir; bildirim başlığı ve mesajı bağımsız filtrelenebilir. Ayrıntılı şema ve güvenlik bilgileri [komut sözleşmesinde](skills/flowpilot-json-command/references/json-commands.md) ve [kurulabilir ajan skill'inde](skills/flowpilot-json-command/SKILL.md) yer alır. `SET_VARIABLE` ve `SET_RULE_ENABLED` değişken saklar ve diğer kuralları açıp kapatır, istenirse N dakika sonra geri alır. Bir ajan ayrıca tam bir kural içeren `CREATE_RULE` komutu gönderebilir; kural her zaman kapalı oluşturulur (ortak token yalnız tanımladıysan istenir), izinleri sen inceleyip açarsın. `SET_VARIABLE` ve `SET_RULE_ENABLED` yalnız JSON ile kullanılır. Bu yolların çoğu yalnız birim testleriyle doğrulandı.
 - 🧩 **Şablon Değişkenleri:** Seslendirme, bildirim, webhook, SMS, telefon, URL, alarm ve zamanlayıcı metinlerinde `${...}` kullanın. Şablon destekleyen her eylem alanı, kuralın tetikleyicilerine göre filtrelenmiş aynı aranabilir seçiciyi ve `trim`, `stripPrefix`, `drop`, `truncate`, `lower`, `upper`, `default`, `urlencode`, `jsonescape` filtrelerini sunar. Global değerler: `${trigger}`, `${trigger.index}`, `${batteryPercent}`, `${isCharging}`, `${wifiSsid}`, `${time}`, `${timestamp}` ve `${rule.name}`.
 
 ---
@@ -308,7 +308,7 @@ Herhangi bir kontrol başarısız olursa APK'yı yüklemeyin. Gradle bağımlıl
 | Mod | Biçim | Güvenlik | Ne Zaman Kullanılır? |
 | :--- | :--- | :--- | :--- |
 | **Temizlenmiş JSON** | Düz Metin JSON | Webhook URL, başlık ve gövdesi çıkarılır; başka kişisel veriler kalabilir | Paylaşmadan önce kalan içeriği inceleyerek dışa aktarım |
-| **Şifreli Tam Yedek** | Şifreli Paket | **AES-256-GCM + PBKDF2** (100.000 iterasyon, salt + IV) | Tüm webhook sırları, telefon numaraları ve aktiflik durumlarıyla eksiksiz yedek |
+| **Şifreli Tam Yedek** | Şifreli Paket | **AES-256-GCM + PBKDF2** (600.000 iterasyon, salt + IV) | Tüm webhook sırları, telefon numaraları ve aktiflik durumlarıyla eksiksiz yedek |
 
 Geri yükleme çok kolaydır: Dosyanızı seçin, parolanızı girin ve **Birleştir** veya **Üzerine Yaz** tercihinizi yapın. İçe aktarılan sırlar hedef cihazın yerel Android Keystore'u ile anında yeniden şifrelenir.
 
