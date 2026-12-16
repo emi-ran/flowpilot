@@ -256,7 +256,7 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
               <h3 data-i18n="caps_triggers">Tetikleyiciler</h3>
             </header>
-            <p class="cap-summary" data-i18n="caps_triggers_summary">Zaman, konum, pil ve bildirimler gibi olaylarla başlayın.</p>
+            <p class="cap-summary" data-i18n="caps_triggers_summary">Zaman, konum, pil ve bildirim gibi olaylarla başlayın; ağ, Bluetooth, şarj tipi veya değişken gibi koşullarla sınırlayın.</p>
             <details class="cap-details"><summary data-i18n="caps_examples">Örnekleri gör</summary>
             <ul class="chips">
               <li data-i18n="trig_time">Belirli saat / periyot</li>
@@ -269,6 +269,9 @@
               <li data-i18n="trig_nfc">NFC etiketi</li>
               <li data-i18n="trig_notification">Bildirim: uygulama, başlık ve mesaj filtreleri</li>
               <li data-i18n="trig_media">Medya oynatma / parça değişimi</li>
+              <li data-i18n="trig_interval">Tekrarlayan zamanlama</li>
+              <li data-i18n="trig_headset">Kulaklık takıldı / çıkarıldı</li>
+              <li data-i18n="trig_ringer">Zil modu / Rahatsız Etmeyin</li>
             </ul>
             </details>
           </article>
@@ -290,6 +293,9 @@
               <li data-i18n="act_media">Medya oturumu kontrolü / müzik arama</li>
               <li data-i18n="act_calendar">Takvim etkinliği / hatırlatma</li>
               <li data-i18n="act_alarm">Tekrarlı alarm isteği</li>
+              <li data-i18n="act_screen_timeout">Ekran zaman aşımı</li>
+              <li data-i18n="act_clipboard">Panoya kopyala</li>
+              <li data-i18n="act_dismiss">Bildirimi kapat</li>
             </ul>
             </details>
           </article>
@@ -310,6 +316,7 @@
               <li data-i18n="act_webhook">Webhook</li>
               <li data-i18n="act_sms">SMS / telefon</li>
               <li data-i18n="act_json">JSON komutu çalıştır</li>
+              <li class="is-privileged" data-i18n="act_screenshot">Ekran görüntüsü</li>
             </ul>
             </details>
             <p class="cap-note"><span class="priv-dot" aria-hidden="true"></span><span data-i18n="caps_note">Shizuku IPC gerektirir</span></p>
@@ -318,7 +325,7 @@
         <div class="callout callout-blue json-callout reveal">
           <div>
             <h3 data-i18n="json_title">JSON komutları ve güvenlik</h3>
-            <p data-i18n="json_short">Bir kural, bildirim veya SMS içindeki JSON komutunu çalıştırabilir.</p>
+            <p data-i18n="json_short">Bir kural, bildirim veya SMS içindeki JSON komutunu çalıştırabilir; komutla kapalı halde yeni kural da oluşturulabilir.</p>
             <p class="json-warning" data-i18n="json_warning">Filtreler göndereni doğrulamaz. Eşleşen içerik arama, SMS veya bağlantı değişikliği başlatabilir; güvenilir kaynaklar ve dar filtreler kullanın.</p>
             <a href="https://github.com/emi-ran/flowpilot/blob/main/skills/flowpilot-json-command/references/json-commands.md" data-i18n="json_link">Komut sözleşmesi ve güvenlik ayrıntıları →</a>
           </div>
@@ -495,7 +502,7 @@
             <div class="callout callout-green reveal">
               <p class="callout-tag" data-i18n="callout_backup_tag">Yedek ve gizlilik</p>
               <h4 data-i18n="callout_backup_title">Şifreli tam yedek</h4>
-              <p data-i18n-html="callout_backup_desc">Normal JSON dışa aktarma webhook URL, başlık ve gövdelerini ve JSON komut kaynak şablonunu temizler; başka kişisel veriler kalabilir. Paylaşmadan önce inceleyin. Normal JSON ile içe aktarılan kurallar kapalıdır. Parola ile şifreli tam yedek sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p>
+              <p data-i18n-html="callout_backup_desc">Normal JSON dışa aktarma webhook URL, başlık ve gövdelerini, JSON komut kaynak şablonunu ve telefon numaralarını temizler; başka kişisel veriler kalabilir. Paylaşmadan önce inceleyin. Normal JSON ile içe aktarılan kurallar kapalıdır. Parola ile şifreli tam yedek sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p>
             </div>
 
             <div class="callout callout-warn reveal">
@@ -558,7 +565,7 @@
           </details>
           <details>
             <summary data-i18n="faq_4_q">Yedekleme nasıl çalışıyor?</summary>
-            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_4_a">Normal JSON dışa aktarma webhook URL, başlık ve gövdelerini ve JSON komut kaynak şablonunu temizler; telefon numarası veya başka hassas veriler kalabilir. Paylaşmadan önce inceleyin ve içe aktardıktan sonra kaynak şablonunu yeniden girin. Normal JSON ile içe aktarılan kurallar kapalıdır. Parola ile AES-256-GCM şifreli tam yedek sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p></div></div>
+            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_4_a">Normal JSON dışa aktarma webhook URL, başlık ve gövdelerini, JSON komut kaynak şablonunu ve telefon numaralarını temizler; başka hassas veriler kalabilir. Paylaşmadan önce inceleyin ve içe aktardıktan sonra kaynak şablonunu yeniden girin. Normal JSON ile içe aktarılan kurallar kapalıdır. Parola ile AES-256-GCM şifreli tam yedek sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p></div></div>
           </details>
           <details>
             <summary data-i18n="faq_5_q">Hangi Android sürümlerini destekliyor?</summary>
