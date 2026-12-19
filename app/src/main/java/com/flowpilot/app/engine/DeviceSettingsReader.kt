@@ -14,13 +14,19 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.annotation.RequiresApi
 
 /** Only retain callbacks while an enabled trigger or a condition actually uses their state. */
-internal class DeviceSettingsReader(private val context: Context) {
+internal class DeviceSettingsReader(
+    private val context: Context,
+    private val elapsedRealtimeMs: () -> Long = SystemClock::elapsedRealtime,
+) {
     private var hotspot: Observation? = null
     private var torch: Observation? = null
+    private var nextHotspotRetryMs: Long = 0L
+    private var nextTorchRetryMs: Long = 0L
 
     private class Observation {
         @Volatile var enabled: Boolean? = null
@@ -28,24 +34,31 @@ internal class DeviceSettingsReader(private val context: Context) {
     }
 
     @Synchronized fun watch(keys: Set<String>) {
+        val now = elapsedRealtimeMs()
         if ("HOTSPOT" !in keys) {
             runCatching { hotspot?.close?.invoke() }
             hotspot = null
-        } else if (hotspot == null && Build.VERSION.SDK_INT >= 36) {
-            hotspot = try { observeHotspot() } catch (_: Exception) { Observation() }
+            nextHotspotRetryMs = 0L
+        } else if (hotspot == null && Build.VERSION.SDK_INT >= 36 && now >= nextHotspotRetryMs) {
+            val registered = try { observeHotspot() } catch (_: Exception) { null }
+            hotspot = registered
+            nextHotspotRetryMs = if (registered == null) now + RETRY_BACKOFF_MS else 0L
         }
         if ("TORCH" !in keys) {
             runCatching { torch?.close?.invoke() }
             torch = null
-        } else if (torch == null) {
-            torch = try { observeTorch() } catch (_: Exception) { Observation() }
+            nextTorchRetryMs = 0L
+        } else if (torch == null && now >= nextTorchRetryMs) {
+            val registered = try { observeTorch() } catch (_: Exception) { null }
+            torch = registered
+            nextTorchRetryMs = if (registered == null) now + RETRY_BACKOFF_MS else 0L
         }
     }
 
     @RequiresApi(36)
-    private fun observeHotspot(): Observation {
+    private fun observeHotspot(): Observation? {
         val result = Observation()
-        val manager = context.getSystemService(TetheringManager::class.java) ?: return result
+        val manager = context.getSystemService(TetheringManager::class.java) ?: return null
         val callback = object : TetheringManager.TetheringEventCallback {
             override fun onTetheredInterfacesChanged(interfaces: MutableSet<TetheringInterface>) {
                 result.enabled = interfaces.any { it.type == TetheringManager.TETHERING_WIFI }
@@ -56,14 +69,14 @@ internal class DeviceSettingsReader(private val context: Context) {
         return result
     }
 
-    private fun observeTorch(): Observation {
+    private fun observeTorch(): Observation? {
         val result = Observation()
-        val manager = context.getSystemService(CameraManager::class.java) ?: return result
+        val manager = context.getSystemService(CameraManager::class.java) ?: return null
         val cameras = manager.cameraIdList.associateWith { manager.getCameraCharacteristics(it) }
             .filterValues { it.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
         val target = cameras.entries.firstOrNull {
             it.value.get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
-        }?.key ?: cameras.keys.firstOrNull() ?: return result
+        }?.key ?: cameras.keys.firstOrNull() ?: return null
         val callback = object : CameraManager.TorchCallback() {
             override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
                 if (cameraId == target) result.enabled = enabled
@@ -122,5 +135,9 @@ internal class DeviceSettingsReader(private val context: Context) {
             val value = try { readOne(key) } catch (_: Exception) { null }
             if (value != null) put(key, value)
         }
+    }
+
+    companion object {
+        internal const val RETRY_BACKOFF_MS = 60_000L
     }
 }

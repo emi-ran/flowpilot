@@ -1393,7 +1393,7 @@
     <string name="place_find">Find a place</string>
     <string name="place_shared">Use shared Maps link</string>
     <string name="place_hint">Place, address or Maps link</string>
-    <string name="place_privacy">Android searches as you type. If no name matches, Photon checks OpenStreetMap using your search text. Maps links may be checked with Google.</string>
+    <string name="place_privacy">Searches use Android and OpenStreetMap (Photon). Maps links are checked with Google.</string>
     <string name="place_address_only">Address only</string>
     <string name="place_name_help">No place name found. Try pasting the Maps link for the named place.</string>
     <string name="place_near">Prefer nearby places</string>

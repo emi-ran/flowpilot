@@ -1102,16 +1102,7 @@ fun CreateScreen(
                 OutlinedButton(done, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.btn_cancel)) }
                 Button(
                     onClick = {
-                        val incomplete = (conditionTree?.flattenConditions() ?: conditions).any { c ->
-                            when (c.type) {
-                                ConditionType.INSIDE_AREA, ConditionType.OUTSIDE_AREA ->
-                                    !isValidGeofenceConfig(c.areaLatitude, c.areaLongitude, c.areaRadius)
-                                ConditionType.LIGHT_ABOVE, ConditionType.LIGHT_BELOW -> c.lightLux !in 0..1_000_000
-                                ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> c.appPackage.isBlank()
-                                else -> false
-                            }
-                        }
-                        if (incomplete) {
+                        if (hasIncompleteCondition(conditions, conditionTree)) {
                             android.widget.Toast.makeText(context, R.string.condition_incomplete, android.widget.Toast.LENGTH_LONG).show()
                             return@Button
                         }
@@ -2013,6 +2004,19 @@ private fun simplifyConditionTree(node: ConditionNode): ConditionNode = when (no
     }
 }
 
+internal fun hasIncompleteCondition(
+    conditions: List<RuleCondition>,
+    conditionTree: ConditionNode?,
+): Boolean = (conditionTree?.flattenConditions() ?: conditions).any { c ->
+    when (c.type) {
+        ConditionType.INSIDE_AREA, ConditionType.OUTSIDE_AREA ->
+            !isValidGeofenceConfig(c.areaLatitude, c.areaLongitude, c.areaRadius)
+        ConditionType.LIGHT_ABOVE, ConditionType.LIGHT_BELOW -> c.lightLux !in 0..1_000_000
+        ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> c.appPackage.isBlank()
+        else -> false
+    }
+}
+
 @Composable
 fun ConditionsSection(
     excludedConditions: Set<ConditionType> = emptySet(),
@@ -2096,7 +2100,7 @@ fun ConditionsSection(
             }
         }
 
-        if (conditions.isNotEmpty()) {
+        if (conditions.size >= 2) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2137,7 +2141,7 @@ fun ConditionsSection(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.btn_add_condition))
         }
-        if (conditions.isNotEmpty() && canAddLeaf) {
+        if (conditions.size >= 2 && canAddLeaf) {
             TextButton(
                 onClick = {
                     onTreeChange(

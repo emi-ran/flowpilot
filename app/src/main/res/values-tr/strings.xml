@@ -1393,7 +1393,7 @@
     <string name="place_find">Yer bul</string>
     <string name="place_shared">Paylaşılan Haritalar bağlantısını kullan</string>
     <string name="place_hint">Yer, adres veya Haritalar bağlantısı</string>
-    <string name="place_privacy">Yer araması Android kullanır. Ad bulunamazsa arama metni OpenStreetMap için Photon hizmetine gönderilir. Haritalar bağlantıları Google ile kontrol edilebilir.</string>
+    <string name="place_privacy">Aramalarda Android ve OpenStreetMap (Photon) kullanılır. Harita bağlantıları Google ile kontrol edilir.</string>
     <string name="place_address_only">Yalnızca adres</string>
     <string name="place_name_help">Yer adı bulunamadı. Tam adı almak için yerin Haritalar bağlantısını yapıştırın.</string>
     <string name="place_near">Yakındaki yerlere öncelik ver</string>

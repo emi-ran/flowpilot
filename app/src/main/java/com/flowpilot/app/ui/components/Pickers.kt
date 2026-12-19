@@ -1608,17 +1608,27 @@ fun <T> ModernChoiceDialog(
         if (query.isEmpty()) {
             groups
         } else {
+            // Best matches first: title or category prefix, then word prefix, keyword prefix, anywhere.
+            fun String.startsWord(): Boolean = lowercase().split(' ', '-', '/', '(').any { it.startsWith(query) }
             groups.mapNotNull { group ->
-                val categoryMatches = group.displayLabel(context).lowercase().contains(query)
-                val matchingItems = group.items.filter { item ->
-                    categoryMatches ||
-                        item.displayTitle(context).lowercase().contains(query) ||
-                        item.displaySubtitle(context).lowercase().contains(query) ||
-                        item.subtitle.lowercase().contains(query) ||
-                        item.keywords.any { it.lowercase().contains(query) }
-                }
-                if (matchingItems.isNotEmpty()) group.copy(items = matchingItems) else null
-            }
+                val category = group.displayLabel(context).lowercase()
+                val ranked = group.items.mapNotNull { item ->
+                    val title = item.displayTitle(context).lowercase()
+                    val rank = when {
+                        title.startsWith(query) || category.startsWith(query) -> 0
+                        title.startsWord() -> 1
+                        item.keywords.any { it.startsWord() } -> 2
+                        category.contains(query) ||
+                            title.contains(query) ||
+                            item.displaySubtitle(context).lowercase().contains(query) ||
+                            item.subtitle.lowercase().contains(query) ||
+                            item.keywords.any { it.lowercase().contains(query) } -> 3
+                        else -> return@mapNotNull null
+                    }
+                    rank to item
+                }.sortedBy { it.first }
+                if (ranked.isEmpty()) null else ranked.first().first to group.copy(items = ranked.map { it.second })
+            }.sortedBy { it.first }.map { it.second }
         }
     }
 

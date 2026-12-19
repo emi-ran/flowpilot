@@ -1,5 +1,9 @@
 package com.flowpilot.app.ui.components
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -57,6 +61,9 @@ internal fun PlacePicker(enabled: Boolean, onPick: (Place) -> Unit) {
                 locating = false
             }
         }
+        val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
+            if (granted.values.any { it }) locating = true else noLocation = true
+        }
         val trimmed = text.trim()
         val link = remember(trimmed) { MapsLinks.sharedLink(trimmed) }
         val input = remember(trimmed) { MapsLinks.parse(trimmed) }
@@ -86,14 +93,24 @@ internal fun PlacePicker(enabled: Boolean, onPick: (Place) -> Unit) {
                 }
                 if (typed) {
                     FilterChip(selected = near != null, enabled = !locating,
-                        onClick = { if (near == null) locating = true else near = null },
+                        onClick = {
+                            val permissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                            noLocation = false
+                            when {
+                                near != null -> near = null
+                                permissions.any { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED } -> locating = true
+                                else -> askLocation.launch(permissions)
+                            }
+                        },
                         label = { Text(stringResource(if (locating) R.string.geofence_getting_location else R.string.place_near)) },
                         leadingIcon = { Icon(Icons.Default.NearMe, null, Modifier.size(18.dp)) })
-                    if (noLocation) Text(stringResource(R.string.place_location_error))
+                    if (noLocation) Text(stringResource(R.string.place_location_error),
+                        modifier = Modifier.padding(bottom = 8.dp),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
                 if (trimmed.isEmpty()) {
                     Text(stringResource(R.string.place_privacy),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     key(trimmed, near) {
                         PlaceResults(input, link, near, { text = "" }) {
