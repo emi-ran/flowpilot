@@ -171,12 +171,16 @@ A rule can combine up to five independently configured triggers with OR semantic
 - 💡 **Screen & State:** Screen turned on/off, device unlocked.
 - ⏰ **Schedule & Time:** Daily, weekdays, weekends, or specific days and exact times, or repeating every N minutes/hours with an optional time window.
 - 📶 **Connectivity:** Wi-Fi connected/disconnected (any or target SSID), Bluetooth device connected/disconnected.
+  - **Device states** can be used as triggers and conditions. For example, choose Hotspot turned on, check Wi-Fi is on, then turn Wi-Fi off. Hotspot monitoring uses Android 16+ Wi-Fi tethering events. Changing the hotspot needs Shizuku. Volume and brightness use the closest supported step. Opening the engine does not replay current settings.
+  - **Named Maps links** use selected markers, structured place metadata or a unique Android address match. Check any result marked as an address match before saving.
+  - **Wi-Fi turned on/off** follows the switch even if no network connects. In a new automation, choose a trigger and action yourself or select a preset. The conditions picker hides matching trigger states. Area conditions need a recent accurate location fix.
 - 🎧 **Headset:** Headset connected/disconnected for wired, USB and Bluetooth audio outputs. Fires when the first headset output appears and when the last one is removed (extra devices and the built-in speaker are ignored); no permission needed and nothing is replayed at startup.
 - 🔄 **Sensors & Motion:**
   - **Device Flip:** Face-down on table or turned face-up (Proximity + Gravity Z-axis with 500ms debounce).
   - **Shake:** Shake detection with a per-rule strength slider (6–32 m/s²) under the trigger settings; one shake produces one trigger.
   - **Ambient Light:** Lux drops below or rises above target threshold.
 - 📍 **Hardware Geofencing:** Enter or exit defined geographical zones using Google Play Services `GeofencingClient`. Uses no idle CPU wake-lock, keeps up to 50 queued events across engine restarts, and reuses recent transition coordinates for location template variables. Older coordinates trigger a fresh lookup or leave location values empty.
+  - Tap **Find a place** to search by address, prioritize nearby results, or paste a Google Maps pin. For a shared link, choose FlowPilot in the Android share sheet, open an entry or exit trigger and tap **Use shared Maps link**. Select a result before saving. Manual coordinates still work.
 - 🏷️ **NFC Tags:** Instant hex UID matching on physical scans. Foreground ReaderMode scans run matching rules automatically; background Android discovery opens FlowPilot and requires explicit confirmation before any matching NFC automation runs.
 - 📞 **Phone & SMS:** Call ringing, answered, outgoing dialed, call ended; SMS received with keyword, prefix, regex, or exact sender matching.
 - 🔔 **Notifications:** Incoming notifications from selected apps with keyword filtering. FlowPilot's own status notifications and HyperOS volume/headphone UI notifications are ignored, and notification rules ask the system to rebind the listener if Android leaves it unbound after an in-place update or OEM process kill.
@@ -267,6 +271,7 @@ FlowPilot uses **Shizuku** to perform elevated actions (Mobile Data, Airplane Mo
 FlowPilot is engineered with an uncompromised commitment to user privacy:
 
 - 🚫 **Zero Telemetry:** No Firebase Analytics, no Sentry, no remote crash reporters, and zero tracking SDKs.
+- **Place search** uses Android suggestions and checks [OpenStreetMap](https://www.openstreetmap.org/copyright) through Photon when no name matches or you request more results. Photon receives search text without your nearby location. Android can use an optional nearby area. Pins are parsed locally and unresolved Maps links are checked with Google. If only an address is available, the venue name stays empty. No API key is required.
 - 🔄 **Optional Update Checks:** Release builds automatically check the public GitHub Releases API by default, at most once a day, without sending an account or device identifier. Disable automatic checks in Settings; manual checks remain available. Debug builds do not check.
 - 📵 **No Cloud Synchronization:** FlowPilot does not automatically synchronize rules, logs, or secrets to a cloud account. User-configured actions can send selected data to external recipients.
 - 🛡️ **Android Keystore Protection:** Webhook secrets, tokens, and sensitive headers are encrypted with AES-256-GCM using Android Keystore keys, hardware-backed when supported by the device.

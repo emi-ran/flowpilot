@@ -126,6 +126,16 @@ class MediaSessionTracker(context: Context, private val onEvent: (MediaSessionEv
         }
     }
 
+    internal fun playbackCondition(): Boolean? = synchronized(lock) {
+        if (!started) return@synchronized null
+        val states = sessions.values.map { it.controller.playbackState?.state }
+        when {
+            PlaybackState.STATE_PLAYING in states -> true
+            PlaybackState.STATE_PAUSED in states -> false
+            else -> null
+        }
+    }
+
     fun stop() = synchronized(lock) { stopLocked() }
 
     private fun stopLocked() {

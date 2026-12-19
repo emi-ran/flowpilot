@@ -1,8 +1,9 @@
 # FlowPilot Status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-19
 
 ## Build state
+- Keyless place search keeps provider names and coordinates together. Unit coverage includes address-only results, duplicate matches, preview feature IDs and existing rule persistence. Physical upgrade testing requires an APK signed by the original publisher.
 - 2.4.0 (version code 10) release preparation: see CHANGELOG.md for contents. Most additions since 2.3.0 are covered by unit tests only; publication is established by the GitHub release, not by this file.
 - Unreleased notification and alarm volume actions use separate saved percentages per rule. Requests below the device-specific minimum or with mismatched system readback fail; volume steps can round percentages, and notification and ring volume may be linked. Device validation of these actions is pending.
 - 2.3.0 release preparation includes editor save guidance, JSON commands, notification filters and media automation. Signed release publication and APK availability are not established by this status document.
@@ -131,6 +132,8 @@ Last updated: 2026-12-16
   - Foreground service location type (`FOREGROUND_SERVICE_LOCATION`) attached to `AutomationService`.
   - Dynamic template variables: general `${...}` context (notification, SMS, call, app, Wi-Fi, Bluetooth, NFC, shake, light, geofence, screen, power), with location aliases preserved.
 - Location Geofencing triggers (`GEOFENCE_ENTER`, `GEOFENCE_EXIT`) (unit tests passed; device smoke test pending):
+  - The editor supports Android geocoder suggestions, nearby ranking, Photon name fallback and Maps imports. Verify provider coverage, Android sharing and live redirects on device.
+  - Empty creation, Wi-Fi radio events, condition filtering, automatic link resolution and Android document picker handling need physical-device checks.
   - Hardware-assisted geofencing via Google Play Services `GeofencingClient` with event-driven battery behavior and zero CPU wake-locks while idle.
   - Persistent DataStore event queue (`geofence_event_queue`, max 50 events) with `GeofenceBroadcastReceiver` and `AutomationService` reconciliation.
   - Prerequisites validation (`ACCESS_FINE_LOCATION`, `ACCESS_BACKGROUND_LOCATION` "Allow all the time", system location services enabled).
@@ -177,3 +180,7 @@ See `docs/development/roadmap.md` for exact device smoke-test scenarios.
 ### Import validation
 
 Normal imports remain disabled and encrypted restores preserve enabled states. Both import strategies generate new IDs. Dynamic speech rules keep their template and synthesize on first play; legacy rules copy verified device-local audio when available, and missing legacy audio is cleared and reported without blocking the import. Validation rejects invalid inputs before mutation; limits are 8 MiB document, 3 MiB encrypted plaintext, 1,000 rules, 100 actions/conditions/delays per rule, 32 condition-tree leaves and 4 group nesting levels, and 64 Ki UTF-16 units per string. Empty condition groups are rejected on import.
+
+## Device-state parity and place import
+
+Enabled rules request only their watched settings. The first valid sample seeds each trigger. A missing reading clears the previous sample. Hotspot on Android 16+ observes tethered Wi-Fi interfaces, independent of client Wi-Fi. New triggers keep independent targets in typed definitions. Maps accepts selected markers and can offer one explicitly labelled Android address match. Physical device testing is pending.

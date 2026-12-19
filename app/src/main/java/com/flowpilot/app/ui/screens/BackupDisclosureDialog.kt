@@ -105,7 +105,7 @@ internal fun BackupDisclosureDialog(
                             selected = encryptedChoice,
                             title = stringResource(R.string.backup_btn_export_encrypted),
                             description = stringResource(R.string.backup_encrypted_warning),
-                            descriptionColor = MaterialTheme.colorScheme.error,
+                            descriptionColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             leadingIcon = Icons.Default.Lock,
                             onClick = { encryptedChoice = true },
                         )
@@ -218,14 +218,14 @@ private fun BackupTypeOption(
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.Top) {
             RadioButton(selected = selected, onClick = null)
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (leadingIcon != null) {
                         Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 4.dp))
                     }
                     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }
-                Text(description, style = MaterialTheme.typography.bodySmall, color = descriptionColor)
+                Text(description, style = MaterialTheme.typography.bodyMedium, color = descriptionColor)
             }
         }
     }

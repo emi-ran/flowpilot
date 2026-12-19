@@ -125,6 +125,7 @@ object AutomationConflictAnalyzer {
         TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> rule.appPackage
         TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> rule.batteryLevel
         TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> rule.lightLux
+        TriggerEvent.MEDIA_VOLUME, TriggerEvent.NOTIFICATION_VOLUME, TriggerEvent.ALARM_VOLUME, TriggerEvent.SCREEN_BRIGHTNESS, TriggerEvent.SCREEN_TIMEOUT -> rule.stateValue
         TriggerEvent.SMS_RECEIVED -> listOf(rule.smsSenderFilter, rule.smsMatchMode.name, rule.smsKeyword)
         TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> listOf(rule.geofenceLatitude, rule.geofenceLongitude, rule.geofenceRadiusMeters)
         else -> Unit

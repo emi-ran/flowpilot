@@ -62,6 +62,21 @@ sealed interface TriggerDefinition {
         override val event: TriggerEvent get() = TriggerEvent.TIME_SCHEDULE
     }
     @Serializable
+    @SerialName("WIFI_ENABLED")
+    data object WifiEnabled : TriggerDefinition {
+        override val event: TriggerEvent get() = TriggerEvent.WIFI_ENABLED
+    }
+    @Serializable
+    @SerialName("DEVICE_STATE")
+    data class DeviceState(override val event: TriggerEvent, val target: Int = 30) : TriggerDefinition {
+        init { require(event in deviceEvents && validStateTarget(event.name, target)) }
+    }
+    @Serializable
+    @SerialName("WIFI_DISABLED")
+    data object WifiDisabled : TriggerDefinition {
+        override val event: TriggerEvent get() = TriggerEvent.WIFI_DISABLED
+    }
+    @Serializable
     @SerialName("WIFI_CONNECTED")
     data class WifiConnected(val wifiSsid: String = "") : TriggerDefinition {
         override val event: TriggerEvent get() = TriggerEvent.WIFI_CONNECTED
@@ -221,6 +236,36 @@ fun Automation.legacyTriggerDefinition(): TriggerDefinition = when (triggerEvent
     TriggerEvent.SCREEN_ON -> TriggerDefinition.ScreenOn
     TriggerEvent.SCREEN_OFF -> TriggerDefinition.ScreenOff
     TriggerEvent.TIME_SCHEDULE -> TriggerDefinition.Schedule(scheduledMinute, scheduledDays, intervalMinutes, windowStartMinute, windowEndMinute)
+    TriggerEvent.WIFI_ENABLED -> TriggerDefinition.WifiEnabled
+    TriggerEvent.HOTSPOT_ON,
+        TriggerEvent.HOTSPOT_OFF,
+        TriggerEvent.BLUETOOTH_ON,
+        TriggerEvent.BLUETOOTH_OFF,
+        TriggerEvent.NFC_ON,
+        TriggerEvent.NFC_OFF,
+        TriggerEvent.BATTERY_SAVER_ON,
+        TriggerEvent.BATTERY_SAVER_OFF,
+        TriggerEvent.DARK_THEME_ON,
+        TriggerEvent.DARK_THEME_OFF,
+        TriggerEvent.AUTO_ROTATE_ON,
+        TriggerEvent.AUTO_ROTATE_OFF,
+        TriggerEvent.AUTO_BRIGHTNESS_ON,
+        TriggerEvent.AUTO_BRIGHTNESS_OFF,
+        TriggerEvent.TORCH_ON,
+        TriggerEvent.TORCH_OFF,
+        TriggerEvent.AIRPLANE_MODE_ON,
+        TriggerEvent.AIRPLANE_MODE_OFF,
+        TriggerEvent.MOBILE_DATA_ON,
+        TriggerEvent.MOBILE_DATA_OFF,
+        TriggerEvent.LOCATION_ON,
+        TriggerEvent.LOCATION_OFF,
+        TriggerEvent.DEVICE_LOCKED,
+        TriggerEvent.MEDIA_VOLUME,
+        TriggerEvent.NOTIFICATION_VOLUME,
+        TriggerEvent.ALARM_VOLUME,
+        TriggerEvent.SCREEN_BRIGHTNESS,
+        TriggerEvent.SCREEN_TIMEOUT -> TriggerDefinition.DeviceState(triggerEvent, stateValue)
+    TriggerEvent.WIFI_DISABLED -> TriggerDefinition.WifiDisabled
     TriggerEvent.WIFI_CONNECTED -> TriggerDefinition.WifiConnected(wifiSsid)
     TriggerEvent.WIFI_DISCONNECTED -> TriggerDefinition.WifiDisconnected(wifiSsid)
     TriggerEvent.BLUETOOTH_CONNECTED -> TriggerDefinition.BluetoothConnected(bluetoothDeviceAddress, bluetoothDeviceName)
@@ -263,6 +308,9 @@ fun Automation.withTrigger(definition: TriggerDefinition): Automation = when (de
     TriggerDefinition.ScreenOn -> copy(triggerEvent = definition.event, triggerDefinitions = null)
     TriggerDefinition.ScreenOff -> copy(triggerEvent = definition.event, triggerDefinitions = null)
     is TriggerDefinition.Schedule -> copy(triggerEvent = definition.event, triggerDefinitions = null, scheduledMinute = definition.scheduledMinute, scheduledDays = definition.scheduledDays, intervalMinutes = definition.intervalMinutes, windowStartMinute = definition.windowStartMinute, windowEndMinute = definition.windowEndMinute)
+    is TriggerDefinition.DeviceState -> copy(triggerEvent = definition.event, triggerDefinitions = null, stateValue = definition.target)
+    TriggerDefinition.WifiEnabled, TriggerDefinition.WifiDisabled ->
+        copy(triggerEvent = definition.event, triggerDefinitions = null)
     is TriggerDefinition.WifiConnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, wifiSsid = definition.wifiSsid)
     is TriggerDefinition.WifiDisconnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, wifiSsid = definition.wifiSsid)
     is TriggerDefinition.BluetoothConnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, bluetoothDeviceAddress = definition.bluetoothDeviceAddress, bluetoothDeviceName = definition.bluetoothDeviceName)
