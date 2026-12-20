@@ -1565,4 +1565,24 @@
     <string name="places_retry">Try again</string>
     <string name="places_by_name">Search by name</string>
     <string name="places_android_source">Android results</string>
+    <string name="import_json_entry_title">Import from JSON</string>
+    <string name="import_json_entry_desc">Paste a CREATE_RULE JSON or copy an AI prompt</string>
+    <string name="import_json_dialog_title">Import from JSON</string>
+    <string name="import_json_dialog_desc">The rule will be created disabled so you can review its permissions before enabling it.</string>
+    <string name="import_json_copy_prompt_btn">Copy AI prompt</string>
+    <string name="import_json_prompt_copied">Prompt copied</string>
+    <string name="import_json_ai_prompt_placeholder">&lt;describe what you want&gt;</string>
+    <string name="import_json_field_label">CREATE_RULE JSON</string>
+    <string name="import_json_field_placeholder">Paste FlowPilot JSON here…</string>
+    <string name="import_json_create_btn">Create</string>
+    <string name="import_json_error_invalid_json">Invalid JSON format. Check brackets, quotes, and commas.</string>
+    <string name="import_json_error_too_large">JSON input is too large to import.</string>
+    <string name="import_json_error_invalid_schema">JSON does not match the FlowPilot command schema.</string>
+    <string name="import_json_error_unsupported_version">Unsupported schema version.</string>
+    <string name="import_json_error_unsupported_action">Unsupported action type in this JSON.</string>
+    <string name="import_json_error_not_create_rule">Only CREATE_RULE commands can be imported here.</string>
+    <string name="import_json_error_invalid_parameters">One or more rule parameters are missing or invalid.</string>
+    <string name="import_json_error_max_rules">You have reached the maximum number of rules.</string>
+    <string name="import_json_error_unknown">Could not import rule from this JSON.</string>
+    <string name="import_json_created_snackbar">Rule imported (disabled)</string>
 </resources>

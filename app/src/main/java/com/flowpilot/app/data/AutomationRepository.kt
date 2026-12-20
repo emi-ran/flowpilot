@@ -47,7 +47,11 @@ class AutomationRepository(private val context: Context) {
         val previousLastTriggeredAt: Long,
     )
 
-    data class ImportResult(val count: Int, val missingTtsCount: Int)
+    data class ImportResult(
+        val count: Int,
+        val missingTtsCount: Int,
+        val importedRules: List<Automation> = emptyList(),
+    )
 
     internal val rawDataStore: DataStore<Preferences>
         get() = context.dataStore
@@ -878,6 +882,7 @@ class AutomationRepository(private val context: Context) {
         com.flowpilot.app.data.backup.ImportValidator.validate(imported)
         if (imported.isEmpty()) return ImportResult(0, 0)
         var missingTtsCount = 0
+        var persistedRules: List<Automation> = emptyList()
         val createdTtsFiles = mutableListOf<java.io.File>()
         val tts = com.flowpilot.app.actions.TtsManager(context)
         fun remapTts(rule: Automation, id: String): String {
@@ -924,10 +929,11 @@ class AutomationRepository(private val context: Context) {
                             createdAt = System.currentTimeMillis(),
                             name = rule.normalizedName,
                             executionRevision = nextExecutionRevision(prefs),
-                        )).withEncryptedSecrets()
+                        ))
                     }
+                    persistedRules = remapped
                     requireUniqueIds(current + remapped)
-                    current.map { it.withEncryptedSecrets() } + remapped
+                    current.map { it.withEncryptedSecrets() } + remapped.map { it.withEncryptedSecrets() }
                 }
                 com.flowpilot.app.data.backup.ImportStrategy.REPLACE_ALL -> {
                     val remapped = imported.map { rule ->
@@ -937,10 +943,11 @@ class AutomationRepository(private val context: Context) {
                             ttsAudioFileName = remapTts(rule, id),
                             name = rule.normalizedName,
                             executionRevision = nextExecutionRevision(prefs),
-                        )).withEncryptedSecrets()
+                        ))
                     }
+                    persistedRules = remapped
                     requireUniqueIds(remapped)
-                    remapped
+                    remapped.map { it.withEncryptedSecrets() }
                 }
             }
             prefs[key] = json.encodeToString(listSerializer, finalRules)
@@ -952,7 +959,7 @@ class AutomationRepository(private val context: Context) {
         }
         cleanupOrphanTtsFiles()
         notifyWidgets()
-        return ImportResult(imported.size, missingTtsCount)
+        return ImportResult(imported.size, missingTtsCount, persistedRules)
     }
 
     suspend fun replaceAll(rules: List<Automation>) {

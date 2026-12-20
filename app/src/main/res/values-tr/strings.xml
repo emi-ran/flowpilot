@@ -1565,4 +1565,24 @@
     <string name="places_retry">Tekrar dene</string>
     <string name="places_by_name">Ada göre ara</string>
     <string name="places_android_source">Android sonuçları</string>
+    <string name="import_json_entry_title">JSON\'dan içe aktar</string>
+    <string name="import_json_entry_desc">CREATE_RULE JSON yapıştırın veya yapay zeka prompt\'u kopyalayın</string>
+    <string name="import_json_dialog_title">JSON\'dan içe aktar</string>
+    <string name="import_json_dialog_desc">Kural, etkinleştirmeden önce izinlerini gözden geçirebilmeniz için kapalı olarak oluşturulur.</string>
+    <string name="import_json_copy_prompt_btn">Yapay zeka prompt\'u kopyala</string>
+    <string name="import_json_prompt_copied">Prompt kopyalandı</string>
+    <string name="import_json_ai_prompt_placeholder">&lt;ne istediğinizi yazın&gt;</string>
+    <string name="import_json_field_label">CREATE_RULE JSON</string>
+    <string name="import_json_field_placeholder">FlowPilot JSON metnini buraya yapıştırın…</string>
+    <string name="import_json_create_btn">Oluştur</string>
+    <string name="import_json_error_invalid_json">Geçersiz JSON biçimi. Parantezleri, tırnakları ve virgülleri kontrol edin.</string>
+    <string name="import_json_error_too_large">JSON içeriği içe aktarılmak için çok büyük.</string>
+    <string name="import_json_error_invalid_schema">JSON, FlowPilot komut şemasıyla uyuşmuyor.</string>
+    <string name="import_json_error_unsupported_version">Desteklenmeyen şema sürümü.</string>
+    <string name="import_json_error_unsupported_action">Bu JSON\'da desteklenmeyen bir eylem türü var.</string>
+    <string name="import_json_error_not_create_rule">Burada yalnızca CREATE_RULE komutları içe aktarılabilir.</string>
+    <string name="import_json_error_invalid_parameters">Bir veya daha fazla kural parametresi eksik veya geçersiz.</string>
+    <string name="import_json_error_max_rules">Maksimum kural sayısına ulaştınız.</string>
+    <string name="import_json_error_unknown">Bu JSON\'dan kural içe aktarılamadı.</string>
+    <string name="import_json_created_snackbar">Kural içe aktarıldı (kapalı)</string>
 </resources>
