@@ -9,16 +9,11 @@ Automate your device with event-driven triggers, privileged system actions via S
 <br/>
 
 [![GitHub Release](https://img.shields.io/github/v/release/emi-ran/flowpilot?color=4285F4&label=Release&logo=github)](https://github.com/emi-ran/flowpilot/releases)
-[![Android Compatibility](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-34A853?logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![GitHub Downloads](https://img.shields.io/github/downloads/emi-ran/flowpilot/total?color=2EA44F&label=Downloads&logo=github)](https://github.com/emi-ran/flowpilot/releases)
+[![Android Compatibility](https://img.shields.io/badge/Android-8.0%2B-34A853?logo=android&logoColor=white)](https://developer.android.com)
 [![Shizuku Supported](https://img.shields.io/badge/Shizuku-Supported-FB8C00)](https://shizuku.rikka.app)
 [![Privacy](https://img.shields.io/badge/Telemetry-Zero-00C853)](#-privacy--zero-trust-promise)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
-
-<br/>
-
-[**🇺🇸 English**](README.md) &nbsp;•&nbsp; [**🇹🇷 Türkçe**](README.tr.md)
 
 <br/>
 
@@ -26,19 +21,9 @@ Automate your device with event-driven triggers, privileged system actions via S
   <a href="https://github.com/emi-ran/flowpilot/releases/latest">
     <img src="https://img.shields.io/badge/📥%20Download-Latest%20APK-4285F4?style=for-the-badge" alt="Download APK" />
   </a>
-  &nbsp;
-  <a href="#-how-flowpilot-works">
-    <img src="https://img.shields.io/badge/💡%20How%20It%20Works-Guide-34A853?style=for-the-badge" alt="How It Works" />
-  </a>
-  &nbsp;
-  <a href="#-1-tap-ready-presets">
-    <img src="https://img.shields.io/badge/⚡%20Presets-1--Tap%20Recipes-FB8C00?style=for-the-badge" alt="Presets" />
-  </a>
-  &nbsp;
-  <a href="#-shizuku-setup-guide">
-    <img src="https://img.shields.io/badge/🛡️%20Shizuku-Setup%20Guide-7F52FF?style=for-the-badge" alt="Shizuku Guide" />
-  </a>
 </p>
+
+[**🇺🇸 English**](README.md) · [**🇹🇷 Türkçe**](README.tr.md) · [How it works](#-how-flowpilot-works) · [Presets](#-1-tap-ready-presets) · [Shizuku Guide](#-shizuku-setup-guide)
 
 </div>
 
@@ -118,17 +103,14 @@ Most Android automation tools force you to choose between steep complexity, heav
 
 FlowPilot follows a clear, intuitive 3-step mental model:
 
-```
-┌───────────────────────────┐      ┌───────────────────────────┐      ┌───────────────────────────┐
-│       1. TRIGGER          │      │       2. CONDITIONS       │      │        3. ACTIONS         │
-│     "When this happens"   │ ───► │    "Only if all match"    │ ───► │    "Do this in order"     │
-│   (e.g., Arrive at Work)  │      │     (e.g., Weekdays Only) │      │  (Silent + Turn on Wi-Fi) │
-└───────────────────────────┘      └───────────────────────────┘      └───────────────────────────┘
+```mermaid
+flowchart LR
+    A["1. TRIGGER<br/>When this happens<br/><i>e.g., Arrive at Work</i>"] --> B["2. CONDITIONS<br/>Only if matching<br/><i>e.g., Weekdays Only</i>"] --> C["3. ACTIONS<br/>Do this in order<br/><i>Silent + Turn on Wi-Fi</i>"]
 ```
 
 ### Relatable Examples:
 - 🌙 **Bedtime Routine:** *When* the clock strikes 23:30 ➔ *Only if* charging ➔ *Turn on* Silent Mode, enable Dark Theme, and dim brightness to 10%.
-- 🔋 **Full Charge Alert:** *When* battery reaches 100% ➔ *Speak* "Phone is fully charged, please unplug" and show notification.
+- 🔋 **Full Charge Alert:** *When* battery reaches 100% while charging ➔ *Show* a notification and play a chime.
 - 🔕 **Flip to Silence:** *When* phone is placed face-down on a desk ➔ *Immediately* enable Do Not Disturb with a subtle confirmation pulse.
 
 ---
@@ -229,7 +211,7 @@ When a rule is incomplete, Save points to the invalid trigger or action and expl
 - 💬 **Phone & SMS:** Open dialer, place direct phone call, send automated background SMS, or prepare SMS draft.
 - 🔗 **HTTPS Webhook:** Send outbound HTTP requests (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`) with custom headers, JSON body, AES-256-GCM Keystore encrypted secrets, and dynamic template variables.
 - 📋 **Copy to clipboard:** Copy rendered text, such as an SMS OTP via `${sms.otp}`, to the clipboard. Copied text is never logged or stored in history, and Android 13+ hides it in clipboard previews.
-- 🧾 **JSON commands:** Run a bounded, versioned command from a notification, SMS, or another template source. All normal actions are supported; nested `EXECUTE_JSON_COMMAND` is rejected. Existing action permissions and capability checks still apply, but by default the receiver does not authenticate senders; to require a shared secret, start the source template with a line `@token=YOUR_SECRET` and include `"token":"YOUR_SECRET"` in each command (opt-in; existing rules are unchanged). Without it, matching content can trigger SMS or calls (potentially incurring charges), network changes, or device locking. Use trusted sources and restrictive filters. Subsequent webhook or SMS actions can report the result; notification title and message filters are independent. See the [command contract](skills/flowpilot-json-command/references/json-commands.md) and [installable agent skill](skills/flowpilot-json-command/SKILL.md) for the detailed schema and safety guidance. `SET_VARIABLE` and `SET_RULE_ENABLED` store variables and turn other rules on or off, optionally reverting after N minutes. An agent can also send a `CREATE_RULE` command with a complete rule; it always creates the rule disabled (the shared token applies only if you configured one), so you review permissions and turn it on yourself. `SET_VARIABLE` and `SET_RULE_ENABLED` are JSON-only. Most of these paths are covered by unit tests only.
+- 🧾 **JSON commands:** Run a bounded, versioned command from a notification, SMS, or another template source. All normal actions are supported; nested `EXECUTE_JSON_COMMAND` is rejected. Existing action permissions and capability checks still apply, but by default the receiver does not authenticate senders; to require a shared secret, start the source template with a line `@token=YOUR_SECRET` and include `"token":"YOUR_SECRET"` in each command (opt-in; existing rules are unchanged). Without it, matching content can trigger SMS or calls (potentially incurring charges), network changes, or device locking. Use trusted sources and restrictive filters. Subsequent webhook or SMS actions can report the result; notification title and message filters are independent. See the [command contract](skills/flowpilot-json-command/references/json-commands.md) and [installable agent skill](skills/flowpilot-json-command/SKILL.md) for the detailed schema and safety guidance. `SET_VARIABLE` and `SET_RULE_ENABLED` store variables and turn other rules on or off, optionally reverting after N minutes. An agent can also send a `CREATE_RULE` command with a complete rule; it always creates the rule disabled (the shared token applies only if you configured one), so you review permissions and turn it on yourself. You can also import a `CREATE_RULE` JSON directly from the **Create automation** screen via **Import JSON** (with a one-tap **Copy AI prompt** button). `SET_VARIABLE` and `SET_RULE_ENABLED` are JSON-only. Most of these paths are covered by unit tests only.
 - 🧩 **Template Variables:** Use `${...}` in speech, notification, webhook, SMS, phone, URL, alarm, and timer text. Every template-capable action field opens the same trigger-aware picker with filters (`trim`, `stripPrefix`, `drop`, `truncate`, `lower`, `upper`, `default`, `urlencode`, `jsonescape`). Global values include `${trigger}`, `${trigger.index}`, `${batteryPercent}`, `${isCharging}`, `${wifiSsid}`, `${time}`, `${timestamp}`, and `${rule.name}`.
 
 ---

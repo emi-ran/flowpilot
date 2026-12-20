@@ -12,7 +12,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.flowpilot.app.BuildConfig
 import com.flowpilot.app.R
+import com.flowpilot.app.actions.JsonCommandParser
 import com.flowpilot.app.actions.ShizukuShell
+import com.flowpilot.app.data.backup.ImportStrategy
 import com.flowpilot.app.ui.util.labelRes
 import com.flowpilot.app.data.AutomationRepository
 import com.flowpilot.app.update.AppVersion
@@ -58,6 +60,37 @@ enum class UpdateCheckStatus {
     UP_TO_DATE,
     FAILED,
 }
+
+sealed class JsonRuleImportOutcome {
+    data class Success(val rule: Automation) : JsonRuleImportOutcome()
+    data class Failure(val reason: Reason) : JsonRuleImportOutcome()
+
+    enum class Reason {
+        INVALID_JSON,
+        INPUT_TOO_LARGE,
+        INVALID_SCHEMA,
+        UNSUPPORTED_VERSION,
+        UNSUPPORTED_ACTION,
+        NOT_CREATE_RULE,
+        INVALID_PARAMETERS,
+        MAX_RULES_REACHED,
+        UNKNOWN,
+    }
+}
+
+internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, JsonRuleImportOutcome.Reason?> =
+    when (val parsed = JsonCommandParser.parse(rawJson.trim())) {
+        is JsonCommandParser.Result.CreateRule -> parsed.rule.copy(enabled = false) to null
+        is JsonCommandParser.Result.Success -> null to JsonRuleImportOutcome.Reason.NOT_CREATE_RULE
+        is JsonCommandParser.Result.Error -> null to when (parsed.reason) {
+            JsonCommandParser.ErrorReason.INVALID_JSON -> JsonRuleImportOutcome.Reason.INVALID_JSON
+            JsonCommandParser.ErrorReason.INPUT_TOO_LARGE -> JsonRuleImportOutcome.Reason.INPUT_TOO_LARGE
+            JsonCommandParser.ErrorReason.INVALID_SCHEMA -> JsonRuleImportOutcome.Reason.INVALID_SCHEMA
+            JsonCommandParser.ErrorReason.UNSUPPORTED_VERSION -> JsonRuleImportOutcome.Reason.UNSUPPORTED_VERSION
+            JsonCommandParser.ErrorReason.UNSUPPORTED_ACTION -> JsonRuleImportOutcome.Reason.UNSUPPORTED_ACTION
+            JsonCommandParser.ErrorReason.INVALID_PARAMETERS -> JsonRuleImportOutcome.Reason.INVALID_PARAMETERS
+        }
+    }
 
 internal suspend fun duplicateRuleResult(duplicate: suspend () -> Automation?): Result<Automation> =
     try {
@@ -695,6 +728,36 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun decryptEncryptedBackup(content: String, password: String): Result<List<Automation>> {
         return com.flowpilot.app.data.backup.BackupManager.parseEncryptedImport(content, password)
+    }
+
+    fun importRuleFromJson(
+        rawJson: String,
+        onResult: (JsonRuleImportOutcome) -> Unit,
+    ) {
+        val (rule, reason) = parseCreateRuleJsonForImport(rawJson)
+        if (rule == null) {
+            onResult(JsonRuleImportOutcome.Failure(reason ?: JsonRuleImportOutcome.Reason.UNKNOWN))
+            return
+        }
+        viewModelScope.launch {
+            try {
+                val result = repository.importAutomations(listOf(rule), ImportStrategy.MERGE)
+                val savedRule = result.importedRules.firstOrNull() ?: rule
+                refreshPermissions()
+                onResult(JsonRuleImportOutcome.Success(savedRule))
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: IllegalArgumentException) {
+                val failureReason = if (error.message?.contains("Too many automations") == true) {
+                    JsonRuleImportOutcome.Reason.MAX_RULES_REACHED
+                } else {
+                    JsonRuleImportOutcome.Reason.INVALID_PARAMETERS
+                }
+                onResult(JsonRuleImportOutcome.Failure(failureReason))
+            } catch (_: Exception) {
+                onResult(JsonRuleImportOutcome.Failure(JsonRuleImportOutcome.Reason.UNKNOWN))
+            }
+        }
     }
 
     fun importAutomations(

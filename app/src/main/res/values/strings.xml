@@ -93,7 +93,7 @@
     <string name="tutorial_welcome_title">Welcome to FlowPilot</string>
     <string name="tutorial_welcome_desc">A quick tour of the controls you will use most. Each step spotlights the part of the screen it explains.</string>
     <string name="tutorial_presets_title">Ready-made templates</string>
-    <string name="tutorial_presets_desc">The ✨ button at the top right opens ready-made automations you can use in one tap.</string>
+    <string name="tutorial_presets_desc">Open ready-made automations you can use in one tap.</string>
     <string name="tutorial_create_title">Create your first automation</string>
     <string name="tutorial_create_desc">Use this button to combine a trigger, conditions, and actions into a single rule.</string>
     <string name="tutorial_status_title">Engine status</string>
@@ -146,13 +146,13 @@
     <!-- Create & Detail Screens -->
     <string name="create_title">Create automation</string>
     <string name="edit_title">Edit</string>
-    <string name="presets_banner_title">Ready-to-use Presets</string>
-    <string name="presets_banner_desc">Choose from popular scenarios with a single tap</string>
+    <string name="presets_banner_title">Presets</string>
+    <string name="presets_banner_desc">Ready-to-use rules</string>
     <string name="automation_name_label">Automation name</string>
     <string name="section_when">WHEN</string>
     <string name="section_do">DO (%1$d actions)</string>
     <string name="section_conditions_title">CONDITIONS</string>
-    <string name="section_conditions_hint">optional · combine with AND / OR</string>
+    <string name="section_conditions_hint">optional</string>
     <string name="section_do_single">DO (1 action)</string>
     <string name="hold_to_reorder">Hold to reorder</string>
     <string name="advanced_options">Advanced options</string>
@@ -1112,8 +1112,8 @@
     <string name="about_feat_shizuku_desc">Manage system-level toggles (Mobile Data, Airplane mode, GPS, Dark Mode) securely without root.</string>
     <string name="about_feat_extensible_title">Powerful Automation</string>
     <string name="about_feat_extensible_desc">Offline TTS speech synthesis, NFC, SMS matching, Webhooks, Home Screen widget &amp; Quick Settings tile.</string>
-    <string name="about_btn_github">GitHub Repository</string>
-    <string name="about_btn_issues">Report Issue / Feedback</string>
+    <string name="about_btn_github">GitHub</string>
+    <string name="about_btn_issues">Feedback</string>
     <string name="engine_not_running">Engine is not running</string>
     <string name="home_sibling_build_warning">Another FlowPilot build is installed. With both engines on, rules can run twice.</string>
     <string name="cat_media">Media</string>
@@ -1409,7 +1409,7 @@
     <string name="place_credit">Photon · © OpenStreetMap contributors · openstreetmap.org/copyright</string>
     <string name="place_osm">Search OpenStreetMap via Photon</string>
     <string name="place_received">Open an area entry or exit trigger and tap Use shared Maps link.</string>
-    <string name="section_do_empty">Do</string>
+    <string name="section_do_empty">DO</string>
     <string name="trigger_required">Add a trigger to choose when this automation runs.</string>
     <string name="backup_share_failed">Could not share this backup. Try saving it to Files first.</string>
     <string name="backup_picker_missing">Could not open the file picker. Check that the system Files app is enabled.</string>
@@ -1565,4 +1565,27 @@
     <string name="places_retry">Try again</string>
     <string name="places_by_name">Search by name</string>
     <string name="places_android_source">Android results</string>
+    <string name="import_json_entry_title">Import JSON</string>
+    <string name="import_json_entry_desc">JSON or AI prompt</string>
+    <string name="import_json_dialog_title">Import from JSON</string>
+    <string name="import_json_dialog_desc">The rule will be created disabled so you can review its permissions before enabling it.</string>
+    <string name="import_json_copy_prompt_btn">Copy AI prompt</string>
+    <string name="import_json_prompt_copied">Prompt copied</string>
+    <string name="import_json_ai_prompt_placeholder">&lt;describe what you want&gt;</string>
+    <string name="import_json_field_label">CREATE_RULE JSON</string>
+    <string name="import_json_field_placeholder">Paste FlowPilot JSON here…</string>
+    <string name="import_json_create_btn">Create</string>
+    <string name="import_json_error_invalid_json">Invalid JSON format. Check brackets, quotes, and commas.</string>
+    <string name="import_json_error_too_large">JSON input is too large to import.</string>
+    <string name="import_json_error_invalid_schema">JSON does not match the FlowPilot command schema.</string>
+    <string name="import_json_error_unsupported_version">Unsupported schema version.</string>
+    <string name="import_json_error_unsupported_action">Unsupported action type in this JSON.</string>
+    <string name="import_json_error_not_create_rule">Only CREATE_RULE commands can be imported here.</string>
+    <string name="import_json_error_invalid_parameters">One or more rule parameters are missing or invalid.</string>
+    <string name="import_json_error_max_rules">You have reached the maximum number of rules.</string>
+    <string name="import_json_error_unknown">Could not import rule from this JSON.</string>
+    <string name="import_json_created_snackbar">Rule imported (disabled)</string>
+    <string name="sms_placeholder_equals">e.g. WHEREAREYOU</string>
+    <string name="sms_placeholder_starts_with">e.g. CODE:</string>
+    <string name="sms_placeholder_contains">e.g. URGENT or Verification Code</string>
 </resources>

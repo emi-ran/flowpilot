@@ -78,7 +78,7 @@ class VariableCatalogTest {
         )
         assertThat(result.unknownVariables).isEmpty()
         assertThat(result.parseErrors).isEmpty()
-        assertThat(result.text).isEqualTo("Alice: bugün nasılsın")
+        assertThat(result.text).isEqualTo("Alice: hello there")
     }
 
     @Test

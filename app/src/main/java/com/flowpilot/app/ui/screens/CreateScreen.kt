@@ -31,9 +31,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.draw.rotate
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.PlayArrow
@@ -84,6 +85,8 @@ import com.flowpilot.app.actions.TtsManager
 import com.flowpilot.app.actions.VibrationExecutor
 import com.flowpilot.app.actions.WebhookExecutor
 import com.flowpilot.app.ui.AppViewModel
+import com.flowpilot.app.ui.JsonRuleImportOutcome
+import com.flowpilot.app.ui.components.ImportJsonDialog
 import com.flowpilot.app.ui.components.ActionCardItem
 import com.flowpilot.app.ui.components.ActionPicker
 import com.flowpilot.app.ui.components.AppPicker
@@ -261,6 +264,9 @@ fun CreateScreen(
     var showLaunchApps by remember { mutableStateOf(false) }
     var showActions by remember { mutableStateOf(false) }
     var showPresets by remember { mutableStateOf(false) }
+    var showImportJson by remember { mutableStateOf(false) }
+    var importJsonSubmitting by remember { mutableStateOf(false) }
+    var importJsonError by remember { mutableStateOf<String?>(null) }
 
     var triggerItems by remember { mutableStateOf(emptyList<TriggerDefinition>()) }
     val triggerDefinitions = if (triggerItems.size > 1 || triggerItems.firstOrNull() is TriggerDefinition.DeviceState ||
@@ -402,6 +408,10 @@ fun CreateScreen(
             smsKeyword = context.getString(R.string.preset_sms_location_keyword)
             smsMessage = context.getString(R.string.preset_sms_location_message)
         }
+        if (preset.id == "preset_full_battery") {
+            notificationTitle = context.getString(R.string.preset_full_battery_notif_title)
+            notificationBody = context.getString(R.string.preset_full_battery_notif_body)
+        }
 
         scope.launch {
             snackbarHostState.showSnackbar(context.getString(R.string.preset_applied_snackbar, localizedPresetTitle))
@@ -418,6 +428,53 @@ fun CreateScreen(
                 applyPreset(preset)
             },
             onDismiss = { showPresets = false },
+        )
+    }
+
+    if (showImportJson) {
+        ImportJsonDialog(
+            isSubmitting = importJsonSubmitting,
+            errorMessage = importJsonError,
+            onErrorDismissed = { importJsonError = null },
+            onImport = { rawJson ->
+                importJsonSubmitting = true
+                importJsonError = null
+                vm.importRuleFromJson(rawJson) { outcome ->
+                    importJsonSubmitting = false
+                    when (outcome) {
+                        is JsonRuleImportOutcome.Success -> {
+                            showImportJson = false
+                            importJsonError = null
+                            android.widget.Toast.makeText(
+                                context,
+                                R.string.import_json_created_snackbar,
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                            inspectRule(outcome.rule)
+                        }
+                        is JsonRuleImportOutcome.Failure -> {
+                            val resId = when (outcome.reason) {
+                                JsonRuleImportOutcome.Reason.INVALID_JSON -> R.string.import_json_error_invalid_json
+                                JsonRuleImportOutcome.Reason.INPUT_TOO_LARGE -> R.string.import_json_error_too_large
+                                JsonRuleImportOutcome.Reason.INVALID_SCHEMA -> R.string.import_json_error_invalid_schema
+                                JsonRuleImportOutcome.Reason.UNSUPPORTED_VERSION -> R.string.import_json_error_unsupported_version
+                                JsonRuleImportOutcome.Reason.UNSUPPORTED_ACTION -> R.string.import_json_error_unsupported_action
+                                JsonRuleImportOutcome.Reason.NOT_CREATE_RULE -> R.string.import_json_error_not_create_rule
+                                JsonRuleImportOutcome.Reason.INVALID_PARAMETERS -> R.string.import_json_error_invalid_parameters
+                                JsonRuleImportOutcome.Reason.MAX_RULES_REACHED -> R.string.import_json_error_max_rules
+                                JsonRuleImportOutcome.Reason.UNKNOWN -> R.string.import_json_error_unknown
+                            }
+                            importJsonError = context.getString(resId)
+                        }
+                    }
+                }
+            },
+            onDismiss = {
+                if (!importJsonSubmitting) {
+                    showImportJson = false
+                    importJsonError = null
+                }
+            },
         )
     }
 
@@ -627,18 +684,15 @@ fun CreateScreen(
                 .padding(padding)
         ) {
             TopAppBar(
-                title = { Text(stringResource(R.string.create_title), fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
-                actions = {
-                    IconButton({ showPresets = true }) {
-                        Icon(Icons.Default.AutoAwesome, stringResource(R.string.presets_sheet_title), tint = MaterialTheme.colorScheme.primary)
-                    }
-                    if (actions.isNotEmpty() && triggerItems.isNotEmpty()) {
-                        IconButton({ showRunConfirm = true }) {
-                            Icon(Icons.Default.PlayArrow, stringResource(R.string.test_actions_title), tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
+                title = {
+                    Text(
+                        stringResource(R.string.create_title),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
+                navigationIcon = { IconButton(done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         Column(
@@ -650,56 +704,111 @@ fun CreateScreen(
         ) {
             var showAdvanced by remember { mutableStateOf(false) }
 
-            Card(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp)
-                    .clickable { showPresets = true },
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
+                    .padding(bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Card(
+                    onClick = { showPresets = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center,
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.size(20.dp),
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.GridView,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = stringResource(R.string.presets_banner_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.presets_banner_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.presets_banner_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Text(
-                            text = stringResource(R.string.presets_banner_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                }
+
+                Card(
+                    onClick = {
+                        importJsonError = null
+                        showImportJson = true
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    ),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.DataObject,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Column {
+                            Text(
+                                text = stringResource(R.string.import_json_entry_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.import_json_entry_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    Icon(
-                        Icons.Default.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
 
@@ -1053,11 +1162,12 @@ fun CreateScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showAdvanced = !showAdvanced },
+                            .clickable { showAdvanced = !showAdvanced }
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
@@ -1092,8 +1202,7 @@ fun CreateScreen(
                             animationSpec = tween(durationMillis = 150)
                         ),
                     ) {
-                        Column {
-                            Spacer(Modifier.height(12.dp))
+                        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
                             Spacer(Modifier.height(12.dp))
                             RuleLabelField(label) { label = it }
@@ -1302,6 +1411,7 @@ fun CreateScreen(
                         }
                     },
                     modifier = Modifier.weight(1f).height(50.dp),
+                    enabled = triggerItems.isNotEmpty() && actions.isNotEmpty(),
                     shape = RoundedCornerShape(16.dp),
                 ) {
                     Text(stringResource(R.string.btn_save))
@@ -1634,7 +1744,10 @@ private fun WebhookTemplateVariablesDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.webhook_vars_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     stringResource(R.string.create_webhook_vars_hint),
                     style = MaterialTheme.typography.bodyMedium,

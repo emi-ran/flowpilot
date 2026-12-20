@@ -442,7 +442,14 @@ private fun VoicePickerDialog(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.tts_dialog_title), fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            stringResource(R.string.tts_dialog_title),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                    },
                     navigationIcon = { IconButton(onDismiss) { Icon(Icons.Default.Close, null) } },
                     actions = {
                         IconButton(onOpenTtsSettings) {

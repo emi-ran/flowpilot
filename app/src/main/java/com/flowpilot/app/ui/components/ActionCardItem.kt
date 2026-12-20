@@ -312,7 +312,9 @@ fun ActionCardItem(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(onClick = onChangeAction),
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onChangeAction)
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                 ) {
                     Text(
                         action.localizedLabel(),

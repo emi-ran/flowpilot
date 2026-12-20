@@ -544,7 +544,14 @@ fun DetailScreen(
                 .padding(padding)
         ) {
             TopAppBar(
-                title = { Text(stringResource(R.string.edit_title), fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        stringResource(R.string.edit_title),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = { IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
                 actions = {
                     IconButton(
@@ -895,16 +902,6 @@ fun DetailScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.btn_add_action))
                 }
-                if (actions.isNotEmpty()) {
-                    SecondaryActionButton(
-                        onClick = { showRunConfirm = true },
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.btn_test))
-                    }
-                }
             }
 
             Spacer(Modifier.height(16.dp))
@@ -921,11 +918,12 @@ fun DetailScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showAdvanced = !showAdvanced },
+                            .clickable { showAdvanced = !showAdvanced }
+                            .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -960,8 +958,7 @@ fun DetailScreen(
                             animationSpec = tween(durationMillis = 150)
                         ),
                     ) {
-                        Column {
-                            Spacer(Modifier.height(12.dp))
+                        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
                             Text(stringResource(R.string.execution_cooldown), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(6.dp))
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }

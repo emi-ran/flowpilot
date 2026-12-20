@@ -5,6 +5,7 @@ package com.flowpilot.app.ui.components
 import android.content.pm.ApplicationInfo
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -1639,7 +1640,14 @@ fun <T> ModernChoiceDialog(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { Text(title, fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            title,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     navigationIcon = {
                         val closeDesc = stringResource(R.string.content_desc_close)
                         IconButton(
@@ -1864,10 +1872,12 @@ private fun CategorySectionHeader(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = title.uppercase(),
+            text = title.uppercase(java.util.Locale.getDefault()),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Surface(
@@ -1912,6 +1922,7 @@ private fun <T> PickerOptionCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
             .selectable(
                 selected = selected,
                 onClick = onClick,
@@ -2008,7 +2019,8 @@ private fun <T> PickerOptionCard(
 @Composable
 fun SelectionRow(title: String, sub: String, click: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = click),
+        onClick = click,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
     ) {
@@ -2093,7 +2105,14 @@ fun AppPicker(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.choose_app_title), fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            stringResource(R.string.choose_app_title),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     navigationIcon = { IconButton(onDismiss) { Icon(Icons.Default.Close, stringResource(R.string.content_desc_close)) } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 )

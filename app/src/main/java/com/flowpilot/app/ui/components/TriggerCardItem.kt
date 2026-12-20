@@ -17,6 +17,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -307,6 +308,7 @@ fun TriggerCardItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(onClick = onChangeTrigger),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1133,10 +1135,10 @@ fun TriggerCardItem(
                             placeholder = {
                                 Text(
                                     when (smsMatchMode) {
-                                        SmsMatchMode.EQUALS -> "e.g. NEREDESIN"
-                                        SmsMatchMode.STARTS_WITH -> "e.g. KOD:"
+                                        SmsMatchMode.EQUALS -> stringResource(R.string.sms_placeholder_equals)
+                                        SmsMatchMode.STARTS_WITH -> stringResource(R.string.sms_placeholder_starts_with)
                                         SmsMatchMode.REGEX -> """e.g. \b\d{4,6}\b"""
-                                        else -> "e.g. ACIL or Onay Kodu"
+                                        else -> stringResource(R.string.sms_placeholder_contains)
                                     }
                                 )
                             },

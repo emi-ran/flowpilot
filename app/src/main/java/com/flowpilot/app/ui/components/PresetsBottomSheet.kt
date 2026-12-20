@@ -229,12 +229,11 @@ private fun PresetCardItem(
     ).joinToString(" · ")
 
     Surface(
+        onClick = onUsePreset,
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onUsePreset),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             modifier = Modifier

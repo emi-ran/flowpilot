@@ -21,7 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
@@ -233,13 +234,13 @@ fun HomeScreen(
                         IconButton({ showDeleteConfirmDialog = true }) {
                             Icon(Icons.Default.Delete, stringResource(R.string.btn_delete_selected), tint = MaterialTheme.colorScheme.error)
                         }
-                    } else {
+                    } else if (rules.isNotEmpty()) {
                         IconButton(
                             modifier = Modifier.tutorialAnchor("home_presets"),
                             onClick = { showPresetsSheet = true },
                         ) {
                             Icon(
-                                Icons.Default.AutoAwesome,
+                                Icons.Default.GridView,
                                 contentDescription = stringResource(R.string.home_explore_presets),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -479,7 +480,7 @@ private fun EmptyState(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                Icons.Default.AutoAwesome,
+                Icons.Default.Bolt,
                 contentDescription = null,
                 modifier = Modifier.size(36.dp),
                 tint = MaterialTheme.colorScheme.primary,
@@ -512,10 +513,11 @@ private fun EmptyState(
         Spacer(Modifier.height(10.dp))
         OutlinedButton(
             onClick = onExplorePresets,
+            modifier = Modifier.tutorialAnchor("home_presets"),
             shape = RoundedCornerShape(16.dp),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         ) {
-            Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Default.GridView, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.home_explore_presets), fontWeight = FontWeight.SemiBold)
         }
