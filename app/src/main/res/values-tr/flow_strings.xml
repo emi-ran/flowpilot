@@ -1,0 +1,19 @@
+<resources>
+    <string name="flow_options">Akış seçenekleri</string>
+    <string name="flow_wait_minutes">Devam etmeden önce bekle (dakika)</string>
+    <string name="flow_restart">Yeniden tetiklenince baştan başlat</string>
+    <string name="flow_branch">Eğer / değilse</string>
+    <string name="flow_add_branch">Koşul ekle</string>
+    <string name="flow_else">Değilse</string>
+    <string name="flow_remove">Kaldır</string>
+    <string name="flow_add_else">Değilse eylemi ekle</string>
+    <string name="flow_shared_parameters">Değilse eylemleri bu kuralın eylem ayarlarını paylaşır.</string>
+    <string name="flow_delay_explanation">Önceki eylem tamamlandıktan sonra bekler. Bekleme süreleri birbirine eklenir.</string>
+    <string name="flow_hold_minutes">%1$s: sürme süresi (dakika)</string>
+    <string name="flow_remove_branch">Koşullu dalı kaldır</string>
+    <string name="flow_pending">Bekleyen akışlar</string>
+    <string name="flow_summary_wait">Bekleme: %1$d dk</string>
+    <string name="flow_summary_branch">Eğer / değilse etkin</string>
+    <string name="flow_summary_hold">Süreli tetikleyici</string>
+    <string name="flow_true_actions">Koşul doğruysa aşağıdaki eylemler çalışır.</string>
+</resources>

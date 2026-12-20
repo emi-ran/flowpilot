@@ -114,6 +114,7 @@ fun CreateScreen(
     vm: AppViewModel,
     initialPreset: com.flowpilot.app.data.model.AutomationPreset? = null,
     inspectRule: (Automation) -> Unit = {},
+    importedRule: (Automation) -> Unit = inspectRule,
     showConflictWarning: Boolean = true,
     done: () -> Unit,
 ) {
@@ -132,6 +133,7 @@ fun CreateScreen(
     var pendingCandidate by remember { mutableStateOf<Automation?>(null) }
     var pendingSave by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showRunConfirm by remember { mutableStateOf(false) }
+    var flow by remember { mutableStateOf(com.flowpilot.app.data.model.RuleFlow()) }
     var event by remember { mutableStateOf(TriggerEvent.APP_OPENED) }
     val now = java.time.LocalTime.now()
     var scheduledMinute by remember { mutableIntStateOf(now.hour * 60 + now.minute) }
@@ -450,7 +452,7 @@ fun CreateScreen(
                                 R.string.import_json_created_snackbar,
                                 android.widget.Toast.LENGTH_SHORT,
                             ).show()
-                            inspectRule(outcome.rule)
+                            importedRule(outcome.rule)
                         }
                         is JsonRuleImportOutcome.Failure -> {
                             val resId = when (outcome.reason) {
@@ -560,6 +562,7 @@ fun CreateScreen(
                 TextButton({
                     showRunConfirm = false
                     val currentFormRule = Automation(
+                        flow = normalizedFlow(flow, actions),
                         id = newRuleId,
                         name = name.ifBlank { "New automation" },
                         enabled = true,
@@ -851,6 +854,7 @@ fun CreateScreen(
                 modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
             )
             com.flowpilot.app.ui.components.TriggerListEditor(triggerItems, validationRequest) { updated ->
+                if (updated != triggerItems) flow = flow.copy(holdMinutes = emptyList())
                 triggerItems = updated
                 if (updated.isEmpty()) return@TriggerListEditor
                 val first = Automation(id = "", name = "", createdAt = 0).withTrigger(updated.first())
@@ -906,6 +910,8 @@ fun CreateScreen(
                     conditions = tree?.flattenConditions().orEmpty()
                 },
             )
+
+            FlowOptions(flow = flow, onChange = { flow = it }, triggers = triggerItems, configuredActions = actions)
 
             if (actions.size > 1) {
                 SectionHeader(
@@ -1278,6 +1284,7 @@ fun CreateScreen(
                             )
                         }
                         val conflictCandidate = Automation(
+                            flow = normalizedFlow(flow, actions),
                             id = newRuleId,
                             name = finalName,
                             triggerEvent = event,
@@ -1320,6 +1327,7 @@ fun CreateScreen(
                                 actions = actions,
                                 actionDelays = actionDelays,
                                 cooldownMinutes = cooldownMinutes,
+                                flow = normalizedFlow(flow, actions),
                                 label = label,
                                 flipScreenOffDetection = flipScreenOffDetection,
                                 scheduledMinute = scheduledMinute,

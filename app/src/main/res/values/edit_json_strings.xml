@@ -1,0 +1,8 @@
+<resources>
+    <string name="edit_json_title">Edit rule with JSON</string>
+    <string name="edit_json_warning">The copied JSON removes some sensitive fields, but can still contain private text, Wi-Fi names and locations. Review it before sharing. Redacted fields are preserved and cannot be edited here.</string>
+    <string name="edit_json_copy">Copy JSON</string>
+    <string name="edit_json_paste">Paste updated JSON</string>
+    <string name="edit_json_apply">Apply to draft</string>
+    <string name="edit_json_error">Invalid JSON or changes to protected fields. Check the JSON and try again.</string>
+</resources>

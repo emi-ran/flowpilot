@@ -391,3 +391,7 @@ FlowPilot is free and open-source software licensed under the **[GNU General Pub
   <br/>
   <b>Made with ❤️ for Android Power Users</b>
 </div>
+
+Flow options can wait before continuing, evaluate an if/else condition, and choose whether a new trigger restarts a pending flow. Sustained trigger durations are available for hotspot and flashlight states. Pending flows can be cancelled from history. Else actions share the rule’s action settings; trigger changes reset sustained durations.
+
+Existing rules can be reviewed and edited as JSON from the rule details. Action delays are measured after the preceding action finishes and accumulate. The variable picker groups available placeholders by source.

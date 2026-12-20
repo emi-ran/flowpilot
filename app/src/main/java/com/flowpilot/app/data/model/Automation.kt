@@ -451,9 +451,21 @@ enum class SmsMatchMode(val label: String) {
  * @property lastTriggeredAt epoch millis, 0 if never
  */
 @Serializable
+data class RuleFlow(
+    val waitMinutes: Int = 0,
+    val branch: ConditionNode.Group? = null,
+    val elseActions: List<ActionType> = emptyList(),
+    val holdMinutes: List<Int> = emptyList(),
+    val restart: Boolean = false,
+)
+
+@Serializable
 data class Automation(
     val id: String,
     val name: String,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val flow: RuleFlow? = null,
     val enabled: Boolean = true,
     val triggerEvent: TriggerEvent = TriggerEvent.APP_OPENED,
     /** Non-null versioned OR list supersedes every legacy trigger field. */

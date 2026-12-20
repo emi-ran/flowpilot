@@ -4,6 +4,9 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+- Add flow options for waiting, conditional branches, sustained hotspot/flashlight states and pending flow cancellation.
+
+
 ## [2.5.0] - 2026-12-20
 
 ### Added

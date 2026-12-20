@@ -1,0 +1,8 @@
+<resources>
+    <string name="edit_json_title">Kuralı JSON ile düzenle</string>
+    <string name="edit_json_warning">Kopyalanan JSON bazı hassas alanları çıkarır; ancak özel metinler, Wi-Fi adları ve konumlar içerebilir. Paylaşmadan önce inceleyin. Gizlenen alanlar korunur ve burada düzenlenemez.</string>
+    <string name="edit_json_copy">JSON kopyala</string>
+    <string name="edit_json_paste">Güncellenmiş JSON yapıştır</string>
+    <string name="edit_json_apply">Taslağa uygula</string>
+    <string name="edit_json_error">JSON geçersiz veya korunan alanlar değiştirilmiş. Kontrol edip yeniden deneyin.</string>
+</resources>

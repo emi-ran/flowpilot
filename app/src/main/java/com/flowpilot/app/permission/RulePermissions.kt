@@ -16,7 +16,7 @@ enum class PermissionKind {
 
 /** Permissions this rule's triggers, conditions and actions depend on, whether or not already granted. */
 fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
-    rule.effectiveActions.forEach { action ->
+    (rule.effectiveActions + rule.flow?.elseActions.orEmpty()).forEach { action ->
         when (action.requirement) {
             CapabilityRequirement.WRITE_SETTINGS -> add(PermissionKind.WRITE_SETTINGS)
             CapabilityRequirement.WRITE_SECURE_SETTINGS -> add(PermissionKind.SECURE_SETTINGS)
@@ -48,7 +48,7 @@ fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
     if (on(TriggerEvent.SMS_RECEIVED)) add(PermissionKind.RECEIVE_SMS)
     if (on(TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT)) add(PermissionKind.BACKGROUND_LOCATION)
 
-    (rule.conditionTree?.flattenConditions() ?: rule.conditions).forEach { condition ->
+    ((rule.conditionTree?.flattenConditions() ?: rule.conditions) + rule.flow?.branch?.flattenConditions().orEmpty()).forEach { condition ->
         when (condition.type) {
             ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> add(PermissionKind.USAGE)
             ConditionType.WIFI_CONNECTED, ConditionType.WIFI_DISCONNECTED -> add(PermissionKind.WIFI_LOCATION)

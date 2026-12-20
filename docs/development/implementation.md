@@ -1,5 +1,7 @@
 # FlowPilot — Implementation Plan
 
+Rule flows persist delayed continuations in DataStore using rule ID, execution revision, trigger index and deadline; transient event payloads are not persisted. Due entries are consumed before dispatch, and authorization and cooldown are checked again. Branches use current readings; unavailable readings prevent either branch from dispatching. Hotspot and torch holds reset after a lost reading or intervening callback change and do not survive an engine restart. Manual runs bypass waits and require sufficient state to evaluate a branch.
+
 Real native Android automation app. Kotlin, Jetpack Compose, Material 3, Gradle Kotlin DSL.
 Builds on a proven toolchain: Gradle 9.5.0, AGP 9.3.2, Kotlin 2.2.10, compileSdk 36 (Android 16),
 minSdk 26, JDK 17.

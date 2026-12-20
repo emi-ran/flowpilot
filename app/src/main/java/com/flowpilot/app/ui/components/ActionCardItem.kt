@@ -255,7 +255,12 @@ fun ActionCardItem(
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
 ) {
+    val delayKeyboard = LocalSoftwareKeyboardController.current
     var showDelaySlider by remember { mutableStateOf(delaySeconds > 0) }
+    var delayInput by remember { mutableStateOf(delaySeconds.toString()) }
+    LaunchedEffect(delaySeconds) {
+        if (delayInput.toIntOrNull() != delaySeconds) delayInput = delaySeconds.toString()
+    }
     var showReorderMenu by remember { mutableStateOf(false) }
     var confirmRemoveAction by remember { mutableStateOf(false) }
 
@@ -427,6 +432,8 @@ fun ActionCardItem(
                     animationSpec = tween(durationMillis = 200, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
                 ) + fadeOut(animationSpec = tween(100)),
             ) {
+                Column {
+                Text(stringResource(R.string.flow_delay_explanation), style = MaterialTheme.typography.bodySmall)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -437,10 +444,37 @@ fun ActionCardItem(
                     listOf(0, 1, 2, 3, 5, 10, 15, 30, 60, 120, 300).forEach { sec ->
                         FilterChip(
                             selected = delaySeconds == sec,
-                            onClick = { onDelayChange(sec) },
+                            onClick = { delayInput = sec.toString(); onDelayChange(sec) },
                             label = { Text(if (sec == 0) stringResource(R.string.action_no_delay) else if (sec >= 60) "${sec / 60}m" else "${sec}s") },
                         )
                     }
+                }
+                OutlinedTextField(
+                    value = delayInput,
+                    onValueChange = { input ->
+                        if (input.length <= 3 && input.all(Char::isDigit)) {
+                            delayInput = input
+                            input.toIntOrNull()?.takeIf { it in 0..300 }?.let(onDelayChange)
+                        }
+                    },
+                    label = { Text(stringResource(R.string.action_delay_custom)) },
+                    supportingText = {
+                        if (delayInput.toIntOrNull()?.let { it in 0..300 } != true) Text(stringResource(R.string.action_delay_invalid))
+                    },
+                    isError = delayInput.toIntOrNull()?.let { it in 0..300 } != true,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = {
+                        if (delayInput.toIntOrNull()?.let { it in 0..300 } != true) delayInput = delaySeconds.toString()
+                        delayKeyboard?.hide()
+                    }),
+                    trailingIcon = {
+                        IconButton(onClick = { delayInput = "0"; onDelayChange(0) }) {
+                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_delay_clear))
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 }
             }
 

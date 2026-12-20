@@ -6,6 +6,8 @@ import androidx.core.content.FileProvider
 import com.flowpilot.app.BuildConfig
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.TriggerDefinition
+import com.flowpilot.app.data.model.ConditionNode
+import com.flowpilot.app.data.model.ConditionType
 import com.flowpilot.app.data.model.normalizeTriggerStorage
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -144,6 +146,11 @@ object BackupManager {
     private fun redactPhoneValue(value: String): String =
         if (value.isBlank() || templateOnlyValue.matches(value.trim())) value else REDACTED_PLACEHOLDER
 
+    private fun sanitizeBranch(node: ConditionNode): ConditionNode = when (node) {
+        is ConditionNode.Leaf -> node.copy(condition = if (node.condition.type == ConditionType.VARIABLE_EQUALS && node.condition.variableValue.isNotBlank()) node.condition.copy(variableValue = REDACTED_PLACEHOLDER) else node.condition)
+        is ConditionNode.Group -> node.copy(children = node.children.map(::sanitizeBranch))
+    }
+
     /** Removes webhook/JSON secrets, calendar account identity and phone numbers from a plain export. */
     internal fun sanitizeForPlainExport(rule: Automation): Automation = rule.copy(
         webhookUrl = "",
@@ -156,6 +163,7 @@ object BackupManager {
         phoneNumber = redactPhoneValue(rule.phoneNumber),
         smsRecipient = redactPhoneValue(rule.smsRecipient),
         smsSenderFilter = redactPhoneValue(rule.smsSenderFilter),
+        flow = rule.flow?.let { flow -> flow.copy(branch = flow.branch?.let { sanitizeBranch(it) as ConditionNode.Group }) },
         triggerDefinitions = rule.triggerDefinitions?.let { defs ->
             defs.copy(items = defs.items.map { trigger ->
                 if (trigger is TriggerDefinition.Sms) {

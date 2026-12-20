@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_delay_custom">Özel gecikme (saniye)</string>
+    <string name="action_delay_invalid">0 ile 300 arasında bir değer girin</string>
+    <string name="action_delay_clear">Gecikmeyi temizle</string>
+</resources>

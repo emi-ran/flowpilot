@@ -72,6 +72,41 @@ data class EvaluationResult(
  */
 object RuleEvaluator {
 
+    /** Null means at least one required reading is unavailable; never take ELSE on unknown. */
+    fun evaluateFlowBranch(node: ConditionNode, state: LiveSystemState): Boolean? {
+        fun known(c: RuleCondition): Boolean = when (c.type) {
+            ConditionType.TIME_BETWEEN, ConditionType.DAYS_OF_WEEK -> true
+            ConditionType.BATTERY_BELOW, ConditionType.BATTERY_ABOVE -> state.batteryPercent != null
+            ConditionType.CHARGER_CONNECTED, ConditionType.CHARGER_DISCONNECTED -> state.isChargerConnected != null
+            ConditionType.SCREEN_ON, ConditionType.SCREEN_OFF -> state.isScreenOn != null
+            ConditionType.WIFI_CONNECTED, ConditionType.WIFI_DISCONNECTED -> state.connectedWifiSsid != null
+            ConditionType.BLUETOOTH_DEVICE_CONNECTED, ConditionType.BLUETOOTH_DEVICE_DISCONNECTED -> state.connectedBluetoothAddresses != null
+            ConditionType.HEADSET_CONNECTED, ConditionType.HEADSET_DISCONNECTED -> state.isHeadsetConnected != null
+            ConditionType.DND_ON, ConditionType.DND_OFF -> state.isDndOn != null
+            ConditionType.RINGER_MODE -> state.ringerMode != null
+            ConditionType.AIRPLANE_MODE_ON, ConditionType.AIRPLANE_MODE_OFF -> state.isAirplaneModeOn != null
+            ConditionType.MOBILE_DATA_ON, ConditionType.MOBILE_DATA_OFF -> state.isMobileDataOn != null
+            ConditionType.WIFI_ENABLED, ConditionType.WIFI_DISABLED -> state.isWifiEnabled != null
+            ConditionType.LOCATION_ON, ConditionType.LOCATION_OFF -> state.isLocationOn != null
+            ConditionType.CHARGER_TYPE -> state.chargerPlugged != null
+            ConditionType.BATTERY_TEMPERATURE_ABOVE -> state.batteryTemperatureC != null
+            ConditionType.VARIABLE_EQUALS -> state.variables != null
+            ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> !state.foregroundPackage.isNullOrBlank()
+            ConditionType.DEVICE_LOCKED, ConditionType.DEVICE_UNLOCKED -> state.locked != null
+            ConditionType.LIGHT_BELOW, ConditionType.LIGHT_ABOVE -> state.lux != null
+            ConditionType.FACE_UP, ConditionType.FACE_DOWN -> state.orientation != null
+            ConditionType.CALL_RINGING, ConditionType.CALL_ACTIVE, ConditionType.CALL_IDLE -> state.phoneState != null
+            ConditionType.MEDIA_PLAYING, ConditionType.MEDIA_PAUSED -> state.playback != null
+            ConditionType.INSIDE_AREA, ConditionType.OUTSIDE_AREA -> state.recentFix?.value != null
+            else -> state.matchesDeviceSetting(c.type, c.stateValue) != null
+        }
+        fun available(n: ConditionNode): Boolean = when (n) {
+            is ConditionNode.Leaf -> known(n.condition)
+            is ConditionNode.Group -> n.children.all(::available)
+        }
+        return if (available(node)) matchesNode(node, state, System.currentTimeMillis(), java.time.ZoneId.systemDefault()) else null
+    }
+
     /**
      * Checks if all configured conditions on a rule match the live state (AND semantics).
      * If rule has no conditions, returns true (existing behavior unchanged).

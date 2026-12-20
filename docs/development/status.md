@@ -185,3 +185,5 @@ Normal imports remain disabled and encrypted restores preserve enabled states. B
 ## Device-state parity and place import
 
 Enabled rules request only their watched settings. The first valid sample seeds each trigger. A missing reading clears the previous sample. Hotspot on Android 16+ observes tethered Wi-Fi interfaces, independent of client Wi-Fi. New triggers keep independent targets in typed definitions. Maps accepts selected markers and can offer one explicitly labelled Android address match. Physical device testing is pending.
+
+Flow editor supports wait, if/else, restart policy, and sustained hotspot/flashlight triggers; pending flows are listed in history. Else actions share action settings. Trigger edits reset sustained durations. Runtime and device behavior require verification.

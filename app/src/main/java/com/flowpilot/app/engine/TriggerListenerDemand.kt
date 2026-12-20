@@ -27,7 +27,7 @@ data class TriggerListenerDemand(
             val active = rules.filter { it.enabled }
             val views = active.triggerViews()
             val events = views.mapTo(mutableSetOf()) { it.triggerEvent }
-            val conditions = active.flatMap { it.conditionTree?.flattenConditions() ?: it.conditions }.map { it.type }.toSet()
+            val conditions = active.flatMap { (it.conditionTree?.flattenConditions() ?: it.conditions) + (it.flow?.branch?.flattenConditions() ?: emptyList()) }.map { it.type }.toSet()
             return TriggerListenerDemand(
                 events = events,
                 appPackages = views.filter { it.triggerEvent in setOf(TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED) }.mapTo(mutableSetOf()) { it.appPackage },

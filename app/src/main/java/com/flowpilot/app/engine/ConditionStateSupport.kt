@@ -52,7 +52,7 @@ data class ConditionStateDemand(
         )
         fun from(rules: List<Automation>): ConditionStateDemand {
             val types = rules.filter { it.enabled }
-                .flatMap { it.conditionTree?.flattenConditions() ?: it.conditions }
+                .flatMap { (it.conditionTree?.flattenConditions() ?: it.conditions) + (it.flow?.branch?.flattenConditions() ?: emptyList()) }
                 .mapTo(mutableSetOf()) { it.type }
             val watched = rules.asSequence().filter { it.enabled }.flatMap { it.normalizedTriggers() }
                 .map { it.event }.filter { it in deviceEvents }.toSet()

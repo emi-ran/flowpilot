@@ -1,5 +1,7 @@
 # JSON commands (2.4.0+ / main)
 
+Delayed rule flows do not persist their triggering SMS or notification payload. A JSON command sourced from such an event cannot recover that payload after the wait; use a source independent of the transient event for delayed execution.
+
 The configured source template is limited to 4,000 characters by `TemplateRenderer`; the rendered JSON has the separate 16,384 UTF-16-unit parser limit below. The configured source is encrypted with Android Keystore. Normal single-rule and full exports clear it, so re-enter the source after normal import; encrypted exports preserve it.
 
 ## Installing the agent skill
@@ -91,6 +93,8 @@ Variables persist on the device (up to 64) and are matched by the Variable equal
 ## Creating rules (`CREATE_RULE`)
 
 Envelope: `{"version":1,"action":"CREATE_RULE","params":{"rule":{...}}}`. `params` has exactly one key, `rule`, using the backup-export `Automation` schema. These fields are stripped on import: `id`, `createdAt`, `lastTriggeredAt`, `enabled`, `executionRevision`, `executionLeaseToken`, `executionLeaseExpiresAt`. A token is optional, as for other commands: if the executing rule's raw source starts with `@token=SECRET`, the command must repeat `SECRET` in `token`; without it, anyone who can produce a matching message can add rules. The new rule is always created **disabled** (`enabled = false`) and validated like a backup import; rejection leaves no partial rule. Results use the normal `${command.*}` variables (success message: `"Rule created (disabled)"`).
+
+Optional `flow` contains `waitMinutes` (0–1440), `branch` (a nonempty condition group), `elseActions` (action IDs, only with a branch), `holdMinutes` (per-trigger durations, 0–1440) and `restart`. Nonzero holds are supported only for HOTSPOT_ON/OFF and TORCH_ON/OFF. Plain exports replace variable comparison values in the branch with `[REDACTED]`; restore the intended value after importing.
 
 ### Supported rule-level fields and limits
 - `name` (required), `label` (optional, max 40 chars), `cooldownMinutes` (`0..1440`), `flipScreenOffDetection` (boolean, default `false`), `stateValue` (int, default `30`).

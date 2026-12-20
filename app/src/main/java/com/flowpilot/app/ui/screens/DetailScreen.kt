@@ -99,8 +99,32 @@ fun DetailScreen(
     inspectRule: (Automation) -> Unit = {},
     showConflictWarning: Boolean = true,
     back: () -> Unit,
+ ) {
+    var editorRule by remember(initialRule.id) { mutableStateOf(initialRule) }
+    var generation by remember(initialRule.id) { mutableIntStateOf(0) }
+    key(initialRule.id, generation) {
+        DetailEditor(vm, editorRule, inspectRule, showConflictWarning, back) { updated ->
+            editorRule = updated
+            generation++
+        }
+    }
+}
+
+@Composable
+private fun DetailEditor(
+    vm: AppViewModel,
+    initialRule: Automation,
+    inspectRule: (Automation) -> Unit,
+    showConflictWarning: Boolean,
+    back: () -> Unit,
+    onJsonApplied: (Automation) -> Unit,
 ) {
+    var flow by remember(initialRule.id) { mutableStateOf(initialRule.flow ?: com.flowpilot.app.data.model.RuleFlow()) }
     var pendingShare by remember { mutableStateOf<Automation?>(null) }
+    var jsonDraft by remember { mutableStateOf<Automation?>(null) }
+    jsonDraft?.let { draft ->
+        com.flowpilot.app.ui.components.EditRuleJsonDialog(draft, onApply = { jsonDraft = null; onJsonApplied(it) }, onDismiss = { jsonDraft = null })
+    }
     pendingShare?.let { rule ->
         BackupDisclosureDialog(
             onDismiss = { pendingShare = null },
@@ -298,6 +322,7 @@ fun DetailScreen(
 
     fun draftRule(ruleName: String = name.ifBlank { initialRule.name }): Automation = initialRule.copy(
         name = ruleName,
+        flow = normalizedFlow(flow, actions),
         triggerEvent = event,
         triggerDefinitions = triggerDefinitions,
         appPackage = pkg,
@@ -554,6 +579,7 @@ fun DetailScreen(
                 },
                 navigationIcon = { IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
                 actions = {
+                    TextButton(onClick = { jsonDraft = draftRule() }) { Text("JSON") }
                     IconButton(
                         onClick = {
                             pendingShare = draftRule()
@@ -617,6 +643,7 @@ fun DetailScreen(
             )
             key(initialRule.id) {
             com.flowpilot.app.ui.components.TriggerListEditor(triggerItems, validationRequest) { updated ->
+                if (updated != triggerItems) flow = flow.copy(holdMinutes = emptyList())
                 triggerItems = updated
                 if (updated.isEmpty()) return@TriggerListEditor
                 val first = Automation(id = "", name = "", createdAt = 0).withTrigger(updated.first())
@@ -672,6 +699,8 @@ fun DetailScreen(
                     conditions = tree?.flattenConditions().orEmpty()
                 },
             )
+
+            FlowOptions(flow = flow, onChange = { flow = it }, triggers = triggerItems, configuredActions = actions)
 
             if (actions.size > 1) {
                 SectionHeader(

@@ -773,7 +773,7 @@
 
     <!-- Permissions Screen -->
     <string name="perms_title">Setup FlowPilot</string>
-    <string name="perms_subtitle">Some actions require additional system permissions.</string>
+    <string name="perms_subtitle">Grant only the access needed for the automations you use. Some triggers and actions need additional system access.</string>
     <string name="perms_tip">Tip: tap the status pill on an automation to jump here.</string>
     <string name="perms_btn_setup">Setup</string>
     <string name="perms_btn_grant">Grant</string>
@@ -781,23 +781,23 @@
     <string name="perms_btn_open_list">Open list</string>
     <string name="perms_btn_open_settings">Open settings</string>
     <string name="perms_calendar_title">Calendar</string>
-    <string name="perms_calendar_desc">Needed to create calendar events.</string>
+    <string name="perms_calendar_desc">Needed to choose a calendar and create events with an automation.</string>
     <string name="perms_section_rule">Needed for “%1$s”</string>
     <string name="perms_section_other">Other permissions</string>
     <string name="perms_usage_title">Usage Access</string>
-    <string name="perms_usage_desc">Required to detect when apps open. Open system Settings and allow FlowPilot.</string>
-    <string name="perms_notif_title">Notifications</string>
-    <string name="perms_notif_desc">Shows engine status while automation runs.</string>
+    <string name="perms_usage_desc">Needed for app-open and app-close triggers. Allow FlowPilot in system settings.</string>
+    <string name="perms_notif_title">Post notifications</string>
+    <string name="perms_notif_desc">Allows FlowPilot to show its engine status and automation notifications. This does not grant access to read other apps\' notifications.</string>
     <string name="perms_phone_state_title">Phone call state access</string>
-    <string name="perms_phone_state_desc">Required to detect incoming, answered, outgoing, and ended phone calls. FlowPilot never reads call log, never accesses contacts, and never records audio.</string>
+    <string name="perms_phone_state_desc">Needed for call-state triggers, such as an incoming or ended call.</string>
     <string name="perms_call_phone_title">Make direct phone calls</string>
     <string name="perms_call_phone_desc">Required for the Call number automation action to place real telephone calls automatically without manual dialer confirmation.</string>
     <string name="perms_receive_sms_title">Receive SMS messages</string>
-    <string name="perms_receive_sms_desc">Required for incoming SMS triggers to detect incoming messages, filter senders, match verification codes, and trigger automations.</string>
+    <string name="perms_receive_sms_desc">Needed for incoming SMS triggers, such as matching a sender or message text.</string>
     <string name="perms_send_sms_title">Send SMS messages</string>
-    <string name="perms_send_sms_desc">Required for the Send SMS action to send automated background SMS text messages directly without manual app confirmation.</string>
+    <string name="perms_send_sms_desc">Needed for the Send SMS action to send messages automatically. Your carrier may charge for messages.</string>
     <string name="perms_notif_listener_title">Notification listener access</string>
-    <string name="perms_notif_listener_desc">Allows FlowPilot to trigger automations when notifications arrive from selected apps and to monitor and control media sessions.</string>
+    <string name="perms_notif_listener_desc">Allows FlowPilot to read notifications, including their content, to trigger rules and monitor or control media sessions. Android grants access to notifications from other apps; posting notifications uses a separate permission.</string>
     <string name="perms_notif_listener_disconnected_desc">Access is granted, but the notification listener is not connected. Notification and media automations may not work. In system settings, try turning FlowPilot notification access off and on. Android may still delay reconnection; missed notifications are not replayed.</string>
     <string name="perms_notif_listener_settings">Open settings</string>
     <string name="media_target_shared_explanation">This target is shared by all media control actions in this rule. Changing it here changes it for all of them.</string>
@@ -809,12 +809,12 @@
     <string name="perms_nfc_ready">NFC hardware is active and ready for tag triggers.</string>
     <string name="perms_nfc_pill_disabled">NFC disabled</string>
     <string name="perms_wifi_loc_title">Wi-Fi SSID &amp; Location access</string>
-    <string name="perms_wifi_loc_desc">Android requires ACCESS_FINE_LOCATION permission, Wi-Fi permissions, and device Location enabled to identify connected Wi-Fi SSID and scan nearby networks for Wi-Fi triggers and conditions.</string>
+    <string name="perms_wifi_loc_desc">Needed for Wi-Fi name triggers and conditions. Android also requires device Location to be on; nearby Wi-Fi access may be requested on newer Android versions.</string>
     <string name="perms_bg_loc_title">Background Location (\'Allow all the time\')</string>
     <string name="perms_bg_loc_need_fg">FlowPilot needs foreground location permission first. Tap to grant location access.</string>
     <string name="perms_bg_loc_gps_off">Device GPS / Location service is turned off. Tap to open system Location settings and turn on Location.</string>
-    <string name="perms_bg_loc_need_all_time" formatted="false">Required so FlowPilot can read your GPS coordinates (${location.lat}, ${location.lng}) in the background (e.g. for incoming SMS triggers or automations when the screen is locked). Tap to select \'Allow all the time\' (Her zaman izin ver).</string>
-    <string name="perms_bg_loc_ready" formatted="false">FlowPilot has full background GPS access. Automations can read ${location.lat} and ${location.lng} anytime, even when the screen is locked.</string>
+    <string name="perms_bg_loc_need_all_time" formatted="false">Needed for location-based rules to work in the background, such as entering or leaving an area. Select \'Allow all the time\'.</string>
+    <string name="perms_bg_loc_ready" formatted="false">Background location access is granted. Location rules can work when the app is in the background; device settings may still affect updates.</string>
     <string name="perms_bg_loc_pill_needed">Location needed</string>
     <string name="perms_bg_loc_pill_gps_off">GPS disabled</string>
     <string name="perms_bg_loc_pill_fg_only">Foreground only</string>
@@ -830,13 +830,13 @@
     <string name="history_result_unverified_detail">Request sent; the final outcome was not verified and may have been blocked.</string>
     <string name="history_result_legacy_unverified">The original command outcome cannot be verified from this older record.</string>
     <string name="perms_battery_opt_title">Battery restrictions</string>
-    <string name="perms_battery_opt_desc">Allow FlowPilot to run without battery restrictions. Required for reliable schedules while screen is off.</string>
+    <string name="perms_battery_opt_desc">Removing battery restrictions can improve background reliability, such as scheduled rules with the screen off. It does not guarantee uninterrupted operation.</string>
     <string name="perms_battery_opt_pill">Restriction active</string>
     <string name="perms_hyperos_title">HyperOS Autostart</string>
     <string name="perms_hyperos_desc">HyperOS does not expose this setting for apps to read. Open list to verify FlowPilot is enabled, then set Battery saver to No restrictions.</string>
     <string name="perms_hyperos_pill">Check in HyperOS</string>
     <string name="perms_miui_autostart_title">Autostart may be blocked</string>
-    <string name="perms_miui_autostart_desc">Notification access is granted but the listener is not connected. On Xiaomi, Redmi and POCO devices this usually means Autostart is turned off for FlowPilot. Open Autostart settings and enable FlowPilot.</string>
+    <string name="perms_miui_autostart_desc">Notification access is granted but the listener is disconnected. On Xiaomi, Redmi and POCO devices, check whether Autostart is enabled for FlowPilot; other causes are also possible.</string>
     <string name="perms_miui_autostart_pill">Listener blocked</string>
     <string name="perms_miui_autostart_action">Open Autostart</string>
     <string name="perms_secure_settings_title">Secure settings</string>
@@ -844,11 +844,11 @@
     <string name="perms_secure_settings_needed">Required for Battery Saver actions. Grant with ADB or Shizuku.</string>
     <string name="perms_secure_settings_pill_shizuku">Available via Shizuku</string>
     <string name="perms_shizuku_title">Shizuku</string>
-    <string name="perms_shizuku_desc">Required to toggle NFC and Bluetooth. Install, start, then grant access.</string>
+    <string name="perms_shizuku_desc">Optional for most rules. Some system actions, such as toggling mobile data, airplane mode, Bluetooth or NFC, require Shizuku. Install and start it, then grant FlowPilot access; availability varies by device.</string>
     <string name="perms_adb_dialog_title">Grant via ADB</string>
     <string name="perms_adb_dialog_content">Connect the phone over USB with debugging enabled, then run:\n\nadb shell pm grant %1$s android.permission.WRITE_SECURE_SETTINGS\n\nOr start Shizuku, tap Setup here and FlowPilot grants it for you.</string>
-    <string name="perms_bg_loc_dialog_title">Allow all the time (Her zaman izin ver)</string>
-    <string name="perms_bg_loc_dialog_content">To send your GPS location while the app is in the background or screen is off, Android requires the \'Allow all the time\' (Her zaman izin ver) permission.\n\n1. Tap \'Open settings\' below\n2. Tap \'Permissions\' &gt; \'Location\'\n3. Select \'Allow all the time\' (Her zaman izin ver)</string>
+    <string name="perms_bg_loc_dialog_title">Allow all the time</string>
+    <string name="perms_bg_loc_dialog_content">For location-based rules to work in the background, Android may require \'Allow all the time\'.\n\n1. Tap \'Open settings\' below\n2. Select \'Permissions\' &gt; \'Location\'\n3. Select \'Allow all the time\'</string>
 
     <!-- History Screen -->
     <string name="history_title">Run history</string>
@@ -1572,7 +1572,7 @@
     <string name="import_json_copy_prompt_btn">Copy AI prompt</string>
     <string name="import_json_prompt_copied">Prompt copied</string>
     <string name="import_json_ai_prompt_placeholder">&lt;describe what you want&gt;</string>
-    <string name="import_json_field_label">CREATE_RULE JSON</string>
+    <string name="import_json_field_label">Write or paste your JSON rule</string>
     <string name="import_json_field_placeholder">Paste FlowPilot JSON here…</string>
     <string name="import_json_create_btn">Create</string>
     <string name="import_json_error_invalid_json">Invalid JSON format. Check brackets, quotes, and commas.</string>

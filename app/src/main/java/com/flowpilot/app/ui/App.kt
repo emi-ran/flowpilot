@@ -121,6 +121,11 @@ fun FlowPilotRoot(vm: AppViewModel = viewModel()) {
                     Page.CREATE -> CreateScreen(
                         vm = vm,
                         initialPreset = initialPreset,
+                        importedRule = { rule ->
+                            initialPreset = null
+                            selectedRule = rule
+                            page = Page.DETAIL
+                        },
                         inspectRule = { rule ->
                             inspectedRule = rule
                             inspectReturnPage = Page.CREATE
