@@ -82,58 +82,65 @@ fun SettingsScreen(
     var decryptError by remember { mutableStateOf<String?>(null) }
     var missingTtsCount by remember { mutableIntStateOf(0) }
     var pendingExportType by remember { mutableStateOf<PendingExportType?>(null) }
-    var pendingExportPassword by remember { mutableStateOf<String?>(null) }
-
+    var busy by remember { mutableStateOf(false) }
+    fun notice(id: Int) = Toast.makeText(context, id, Toast.LENGTH_LONG).show()
+    val shareLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
+        ActivityResultContracts.CreateDocument("application/json")
     ) { uri ->
-        val exportPassword = pendingExportPassword
-        pendingExportPassword = null
+        val document = vm.pendingDocument
+        vm.pendingDocument = null
         uri ?: return@rememberLauncherForActivityResult
-        scope.launch(Dispatchers.IO) {
+        if (document == null) {
+            notice(R.string.backup_export_failed)
+            return@rememberLauncherForActivityResult
+        }
+        busy = true
+        scope.launch {
             try {
-                val content = if (exportPassword != null) {
-                    vm.exportEncryptedBackup(password = exportPassword)
-                } else {
-                    vm.exportBackup()
+                withContext(Dispatchers.IO) {
+                    val resolver = context.contentResolver
+                    val output = try {
+                        resolver.openOutputStream(uri, "wt")
+                    } catch (_: java.io.FileNotFoundException) {
+                        resolver.openOutputStream(uri, "w")
+                    }
+                    BackupManager.writeDocument(output, document.content)
                 }
-                context.contentResolver.openOutputStream(uri)?.use { os ->
-                    os.write(content.toByteArray(Charsets.UTF_8))
-                }
-                withContext(Dispatchers.Main) {
-                    val count = vm.automations.value.size
-                    Toast.makeText(context, context.getString(R.string.backup_export_success, count), Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, context.getString(R.string.backup_export_failed), Toast.LENGTH_LONG).show()
-                }
+                Toast.makeText(context, context.getString(R.string.backup_export_success, document.count), Toast.LENGTH_SHORT).show()
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                notice(R.string.backup_export_failed)
+            } finally {
+                busy = false
             }
         }
     }
 
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
+    fun readBackup(uri: Uri?) {
+        if (uri == null) return
+        busy = true
         scope.launch(Dispatchers.IO) {
             try {
                 val content = context.contentResolver.openInputStream(uri)?.use { stream ->
                     BackupManager.readImportDocument(stream)
-                } ?: ""
+                } ?: throw java.io.IOException()
+                val trimmed = content.removePrefix("\uFEFF").trim()
+                val encrypted = BackupManager.isEncryptedBackup(trimmed)
+                val parsed = if (encrypted) null else BackupManager.parseImport(trimmed)
                 withContext(Dispatchers.Main) {
-                    val trimmed = content.trim()
                     if (trimmed.isEmpty()) {
                         Toast.makeText(context, context.getString(R.string.backup_import_empty), Toast.LENGTH_SHORT).show()
                         return@withContext
                     }
-                    if (BackupManager.isEncryptedBackup(trimmed)) {
+                    if (encrypted) {
                         pendingImportContent = trimmed
                         pendingImportIsEncrypted = true
                         decryptError = null
                         showPasswordDialog = true
                     } else {
-                        val parseResult = BackupManager.parseImport(trimmed)
+                        val parseResult = requireNotNull(parsed)
                         if (parseResult.isSuccess) {
                             val rules = parseResult.getOrNull() ?: emptyList()
                             if (rules.isNotEmpty()) {
@@ -149,13 +156,18 @@ fun SettingsScreen(
                         }
                     }
                 }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, context.getString(R.string.backup_import_failed), Toast.LENGTH_LONG).show()
-                }
+            } catch (cancel: kotlinx.coroutines.CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) { notice(R.string.backup_import_failed) }
+            } finally {
+                withContext(Dispatchers.Main) { busy = false }
             }
         }
     }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), ::readBackup)
+    val legacyImport = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), ::readBackup)
+
 
     val currentLanguageLabel = when (appLanguage.lowercase()) {
         "tr" -> stringResource(R.string.settings_language_tr)
@@ -283,6 +295,7 @@ fun SettingsScreen(
                 }
             }
 
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             // Backup, Restore & Sharing Card
             Spacer(Modifier.height(20.dp))
             Text(
@@ -304,7 +317,7 @@ fun SettingsScreen(
                     icon = Icons.Default.FileDownload,
                     checked = null,
                 ) {
-                    pendingExportType = PendingExportType.EXPORT_FILE
+                    if (!busy) pendingExportType = PendingExportType.EXPORT_FILE
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
                 SettingRow(
@@ -312,7 +325,11 @@ fun SettingsScreen(
                     icon = Icons.Default.FileUpload,
                     checked = null,
                 ) {
-                    importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
+                    if (!busy) try {
+                        importLauncher.launch(arrayOf("*/*"))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        try { legacyImport.launch("*/*") } catch (_: Exception) { notice(R.string.backup_picker_missing) }
+                    } catch (_: Exception) { notice(R.string.backup_picker_missing) }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
                 SettingRow(
@@ -320,7 +337,7 @@ fun SettingsScreen(
                     icon = Icons.Default.Share,
                     checked = null,
                 ) {
-                    pendingExportType = PendingExportType.SHARE_ALL
+                    if (!busy) pendingExportType = PendingExportType.SHARE_ALL
                 }
             }
         }
@@ -331,18 +348,25 @@ fun SettingsScreen(
             onDismiss = { pendingExportType = null },
             onConfirmWithPassword = { password ->
                 pendingExportType = null
-                when (exportType) {
-                    PendingExportType.EXPORT_FILE -> {
-                        pendingExportPassword = password
-                        val fileName = if (password != null) {
-                            BackupManager.generateEncryptedBackupFileName()
-                        } else {
-                            BackupManager.generateBackupFileName()
+                busy = true
+                scope.launch {
+                    try {
+                        val document = vm.createDocument(password)
+                        when {
+                            document == null -> notice(R.string.backup_no_rules)
+                            exportType == PendingExportType.EXPORT_FILE -> {
+                                vm.pendingDocument = document
+                                exportLauncher.launch(document.name)
+                            }
+                            else -> shareLauncher.launch(vm.backupChooser(document))
                         }
-                        exportLauncher.launch(fileName)
-                    }
-                    PendingExportType.SHARE_ALL -> {
-                        vm.shareBackup(password = password)
+                    } catch (cancel: kotlinx.coroutines.CancellationException) {
+                        throw cancel
+                    } catch (_: Exception) {
+                        vm.pendingDocument = null
+                        notice(if (exportType == PendingExportType.SHARE_ALL) R.string.backup_share_failed else R.string.backup_export_failed)
+                    } finally {
+                        busy = false
                     }
                 }
             },
@@ -359,7 +383,12 @@ fun SettingsScreen(
             },
             onDecrypt = { password ->
                 val content = pendingImportContent ?: return@DecryptBackupDialog
-                val decryptResult = vm.decryptEncryptedBackup(content, password)
+                if (busy) return@DecryptBackupDialog
+                busy = true
+                scope.launch {
+                val decryptResult = withContext(Dispatchers.Default) { vm.decryptEncryptedBackup(content, password) }
+                busy = false
+                if (!showPasswordDialog || pendingImportContent != content) return@launch
                 if (decryptResult.isSuccess) {
                     val rules = decryptResult.getOrNull() ?: emptyList()
                     if (rules.isNotEmpty()) {
@@ -371,8 +400,8 @@ fun SettingsScreen(
                         decryptError = context.getString(R.string.backup_import_empty)
                     }
                 } else {
-                    decryptError = decryptResult.exceptionOrNull()?.message
-                        ?: context.getString(R.string.backup_decrypt_failed)
+                    decryptError = context.getString(R.string.backup_decrypt_failed)
+                }
                 }
             },
         )

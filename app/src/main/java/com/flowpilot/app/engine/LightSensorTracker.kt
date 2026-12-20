@@ -31,6 +31,7 @@ class LightSensorTracker(
 
     private val stateLock = Any()
     private var lastLux: Float? = null
+    internal fun reading() = synchronized(stateLock) { if (registered) lastLux else null }
 
     private val sensorListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {

@@ -1,5 +1,9 @@
 package com.flowpilot.app
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import com.flowpilot.app.places.MapsLinks
+import com.flowpilot.app.ui.components.LocalSharedMap
 import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.content.Intent
@@ -30,6 +34,7 @@ import com.flowpilot.app.data.model.TriggerEvent
 
 class MainActivity : ComponentActivity() {
 
+    private val sharedMap = mutableStateOf<String?>(null)
     private var nfcAdapter: NfcAdapter? = null
     private val nfcIntentSession = NfcIntentSession()
     private var nfcReaderDemand = false
@@ -40,6 +45,7 @@ class MainActivity : ComponentActivity() {
         Shizuku.addRequestPermissionResultListener(requestListener)
         initNfcReaderMode()
         handleNfcDiscoveryIntent(intent)
+        if (savedInstanceState == null) receiveMap(intent)
         setContent {
             val vm: com.flowpilot.app.ui.AppViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
             val appLanguage by vm.appLanguage.collectAsState()
@@ -63,7 +69,9 @@ class MainActivity : ComponentActivity() {
 
             com.flowpilot.app.ui.util.AppLocaleProvider(appLanguage) {
                 FlowPilotTheme(darkTheme = isDark) {
-                    FlowPilotRoot(vm)
+                    CompositionLocalProvider(LocalSharedMap provides sharedMap) {
+                        FlowPilotRoot(vm)
+                    }
                     if (hasPendingNfcConfirmation) {
                         AlertDialog(
                             onDismissRequest = NfcBackgroundConfirmationGate::dismiss,
@@ -99,7 +107,17 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        receiveMap(intent)
         handleNfcDiscoveryIntent(intent)
+    }
+
+    // A share only stages a link. No lookup, rule edit or automation runs on receipt.
+    private fun receiveMap(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND || intent.type != "text/plain") return
+        val text = runCatching { intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() }.getOrNull()
+        val link = MapsLinks.sharedLink(text.orEmpty())
+        sharedMap.value = link
+        Toast.makeText(this, if (link == null) R.string.place_invalid else R.string.place_received, Toast.LENGTH_LONG).show()
     }
 
     private fun handleNfcDiscoveryIntent(intent: Intent?) {

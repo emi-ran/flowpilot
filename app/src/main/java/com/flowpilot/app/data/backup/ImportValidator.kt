@@ -50,6 +50,7 @@ internal object ImportValidator {
     }
 
     private fun validateCondition(condition: RuleCondition) {
+        require(com.flowpilot.app.data.model.validStateTarget(condition.type.name, condition.stateValue))
         when (condition.type) {
             com.flowpilot.app.data.model.ConditionType.BATTERY_BELOW,
             com.flowpilot.app.data.model.ConditionType.BATTERY_ABOVE ->
@@ -58,10 +59,16 @@ internal object ImportValidator {
                 require(condition.startMinute in 0..1439 && condition.endMinute in 0..1439) { "Invalid time condition" }
             com.flowpilot.app.data.model.ConditionType.DAYS_OF_WEEK ->
                 require(condition.days.all { it in 1..7 }) { "Invalid days condition" }
+            com.flowpilot.app.data.model.ConditionType.INSIDE_AREA, com.flowpilot.app.data.model.ConditionType.OUTSIDE_AREA ->
+                require(com.flowpilot.app.engine.isValidGeofenceConfig(condition.areaLatitude, condition.areaLongitude, condition.areaRadius))
+            com.flowpilot.app.data.model.ConditionType.LIGHT_ABOVE, com.flowpilot.app.data.model.ConditionType.LIGHT_BELOW ->
+                require(condition.lightLux in 0..1_000_000)
+            com.flowpilot.app.data.model.ConditionType.BLUETOOTH_DEVICE_DISCONNECTED,
             com.flowpilot.app.data.model.ConditionType.BLUETOOTH_DEVICE_CONNECTED ->
                 require(condition.bluetoothDeviceAddress.isEmpty() || bluetoothAddress.matches(condition.bluetoothDeviceAddress)) {
                     "Invalid Bluetooth condition"
                 }
+            com.flowpilot.app.data.model.ConditionType.APP_NOT_IN_FOREGROUND,
             com.flowpilot.app.data.model.ConditionType.APP_IN_FOREGROUND ->
                 require(condition.appPackage.length <= 255 && condition.appName.length <= 200) { "Invalid app condition" }
             com.flowpilot.app.data.model.ConditionType.VARIABLE_EQUALS ->

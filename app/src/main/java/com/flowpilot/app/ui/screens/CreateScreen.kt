@@ -53,6 +53,7 @@ import com.flowpilot.app.ui.components.SecondaryActionButton
 import androidx.compose.ui.text.style.TextOverflow
 import com.flowpilot.app.ui.components.SectionHeader
 import com.flowpilot.app.ui.util.automaticAutomationName
+import com.flowpilot.app.ui.util.localizedDescription
 import com.flowpilot.app.ui.util.localizedLabel
 import android.content.Intent
 import android.provider.Settings
@@ -261,8 +262,8 @@ fun CreateScreen(
     var showActions by remember { mutableStateOf(false) }
     var showPresets by remember { mutableStateOf(false) }
 
-    var triggerItems by remember() { mutableStateOf(listOf<TriggerDefinition>(TriggerDefinition.AppOpened())) }
-    val triggerDefinitions = if (triggerItems.size > 1 ||
+    var triggerItems by remember { mutableStateOf(emptyList<TriggerDefinition>()) }
+    val triggerDefinitions = if (triggerItems.size > 1 || triggerItems.firstOrNull() is TriggerDefinition.DeviceState ||
         (triggerItems.firstOrNull() as? TriggerDefinition.Notification)?.let { it.notificationTitleFilter.isNotEmpty() || it.notificationMessageFilter.isNotEmpty() || it.notificationTitleMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS || it.notificationMessageMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS } == true ||
         (triggerItems.firstOrNull() as? TriggerDefinition.Schedule)?.intervalMinutes != null
     ) TriggerDefinitions(items = triggerItems) else null
@@ -416,8 +417,10 @@ fun CreateScreen(
     if (showLaunchApps) AppPicker(select = { p, n -> launchPackage = p; launchAppName = n; showLaunchApps = false }, selectedPackage = launchPackage, onDismiss = { showLaunchApps = false })
     if (showForceStopApps) AppPicker(select = { p, n -> forceStopPackage = p; forceStopAppName = n; showForceStopApps = false }, selectedPackage = forceStopPackage, onDismiss = { showForceStopApps = false })
     if (showMediaTargetApps) AppPicker(select = { p, _ -> mediaTargetPackage = p; showMediaTargetApps = false }, selectedPackage = mediaTargetPackage, onDismiss = { showMediaTargetApps = false })
+    val excludedConditions = remember(triggerItems) { correspondingConditions(triggerItems) }
     if (showConditionPicker) {
         ConditionPickerDialog(
+            excluded = excludedConditions,
             onAdd = { cond ->
                 conditions = conditions + cond
                 showConditionPicker = false
@@ -623,7 +626,7 @@ fun CreateScreen(
                     IconButton({ showPresets = true }) {
                         Icon(Icons.Default.AutoAwesome, stringResource(R.string.presets_sheet_title), tint = MaterialTheme.colorScheme.primary)
                     }
-                    if (actions.isNotEmpty()) {
+                    if (actions.isNotEmpty() && triggerItems.isNotEmpty()) {
                         IconButton({ showRunConfirm = true }) {
                             Icon(Icons.Default.PlayArrow, stringResource(R.string.test_actions_title), tint = MaterialTheme.colorScheme.primary)
                         }
@@ -702,11 +705,11 @@ fun CreateScreen(
                     .bringIntoViewOnFocusOrChange(name),
                 shape = RoundedCornerShape(16.dp),
                 label = { Text(stringResource(R.string.automation_name_label)) },
-                placeholder = { Text(if (appName.isNotEmpty()) stringResource(R.string.create_app_opened_placeholder, appName) else "${event.localizedLabel()}...") },
+                placeholder = { Text(if (triggerItems.isEmpty()) "" else if (appName.isNotEmpty()) stringResource(R.string.create_app_opened_placeholder, appName) else "${event.localizedLabel()}...") },
                 singleLine = true,
             )
 
-            if (actions.isNotEmpty()) {
+            if (actions.isNotEmpty() && triggerItems.isNotEmpty()) {
                 // One-line rule summary: first trigger (+N more) → actions.
                 val extraTriggers = triggerItems.size - 1
                 val whenText = triggerItems.first().event.localizedLabel() +
@@ -733,6 +736,7 @@ fun CreateScreen(
             )
             com.flowpilot.app.ui.components.TriggerListEditor(triggerItems, validationRequest) { updated ->
                 triggerItems = updated
+                if (updated.isEmpty()) return@TriggerListEditor
                 val first = Automation(id = "", name = "", createdAt = 0).withTrigger(updated.first())
                 event = first.triggerEvent
                     pkg = first.appPackage
@@ -770,6 +774,7 @@ fun CreateScreen(
             )
 
             ConditionsSection(
+                excludedConditions = excludedConditions,
                 conditions = conditions,
                 conditionTree = conditionTree,
                 onAddCondition = { showConditionPicker = true },
@@ -809,7 +814,7 @@ fun CreateScreen(
                 )
             } else {
                 SectionHeader(
-                    title = stringResource(R.string.section_do_single),
+                    title = stringResource(if (actions.isEmpty()) R.string.section_do_empty else R.string.section_do_single),
                     modifier = Modifier.padding(top = 26.dp, bottom = 10.dp),
                 )
             }
@@ -1015,7 +1020,7 @@ fun CreateScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.btn_add_action))
                 }
-                if (actions.isNotEmpty()) {
+                if (actions.isNotEmpty() && triggerItems.isNotEmpty()) {
                     SecondaryActionButton(
                         onClick = { showRunConfirm = true },
                         shape = RoundedCornerShape(16.dp),
@@ -1097,7 +1102,11 @@ fun CreateScreen(
                 OutlinedButton(done, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.btn_cancel)) }
                 Button(
                     onClick = {
-                        val valid = triggerItems.all { it.isValidTriggerDefinition() } &&
+                        if (hasIncompleteCondition(conditions, conditionTree)) {
+                            android.widget.Toast.makeText(context, R.string.condition_incomplete, android.widget.Toast.LENGTH_LONG).show()
+                            return@Button
+                        }
+                        val valid = triggerItems.isNotEmpty() && triggerItems.all { it.isValidTriggerDefinition() } &&
                             (ActionType.CREATE_CALENDAR_EVENT !in actions || (calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) && com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis))) &&
                             (ActionType.LAUNCH_APP !in actions || launchPackage.isNotEmpty()) &&
                             (ActionType.FORCE_STOP_APP !in actions || forceStopPackage.isNotEmpty()) &&
@@ -1116,7 +1125,7 @@ fun CreateScreen(
                             (ActionType.COPY_TO_CLIPBOARD !in actions || com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) == null) &&
                             actions.isNotEmpty()
                         if (!valid) {
-                            if (triggerItems.any { !it.isValidTriggerDefinition() }) {
+                            if (triggerItems.isEmpty() || triggerItems.any { !it.isValidTriggerDefinition() }) {
                                 validationRequest++
                             } else {
                                 actionValidationVisible = true
@@ -1718,7 +1727,31 @@ private fun ConditionEditorCard(
                             Icon(Icons.Default.Close, stringResource(R.string.btn_remove_condition), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                         }
                     }
-                    if (cond.type == ConditionType.BATTERY_BELOW || cond.type == ConditionType.BATTERY_ABOVE) {
+                    if (cond.type == ConditionType.INSIDE_AREA || cond.type == ConditionType.OUTSIDE_AREA) {
+                        val point = cond.areaLatitude.toString() + ", " + cond.areaLongitude
+                        Text(cond.areaName.ifBlank { if (cond.areaLatitude == 0.0 && cond.areaLongitude == 0.0)
+                            stringResource(R.string.place_hint) else point })
+                        com.flowpilot.app.ui.components.PlacePicker(enabled = true) {
+                            onUpdate(cond.copy(areaLatitude = it.lat, areaLongitude = it.lon, areaName = it.label.take(100)))
+                        }
+                        Text(stringResource(R.string.geofence_radius_label, cond.areaRadius))
+                        Slider(value = cond.areaRadius.toFloat(), onValueChange = { onUpdate(cond.copy(areaRadius = it.toInt())) },
+                            valueRange = 50f..1000f)
+                        Text(cond.type.localizedDescription(), style = MaterialTheme.typography.bodySmall)
+                    } else if (cond.type.name in com.flowpilot.app.data.model.levelSettings || cond.type == ConditionType.SCREEN_TIMEOUT) {
+                        com.flowpilot.app.ui.components.DeviceValueEditor(cond.type.name, cond.stateValue) {
+                            onUpdate(cond.copy(stateValue = it))
+                        }
+                    } else if (cond.type == ConditionType.LIGHT_BELOW || cond.type == ConditionType.LIGHT_ABOVE) {
+                        OutlinedTextField(value = cond.lightLux.takeIf { it >= 0 }?.toString().orEmpty(),
+                            onValueChange = { raw ->
+                                if (raw.isEmpty()) onUpdate(cond.copy(lightLux = -1))
+                                else raw.toIntOrNull()?.takeIf { it in 0..1_000_000 }?.let { onUpdate(cond.copy(lightLux = it)) }
+                            }, singleLine = true, isError = cond.lightLux < 0,
+                            label = { Text(stringResource(R.string.condition_light_lux)) },
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
+                    } else if (cond.type == ConditionType.BATTERY_BELOW || cond.type == ConditionType.BATTERY_ABOVE) {
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                             Text("${cond.batteryLevel}%", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(44.dp))
                             Slider(
@@ -1734,7 +1767,7 @@ private fun ConditionEditorCard(
                             onSsidChange = { onUpdate(cond.copy(wifiSsid = it)) },
                             label = stringResource(R.string.wifi_ssid_label),
                         )
-                    } else if (cond.type == ConditionType.BLUETOOTH_DEVICE_CONNECTED) {
+                    } else if (cond.type == ConditionType.BLUETOOTH_DEVICE_CONNECTED || cond.type == ConditionType.BLUETOOTH_DEVICE_DISCONNECTED) {
                         Column(Modifier.padding(top = 4.dp)) {
                             BluetoothDevicePickerField(
                                 address = cond.bluetoothDeviceAddress,
@@ -1751,7 +1784,7 @@ private fun ConditionEditorCard(
                                 }
                             }
                         }
-                    } else if (cond.type == ConditionType.APP_IN_FOREGROUND) {
+                    } else if (cond.type == ConditionType.APP_IN_FOREGROUND || cond.type == ConditionType.APP_NOT_IN_FOREGROUND) {
                         OutlinedCard(
                             onClick = { showAppPicker = true },
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
@@ -1971,8 +2004,22 @@ private fun simplifyConditionTree(node: ConditionNode): ConditionNode = when (no
     }
 }
 
+internal fun hasIncompleteCondition(
+    conditions: List<RuleCondition>,
+    conditionTree: ConditionNode?,
+): Boolean = (conditionTree?.flattenConditions() ?: conditions).any { c ->
+    when (c.type) {
+        ConditionType.INSIDE_AREA, ConditionType.OUTSIDE_AREA ->
+            !isValidGeofenceConfig(c.areaLatitude, c.areaLongitude, c.areaRadius)
+        ConditionType.LIGHT_ABOVE, ConditionType.LIGHT_BELOW -> c.lightLux !in 0..1_000_000
+        ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> c.appPackage.isBlank()
+        else -> false
+    }
+}
+
 @Composable
 fun ConditionsSection(
+    excludedConditions: Set<ConditionType> = emptySet(),
     conditions: List<RuleCondition>,
     conditionTree: ConditionNode?,
     onAddCondition: () -> Unit,
@@ -1995,6 +2042,7 @@ fun ConditionsSection(
 
     pendingAdd?.let { request ->
         ConditionPickerDialog(
+            excluded = excludedConditions,
             onAdd = { condition ->
                 when (request) {
                     is PendingConditionAdd.InGroup -> conditionTree?.let { root ->
@@ -2052,7 +2100,7 @@ fun ConditionsSection(
             }
         }
 
-        if (conditions.isNotEmpty()) {
+        if (conditions.size >= 2) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -2093,7 +2141,7 @@ fun ConditionsSection(
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.btn_add_condition))
         }
-        if (conditions.isNotEmpty() && canAddLeaf) {
+        if (conditions.size >= 2 && canAddLeaf) {
             TextButton(
                 onClick = {
                     onTreeChange(
@@ -2386,10 +2434,12 @@ private fun ConditionNodeEditor(
 
 @Composable
 fun ConditionPickerDialog(
+    excluded: Set<ConditionType> = emptySet(),
     onAdd: (RuleCondition) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ConditionPicker(
+        excluded = excluded,
         onAdd = onAdd,
         onDismiss = onDismiss,
     )

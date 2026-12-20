@@ -97,7 +97,7 @@ object CallStateReducer {
 class CallStateTracker(private val context: Context) {
 
     private val transitions = ConcurrentLinkedQueue<CallTransition>()
-    private var registered = false
+    @Volatile private var registered = false
     private var state = CallTrackerState()
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -163,6 +163,9 @@ class CallStateTracker(private val context: Context) {
             }
         }
     }
+
+    @Synchronized internal fun currentState(): Int? =
+        if (registered && state.isSeeded && hasPermission()) state.lastRawState else null
 
     fun drainTransitions(): List<CallTransition> = buildList {
         while (true) add(transitions.poll() ?: break)

@@ -35,7 +35,7 @@ fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
     fun on(vararg events: TriggerEvent) = rule.hasTrigger(*events)
     if (on(TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED)) add(PermissionKind.USAGE)
     if (on(TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED)) add(PermissionKind.WIFI_LOCATION)
-    if (on(TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED)) add(PermissionKind.BLUETOOTH)
+    if (on(TriggerEvent.BLUETOOTH_ON, TriggerEvent.BLUETOOTH_OFF, TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED)) add(PermissionKind.BLUETOOTH)
     if (on(TriggerEvent.NFC_TAG_SCANNED)) add(PermissionKind.NFC)
     if (on(
             TriggerEvent.NOTIFICATION_RECEIVED, TriggerEvent.MEDIA_PLAYING,
@@ -50,9 +50,13 @@ fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
 
     (rule.conditionTree?.flattenConditions() ?: rule.conditions).forEach { condition ->
         when (condition.type) {
-            ConditionType.APP_IN_FOREGROUND -> add(PermissionKind.USAGE)
+            ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> add(PermissionKind.USAGE)
             ConditionType.WIFI_CONNECTED, ConditionType.WIFI_DISCONNECTED -> add(PermissionKind.WIFI_LOCATION)
-            ConditionType.BLUETOOTH_DEVICE_CONNECTED -> add(PermissionKind.BLUETOOTH)
+            ConditionType.INSIDE_AREA, ConditionType.OUTSIDE_AREA -> add(PermissionKind.BACKGROUND_LOCATION)
+            ConditionType.CALL_ACTIVE, ConditionType.CALL_IDLE, ConditionType.CALL_RINGING -> add(PermissionKind.PHONE_STATE)
+            ConditionType.MEDIA_PLAYING, ConditionType.MEDIA_PAUSED -> add(PermissionKind.NOTIFICATION_LISTENER)
+            ConditionType.BLUETOOTH_ON, ConditionType.BLUETOOTH_OFF,
+            ConditionType.BLUETOOTH_DEVICE_CONNECTED, ConditionType.BLUETOOTH_DEVICE_DISCONNECTED -> add(PermissionKind.BLUETOOTH)
             else -> Unit
         }
     }

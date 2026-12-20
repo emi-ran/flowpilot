@@ -94,9 +94,10 @@ fun actionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.SPEAK_TEXT -> Icons.Default.RecordVoiceOver
     ActionType.OPEN_DIALER, ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER -> Icons.Default.Phone
     ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF -> Icons.Default.Bluetooth
-    ActionType.WIFI_ON, ActionType.WIFI_OFF -> Icons.Default.Wifi
-    ActionType.HOTSPOT_ON -> Icons.Default.Wifi
-    ActionType.HOTSPOT_OFF -> Icons.Default.WifiOff
+    ActionType.WIFI_ON -> Icons.Default.SignalWifi4Bar
+    ActionType.WIFI_OFF -> Icons.Default.SignalWifiOff
+    ActionType.HOTSPOT_ON -> Icons.Default.WifiTethering
+    ActionType.HOTSPOT_OFF -> Icons.Default.WifiTetheringOff
     ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF -> Icons.Default.SignalCellularAlt
     ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF -> Icons.Default.AirplanemodeActive
     ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.TORCH_TOGGLE -> Icons.Default.FlashlightOn

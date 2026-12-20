@@ -387,7 +387,7 @@ fun DetailScreen(
         geofenceLatitude = geofenceLatitude,
         geofenceLongitude = geofenceLongitude,
         geofenceRadiusMeters = geofenceRadiusMeters,
-    ).withTrigger(triggerItems.first()).copy(triggerDefinitions = triggerDefinitions)
+    ).withTrigger(triggerItems.firstOrNull() ?: initialRule.normalizedTriggers().first()).copy(triggerDefinitions = triggerDefinitions)
 
     if (showLaunchApps) AppPicker(select = { p, n -> launchPackage = p; launchAppName = n; showLaunchApps = false }, selectedPackage = launchPackage, onDismiss = { showLaunchApps = false })
     if (showForceStopApps) AppPicker(select = { p, n -> forceStopPackage = p; forceStopAppName = n; showForceStopApps = false }, selectedPackage = forceStopPackage, onDismiss = { showForceStopApps = false })
@@ -611,6 +611,7 @@ fun DetailScreen(
             key(initialRule.id) {
             com.flowpilot.app.ui.components.TriggerListEditor(triggerItems, validationRequest) { updated ->
                 triggerItems = updated
+                if (updated.isEmpty()) return@TriggerListEditor
                 val first = Automation(id = "", name = "", createdAt = 0).withTrigger(updated.first())
                 event = first.triggerEvent
                     pkg = first.appPackage
@@ -1027,7 +1028,11 @@ fun DetailScreen(
                 OutlinedButton(back, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.btn_cancel)) }
                 Button(
                     onClick = {
-                        val valid = triggerItems.all { it.isValidTriggerDefinition() } &&
+                        if (hasIncompleteCondition(conditions, conditionTree)) {
+                            android.widget.Toast.makeText(context, R.string.condition_incomplete, android.widget.Toast.LENGTH_LONG).show()
+                            return@Button
+                        }
+                        val valid = triggerItems.isNotEmpty() && triggerItems.all { it.isValidTriggerDefinition() } &&
                             (ActionType.CREATE_CALENDAR_EVENT !in actions || (calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) && com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis))) &&
                             (ActionType.LAUNCH_APP !in actions || launchPackage.isNotEmpty()) &&
                             (ActionType.FORCE_STOP_APP !in actions || forceStopPackage.isNotEmpty()) &&
@@ -1046,7 +1051,7 @@ fun DetailScreen(
                             (ActionType.COPY_TO_CLIPBOARD !in actions || com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) == null) &&
                             actions.isNotEmpty()
                         if (!valid) {
-                            if (triggerItems.any { !it.isValidTriggerDefinition() }) {
+                            if (triggerItems.isEmpty() || triggerItems.any { !it.isValidTriggerDefinition() }) {
                                 validationRequest++
                             } else {
                                 actionValidationVisible = true

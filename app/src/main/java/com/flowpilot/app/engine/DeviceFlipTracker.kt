@@ -47,6 +47,8 @@ class DeviceFlipTracker(
     private val stateLock = Any()
     private var state: FlipTrackerState = FlipTrackerState()
 
+    internal fun orientation() = synchronized(stateLock) { if (registered) state.currentOrientation else null }
+
     private val sensorListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
             if (!registered) return

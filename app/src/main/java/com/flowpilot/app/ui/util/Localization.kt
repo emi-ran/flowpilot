@@ -18,6 +18,36 @@ val TriggerEvent.labelRes: Int
         TriggerEvent.SCREEN_ON -> R.string.trigger_screen_on
         TriggerEvent.SCREEN_OFF -> R.string.trigger_screen_off
         TriggerEvent.TIME_SCHEDULE -> R.string.trigger_time_schedule
+        TriggerEvent.WIFI_ENABLED -> R.string.trigger_wifi_enabled
+        TriggerEvent.WIFI_DISABLED -> R.string.trigger_wifi_disabled
+        TriggerEvent.HOTSPOT_ON -> R.string.when_hotspot_on
+        TriggerEvent.HOTSPOT_OFF -> R.string.when_hotspot_off
+        TriggerEvent.BLUETOOTH_ON -> R.string.when_bluetooth_on
+        TriggerEvent.BLUETOOTH_OFF -> R.string.when_bluetooth_off
+        TriggerEvent.NFC_ON -> R.string.when_nfc_on
+        TriggerEvent.NFC_OFF -> R.string.when_nfc_off
+        TriggerEvent.BATTERY_SAVER_ON -> R.string.when_battery_saver_on
+        TriggerEvent.BATTERY_SAVER_OFF -> R.string.when_battery_saver_off
+        TriggerEvent.DARK_THEME_ON -> R.string.when_dark_theme_on
+        TriggerEvent.DARK_THEME_OFF -> R.string.when_dark_theme_off
+        TriggerEvent.AUTO_ROTATE_ON -> R.string.when_auto_rotate_on
+        TriggerEvent.AUTO_ROTATE_OFF -> R.string.when_auto_rotate_off
+        TriggerEvent.AUTO_BRIGHTNESS_ON -> R.string.when_auto_brightness_on
+        TriggerEvent.AUTO_BRIGHTNESS_OFF -> R.string.when_auto_brightness_off
+        TriggerEvent.TORCH_ON -> R.string.when_torch_on
+        TriggerEvent.TORCH_OFF -> R.string.when_torch_off
+        TriggerEvent.AIRPLANE_MODE_ON -> R.string.when_airplane_mode_on
+        TriggerEvent.AIRPLANE_MODE_OFF -> R.string.when_airplane_mode_off
+        TriggerEvent.MOBILE_DATA_ON -> R.string.when_mobile_data_on
+        TriggerEvent.MOBILE_DATA_OFF -> R.string.when_mobile_data_off
+        TriggerEvent.LOCATION_ON -> R.string.when_location_on
+        TriggerEvent.LOCATION_OFF -> R.string.when_location_off
+        TriggerEvent.DEVICE_LOCKED -> R.string.when_device_locked
+        TriggerEvent.MEDIA_VOLUME -> R.string.when_media_volume
+        TriggerEvent.NOTIFICATION_VOLUME -> R.string.when_notification_volume
+        TriggerEvent.ALARM_VOLUME -> R.string.when_alarm_volume
+        TriggerEvent.SCREEN_BRIGHTNESS -> R.string.when_screen_brightness
+        TriggerEvent.SCREEN_TIMEOUT -> R.string.when_screen_timeout
         TriggerEvent.WIFI_CONNECTED -> R.string.trigger_wifi_connected
         TriggerEvent.WIFI_DISCONNECTED -> R.string.trigger_wifi_disconnected
         TriggerEvent.BLUETOOTH_CONNECTED -> R.string.trigger_bluetooth_connected
@@ -147,6 +177,48 @@ val ConditionType.labelRes: Int
         ConditionType.CHARGER_TYPE -> R.string.cond_charger_type
         ConditionType.VARIABLE_EQUALS -> R.string.cond_variable_equals
         ConditionType.APP_IN_FOREGROUND -> R.string.cond_app_foreground
+        ConditionType.WIFI_DISABLED -> R.string.state_wifi_disabled
+        ConditionType.HOTSPOT_ON -> R.string.check_hotspot_on
+        ConditionType.HOTSPOT_OFF -> R.string.check_hotspot_off
+        ConditionType.BLUETOOTH_ON -> R.string.check_bluetooth_on
+        ConditionType.BLUETOOTH_OFF -> R.string.check_bluetooth_off
+        ConditionType.NFC_ON -> R.string.check_nfc_on
+        ConditionType.NFC_OFF -> R.string.check_nfc_off
+        ConditionType.BATTERY_SAVER_ON -> R.string.check_battery_saver_on
+        ConditionType.BATTERY_SAVER_OFF -> R.string.check_battery_saver_off
+        ConditionType.DARK_THEME_ON -> R.string.check_dark_theme_on
+        ConditionType.DARK_THEME_OFF -> R.string.check_dark_theme_off
+        ConditionType.AUTO_ROTATE_ON -> R.string.check_auto_rotate_on
+        ConditionType.AUTO_ROTATE_OFF -> R.string.check_auto_rotate_off
+        ConditionType.AUTO_BRIGHTNESS_ON -> R.string.check_auto_brightness_on
+        ConditionType.AUTO_BRIGHTNESS_OFF -> R.string.check_auto_brightness_off
+        ConditionType.TORCH_ON -> R.string.check_torch_on
+        ConditionType.TORCH_OFF -> R.string.check_torch_off
+        ConditionType.MEDIA_VOLUME -> R.string.check_media_volume
+        ConditionType.NOTIFICATION_VOLUME -> R.string.check_notification_volume
+        ConditionType.ALARM_VOLUME -> R.string.check_alarm_volume
+        ConditionType.SCREEN_BRIGHTNESS -> R.string.check_screen_brightness
+        ConditionType.SCREEN_TIMEOUT -> R.string.check_screen_timeout
+        ConditionType.BLUETOOTH_DEVICE_DISCONNECTED -> R.string.state_bluetooth_device_disconnected
+        ConditionType.HEADSET_DISCONNECTED -> R.string.state_headset_disconnected
+        ConditionType.DND_OFF -> R.string.state_dnd_off
+        ConditionType.AIRPLANE_MODE_OFF -> R.string.state_airplane_mode_off
+        ConditionType.LOCATION_OFF -> R.string.state_location_off
+        ConditionType.MOBILE_DATA_OFF -> R.string.state_mobile_data_off
+        ConditionType.APP_NOT_IN_FOREGROUND -> R.string.state_app_not_in_foreground
+        ConditionType.DEVICE_UNLOCKED -> R.string.state_device_unlocked
+        ConditionType.DEVICE_LOCKED -> R.string.state_device_locked
+        ConditionType.LIGHT_BELOW -> R.string.state_light_below
+        ConditionType.LIGHT_ABOVE -> R.string.state_light_above
+        ConditionType.FACE_UP -> R.string.state_face_up
+        ConditionType.FACE_DOWN -> R.string.state_face_down
+        ConditionType.CALL_RINGING -> R.string.state_call_ringing
+        ConditionType.CALL_ACTIVE -> R.string.state_call_active
+        ConditionType.CALL_IDLE -> R.string.state_call_idle
+        ConditionType.MEDIA_PLAYING -> R.string.state_media_playing
+        ConditionType.MEDIA_PAUSED -> R.string.state_media_paused
+        ConditionType.INSIDE_AREA -> R.string.state_inside_area
+        ConditionType.OUTSIDE_AREA -> R.string.state_outside_area
         ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above
     }
 
@@ -237,6 +309,36 @@ val TriggerEvent.descriptionRes: Int
         TriggerEvent.SCREEN_ON -> R.string.trigger_screen_on_desc
         TriggerEvent.SCREEN_OFF -> R.string.trigger_screen_off_desc
         TriggerEvent.TIME_SCHEDULE -> R.string.trigger_time_schedule_desc
+        TriggerEvent.WIFI_ENABLED -> R.string.trigger_wifi_enabled_desc
+        TriggerEvent.WIFI_DISABLED -> R.string.trigger_wifi_disabled_desc
+        TriggerEvent.HOTSPOT_ON -> R.string.watch_hotspot_on
+        TriggerEvent.HOTSPOT_OFF -> R.string.watch_hotspot_off
+        TriggerEvent.BLUETOOTH_ON -> R.string.watch_bluetooth_on
+        TriggerEvent.BLUETOOTH_OFF -> R.string.watch_bluetooth_off
+        TriggerEvent.NFC_ON -> R.string.watch_nfc_on
+        TriggerEvent.NFC_OFF -> R.string.watch_nfc_off
+        TriggerEvent.BATTERY_SAVER_ON -> R.string.watch_battery_saver_on
+        TriggerEvent.BATTERY_SAVER_OFF -> R.string.watch_battery_saver_off
+        TriggerEvent.DARK_THEME_ON -> R.string.watch_dark_theme_on
+        TriggerEvent.DARK_THEME_OFF -> R.string.watch_dark_theme_off
+        TriggerEvent.AUTO_ROTATE_ON -> R.string.watch_auto_rotate_on
+        TriggerEvent.AUTO_ROTATE_OFF -> R.string.watch_auto_rotate_off
+        TriggerEvent.AUTO_BRIGHTNESS_ON -> R.string.watch_auto_brightness_on
+        TriggerEvent.AUTO_BRIGHTNESS_OFF -> R.string.watch_auto_brightness_off
+        TriggerEvent.TORCH_ON -> R.string.watch_torch_on
+        TriggerEvent.TORCH_OFF -> R.string.watch_torch_off
+        TriggerEvent.AIRPLANE_MODE_ON -> R.string.watch_airplane_mode_on
+        TriggerEvent.AIRPLANE_MODE_OFF -> R.string.watch_airplane_mode_off
+        TriggerEvent.MOBILE_DATA_ON -> R.string.watch_mobile_data_on
+        TriggerEvent.MOBILE_DATA_OFF -> R.string.watch_mobile_data_off
+        TriggerEvent.LOCATION_ON -> R.string.watch_location_on
+        TriggerEvent.LOCATION_OFF -> R.string.watch_location_off
+        TriggerEvent.DEVICE_LOCKED -> R.string.watch_device_locked
+        TriggerEvent.MEDIA_VOLUME -> R.string.watch_media_volume
+        TriggerEvent.NOTIFICATION_VOLUME -> R.string.watch_notification_volume
+        TriggerEvent.ALARM_VOLUME -> R.string.watch_alarm_volume
+        TriggerEvent.SCREEN_BRIGHTNESS -> R.string.watch_screen_brightness
+        TriggerEvent.SCREEN_TIMEOUT -> R.string.watch_screen_timeout
         TriggerEvent.WIFI_CONNECTED -> R.string.trigger_wifi_connected_desc
         TriggerEvent.WIFI_DISCONNECTED -> R.string.trigger_wifi_disconnected_desc
         TriggerEvent.BLUETOOTH_CONNECTED -> R.string.trigger_bluetooth_connected_desc
@@ -363,6 +465,48 @@ val ConditionType.descriptionRes: Int
         ConditionType.CHARGER_TYPE -> R.string.cond_charger_type_desc
         ConditionType.VARIABLE_EQUALS -> R.string.cond_variable_equals_desc
         ConditionType.APP_IN_FOREGROUND -> R.string.cond_app_foreground_desc
+        ConditionType.WIFI_DISABLED -> R.string.state_wifi_disabled_desc
+        ConditionType.HOTSPOT_ON -> R.string.check_hotspot_on_desc
+        ConditionType.HOTSPOT_OFF -> R.string.check_hotspot_off_desc
+        ConditionType.BLUETOOTH_ON -> R.string.check_bluetooth_on_desc
+        ConditionType.BLUETOOTH_OFF -> R.string.check_bluetooth_off_desc
+        ConditionType.NFC_ON -> R.string.check_nfc_on_desc
+        ConditionType.NFC_OFF -> R.string.check_nfc_off_desc
+        ConditionType.BATTERY_SAVER_ON -> R.string.check_battery_saver_on_desc
+        ConditionType.BATTERY_SAVER_OFF -> R.string.check_battery_saver_off_desc
+        ConditionType.DARK_THEME_ON -> R.string.check_dark_theme_on_desc
+        ConditionType.DARK_THEME_OFF -> R.string.check_dark_theme_off_desc
+        ConditionType.AUTO_ROTATE_ON -> R.string.check_auto_rotate_on_desc
+        ConditionType.AUTO_ROTATE_OFF -> R.string.check_auto_rotate_off_desc
+        ConditionType.AUTO_BRIGHTNESS_ON -> R.string.check_auto_brightness_on_desc
+        ConditionType.AUTO_BRIGHTNESS_OFF -> R.string.check_auto_brightness_off_desc
+        ConditionType.TORCH_ON -> R.string.check_torch_on_desc
+        ConditionType.TORCH_OFF -> R.string.check_torch_off_desc
+        ConditionType.MEDIA_VOLUME -> R.string.check_media_volume_desc
+        ConditionType.NOTIFICATION_VOLUME -> R.string.check_notification_volume_desc
+        ConditionType.ALARM_VOLUME -> R.string.check_alarm_volume_desc
+        ConditionType.SCREEN_BRIGHTNESS -> R.string.check_screen_brightness_desc
+        ConditionType.SCREEN_TIMEOUT -> R.string.check_screen_timeout_desc
+        ConditionType.BLUETOOTH_DEVICE_DISCONNECTED -> R.string.state_bluetooth_device_disconnected_desc
+        ConditionType.HEADSET_DISCONNECTED -> R.string.state_headset_disconnected_desc
+        ConditionType.DND_OFF -> R.string.state_dnd_off_desc
+        ConditionType.AIRPLANE_MODE_OFF -> R.string.state_airplane_mode_off_desc
+        ConditionType.LOCATION_OFF -> R.string.state_location_off_desc
+        ConditionType.MOBILE_DATA_OFF -> R.string.state_mobile_data_off_desc
+        ConditionType.APP_NOT_IN_FOREGROUND -> R.string.state_app_not_in_foreground_desc
+        ConditionType.DEVICE_UNLOCKED -> R.string.state_device_unlocked_desc
+        ConditionType.DEVICE_LOCKED -> R.string.state_device_locked_desc
+        ConditionType.LIGHT_BELOW -> R.string.state_light_below_desc
+        ConditionType.LIGHT_ABOVE -> R.string.state_light_above_desc
+        ConditionType.FACE_UP -> R.string.state_face_up_desc
+        ConditionType.FACE_DOWN -> R.string.state_face_down_desc
+        ConditionType.CALL_RINGING -> R.string.state_call_ringing_desc
+        ConditionType.CALL_ACTIVE -> R.string.state_call_active_desc
+        ConditionType.CALL_IDLE -> R.string.state_call_idle_desc
+        ConditionType.MEDIA_PLAYING -> R.string.state_media_playing_desc
+        ConditionType.MEDIA_PAUSED -> R.string.state_media_paused_desc
+        ConditionType.INSIDE_AREA -> R.string.state_inside_area_desc
+        ConditionType.OUTSIDE_AREA -> R.string.state_outside_area_desc
         ConditionType.BATTERY_TEMPERATURE_ABOVE -> R.string.cond_battery_temperature_above_desc
     }
 

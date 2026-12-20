@@ -115,6 +115,18 @@ object LocationFetcher {
         }
     }
 
+    // Evaluated lazily when a matching trigger reaches an area condition. Never start GPS polling.
+    internal fun recentCoordinates(context: Context): Pair<Double, Double>? = try {
+        if (!isLocationAvailable(context, isBackgroundExecution = true)) null else {
+            val manager = context.getSystemService(LocationManager::class.java)
+            val now = System.currentTimeMillis()
+            manager?.getProviders(true)?.mapNotNull { provider ->
+                try { manager.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+            }?.filter { isValidCachedLocation(it, now) && it.hasAccuracy() && it.accuracy <= 50f }
+                ?.maxByOrNull { it.time }?.let { it.latitude to it.longitude }
+        }
+    } catch (_: RuntimeException) { null }
+
     private fun getBestCachedLocation(lm: LocationManager): Location? {
         val providers = lm.getProviders(true)
         var best: Location? = null

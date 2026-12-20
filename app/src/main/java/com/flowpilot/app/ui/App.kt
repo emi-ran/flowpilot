@@ -47,7 +47,13 @@ enum class Page { HOME, SETTINGS, CREATE, PERMISSIONS, HISTORY, DETAIL }
 
 @Composable
 fun FlowPilotRoot(vm: AppViewModel = viewModel()) {
-    var page by remember { mutableStateOf(Page.HOME) }
+    // Restore the picker host after rotation without restoring a half-built editor.
+    var page by androidx.compose.runtime.saveable.rememberSaveable(
+        stateSaver = androidx.compose.runtime.saveable.Saver<Page, Boolean>(
+            save = { it == Page.SETTINGS },
+            restore = { if (it) Page.SETTINGS else Page.HOME },
+        )
+    ) { mutableStateOf(Page.HOME) }
     var permissionsReturnPage by remember { mutableStateOf(Page.HOME) }
     var selectedRule by remember { mutableStateOf<Automation?>(null) }
     var permissionsRule by remember { mutableStateOf<Automation?>(null) }
