@@ -123,10 +123,10 @@ private fun BondedBluetoothDeviceDialog(
                 else -> LazyColumn {
                     items(devices, key = { it.address }) { device ->
                         Card(
-                            Modifier
+                            onClick = { onSelected(device) },
+                            modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .clickable { onSelected(device) },
+                                .padding(vertical = 4.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = if (device.address.equals(selectedAddress, true)) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
                             ),

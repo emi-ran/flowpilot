@@ -31,7 +31,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.draw.rotate
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DataObject
@@ -707,9 +707,8 @@ fun CreateScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { showPresets = true },
+                    onClick = { showPresets = true },
+                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     colors = CardDefaults.cardColors(
@@ -730,7 +729,7 @@ fun CreateScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Default.AutoAwesome,
+                                Icons.Default.GridView,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.tertiary,
                                 modifier = Modifier.size(18.dp),
@@ -757,12 +756,11 @@ fun CreateScreen(
                 }
 
                 Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable {
-                            importJsonError = null
-                            showImportJson = true
-                        },
+                    onClick = {
+                        importJsonError = null
+                        showImportJson = true
+                    },
+                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                     colors = CardDefaults.cardColors(
@@ -1160,11 +1158,12 @@ fun CreateScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showAdvanced = !showAdvanced },
+                            .clickable { showAdvanced = !showAdvanced }
+                            .padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
@@ -1199,8 +1198,7 @@ fun CreateScreen(
                             animationSpec = tween(durationMillis = 150)
                         ),
                     ) {
-                        Column {
-                            Spacer(Modifier.height(12.dp))
+                        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
                             Spacer(Modifier.height(12.dp))
                             RuleLabelField(label) { label = it }

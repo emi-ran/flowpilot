@@ -921,11 +921,12 @@ fun DetailScreen(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                 colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
-                Column(Modifier.padding(14.dp)) {
+                Column {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { showAdvanced = !showAdvanced },
+                            .clickable { showAdvanced = !showAdvanced }
+                            .padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -960,8 +961,7 @@ fun DetailScreen(
                             animationSpec = tween(durationMillis = 150)
                         ),
                     ) {
-                        Column {
-                            Spacer(Modifier.height(12.dp))
+                        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp)) {
                             Text(stringResource(R.string.execution_cooldown), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.height(6.dp))
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }

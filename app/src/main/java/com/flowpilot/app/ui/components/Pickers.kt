@@ -5,6 +5,7 @@ package com.flowpilot.app.ui.components
 import android.content.pm.ApplicationInfo
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -1912,6 +1913,7 @@ private fun <T> PickerOptionCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
             .selectable(
                 selected = selected,
                 onClick = onClick,
@@ -2008,7 +2010,8 @@ private fun <T> PickerOptionCard(
 @Composable
 fun SelectionRow(title: String, sub: String, click: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = click),
+        onClick = click,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
     ) {

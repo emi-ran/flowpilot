@@ -403,9 +403,8 @@ fun WifiScanDialog(
                                     items(state.ssids, key = { it }) { networkSsid ->
                                         val isSelected = networkSsid.equals(currentSelectedSsid, ignoreCase = true)
                                         Card(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .clickable { onSelectSsid(networkSsid) },
+                                            onClick = { onSelectSsid(networkSsid) },
+                                            modifier = Modifier.fillMaxWidth(),
                                             shape = RoundedCornerShape(14.dp),
                                             colors = CardDefaults.cardColors(
                                                 containerColor = if (isSelected) {
