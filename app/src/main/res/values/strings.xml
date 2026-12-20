@@ -93,7 +93,7 @@
     <string name="tutorial_welcome_title">Welcome to FlowPilot</string>
     <string name="tutorial_welcome_desc">A quick tour of the controls you will use most. Each step spotlights the part of the screen it explains.</string>
     <string name="tutorial_presets_title">Ready-made templates</string>
-    <string name="tutorial_presets_desc">The ✨ button at the top right opens ready-made automations you can use in one tap.</string>
+    <string name="tutorial_presets_desc">Open ready-made automations you can use in one tap.</string>
     <string name="tutorial_create_title">Create your first automation</string>
     <string name="tutorial_create_desc">Use this button to combine a trigger, conditions, and actions into a single rule.</string>
     <string name="tutorial_status_title">Engine status</string>

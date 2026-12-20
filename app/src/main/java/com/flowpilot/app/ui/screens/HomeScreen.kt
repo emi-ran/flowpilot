@@ -513,6 +513,7 @@ private fun EmptyState(
         Spacer(Modifier.height(10.dp))
         OutlinedButton(
             onClick = onExplorePresets,
+            modifier = Modifier.tutorialAnchor("home_presets"),
             shape = RoundedCornerShape(16.dp),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         ) {

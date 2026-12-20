@@ -93,7 +93,7 @@
     <string name="tutorial_welcome_title">FlowPilot\'a hoş geldiniz</string>
     <string name="tutorial_welcome_desc">En sık kullanacağınız kontrolleri kısaca tanıyalım. Her adım, anlattığı bölümü ekranda vurgular.</string>
     <string name="tutorial_presets_title">Hazır şablonlar</string>
-    <string name="tutorial_presets_desc">Sağ üstteki ✨ düğmesi tek dokunuşla kullanabileceğiniz hazır otomasyonları açar.</string>
+    <string name="tutorial_presets_desc">Tek dokunuşla kullanabileceğiniz hazır otomasyonları açar.</string>
     <string name="tutorial_create_title">İlk otomasyonunuzu oluşturun</string>
     <string name="tutorial_create_desc">Tetikleyici, koşul ve eylemleri tek bir kuralda birleştirmek için bu düğmeye dokunun.</string>
     <string name="tutorial_status_title">Motor durumu</string>
