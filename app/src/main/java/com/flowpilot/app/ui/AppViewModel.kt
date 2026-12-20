@@ -655,6 +655,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setEnabled(id: String, enabled: Boolean) {
+        // The write re-encrypts every rule, so move the switch now; the stored value confirms it.
+        automations.value = automations.value.map {
+            if (it.rule.id == id) it.copy(rule = it.rule.copy(enabled = enabled)) else it
+        }
         launchRulesWrite {
             repository.setEnabled(id, enabled)
             refreshPermissions()
