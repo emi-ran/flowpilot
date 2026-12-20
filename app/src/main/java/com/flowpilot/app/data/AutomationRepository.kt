@@ -676,6 +676,7 @@ class AutomationRepository(private val context: Context) {
         }
         }
         cleanupOrphanTtsFiles()
+        releaseOrphanTiles()
         notifyWidgets()
         return rule
     }
@@ -745,6 +746,7 @@ class AutomationRepository(private val context: Context) {
         }
         if (clone != null) {
             cleanupOrphanTtsFiles()
+            releaseOrphanTiles()
             notifyWidgets()
         }
         return clone
@@ -768,6 +770,7 @@ class AutomationRepository(private val context: Context) {
         }
         }
         cleanupOrphanTtsFiles()
+        releaseOrphanTiles()
         notifyWidgets()
     }
 
@@ -911,6 +914,7 @@ class AutomationRepository(private val context: Context) {
         }
         }
         cleanupOrphanTtsFiles()
+        releaseOrphanTiles()
         notifyWidgets()
     }
 
@@ -925,6 +929,7 @@ class AutomationRepository(private val context: Context) {
         }
         }
         cleanupOrphanTtsFiles()
+        releaseOrphanTiles()
         notifyWidgets()
     }
 
@@ -1011,6 +1016,7 @@ class AutomationRepository(private val context: Context) {
             throw error
         }
         cleanupOrphanTtsFiles()
+        releaseOrphanTiles()
         notifyWidgets()
         return ImportResult(imported.size, missingTtsCount, persistedRules)
     }
@@ -1031,6 +1037,7 @@ class AutomationRepository(private val context: Context) {
         }
         }
         cleanupOrphanTtsFiles()
+        releaseOrphanTiles()
         notifyWidgets()
     }
 
@@ -1267,6 +1274,15 @@ class AutomationRepository(private val context: Context) {
                 val encryptedList = list.map { it.withEncryptedSecrets() }
                 prefs[key] = json.encodeToString(listSerializer, encryptedList)
             }
+        }
+    }
+
+    /** Unreadable storage must not free tiles, so this uses the strict decoder. */
+    private suspend fun releaseOrphanTiles() {
+        runCatching {
+            val raw = context.dataStore.data.first()[key]
+            val ids = raw?.let { decodeRules(it) }.orEmpty().mapTo(mutableSetOf()) { it.id }
+            com.flowpilot.app.quicksettings.RuleTileSlots.retain(context, ids)
         }
     }
 

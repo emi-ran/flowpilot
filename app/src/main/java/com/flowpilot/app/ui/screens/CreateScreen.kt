@@ -50,6 +50,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
+import com.flowpilot.app.ui.components.RuleTileSwitch
+import com.flowpilot.app.ui.components.addRuleTile
 import com.flowpilot.app.ui.components.SecondaryActionButton
 import androidx.compose.ui.text.style.TextOverflow
 import com.flowpilot.app.ui.components.SectionHeader
@@ -203,6 +205,8 @@ fun CreateScreen(
     var webhookTimeoutSeconds by remember { mutableIntStateOf(10) }
     var jsonCommandSource by remember { mutableStateOf("") }
     val newRuleId = remember { java.util.UUID.randomUUID().toString() }
+    var tileSlot by remember { mutableStateOf<Int?>(null) }
+    var tileIcon by remember { mutableStateOf(com.flowpilot.app.quicksettings.RuleTileIcons.DEFAULT) }
     var ttsText by remember { mutableStateOf("") }
     var ttsVoiceName by remember { mutableStateOf("") }
     var ttsSpeechRate by remember { mutableFloatStateOf(1.0f) }
@@ -1212,6 +1216,8 @@ fun CreateScreen(
                             RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
                             Spacer(Modifier.height(12.dp))
                             RuleLabelField(label) { label = it }
+                            Spacer(Modifier.height(12.dp))
+                            RuleTileSwitch(tileSlot, tileIcon, existingRules.map { it.rule }, { tileIcon = it }) { tileSlot = it }
                         }
                     }
                 }
@@ -1407,6 +1413,7 @@ fun CreateScreen(
                                 geofenceLongitude = geofenceLongitude,
                                 geofenceRadiusMeters = geofenceRadiusMeters,
                                 ruleId = newRuleId,
+                                onSaved = { tileSlot?.let { addRuleTile(context, it, newRuleId, finalName, tileIcon) } },
                             )
                             done()
                         }

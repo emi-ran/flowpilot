@@ -545,6 +545,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         geofenceLongitude: Double = 0.0,
         geofenceRadiusMeters: Int = 150,
         ruleId: String = UUID.randomUUID().toString(),
+        onSaved: () -> Unit = {},
     ) {
         launchRulesWrite {
             repository.add(
@@ -638,6 +639,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 id = ruleId,
             )
             startEngine()
+            onSaved()
         }
     }
 

@@ -480,7 +480,7 @@
     <string name="shortcut_unsupported">Your launcher does not support pinned shortcuts</string>
     <string name="shortcut_confirm_title">Run \"%1$s\"?</string>
     <string name="shortcut_confirm_desc">This runs the automation now. Trigger and conditions are bypassed; cooldown and the engine pause state do not block it.</string>
-    <string name="shortcut_disabled_desc">This automation is disabled. Enable it in FlowPilot before running it from a shortcut.</string>
+    <string name="shortcut_disabled_desc">This automation is disabled. Enable it in FlowPilot before running it from a shortcut or tile.</string>
     <string name="shortcut_running">Running actions…</string>
     <string name="shortcut_missing">This automation no longer exists.</string>
     <string name="msg_add_action_to_test">Add at least one action to test</string>

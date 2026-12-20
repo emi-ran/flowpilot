@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rule_tile_add">Add to Quick Settings</string>
+    <string name="rule_tile_remove">Remove from Quick Settings</string>
+    <string name="rule_tile_removed">Removed from Quick Settings</string>
+    <string name="rule_tile_added">Added to Quick Settings</string>
+    <string name="rule_tile_manual">Edit Quick Settings and drag in “FlowPilot %1$d”</string>
+    <string name="rule_tile_full_title">All tiles are in use. Replace which one?</string>
+    <string name="rule_tile_run">Tap to run</string>
+    <string name="rule_tile_disabled">Disabled</string>
+</resources>
