@@ -146,13 +146,13 @@
     <!-- Create & Detail Screens -->
     <string name="create_title">Otomasyon oluştur</string>
     <string name="edit_title">Düzenle</string>
-    <string name="presets_banner_title">Hazır Şablonlar (Presets)</string>
-    <string name="presets_banner_desc">Popüler senaryolardan birini tek tıkla seçin</string>
+    <string name="presets_banner_title">Hazır Şablonlar</string>
+    <string name="presets_banner_desc">Tek tıkla hazır kurallar</string>
     <string name="automation_name_label">Otomasyon adı</string>
     <string name="section_when">TETİKLEYİCİ</string>
     <string name="section_do">EYLEMLER (%1$d eylem)</string>
     <string name="section_conditions_title">KOŞULLAR</string>
-    <string name="section_conditions_hint">isteğe bağlı · VE / VEYA ile birleştir</string>
+    <string name="section_conditions_hint">isteğe bağlı</string>
     <string name="section_do_single">EYLEMLER (1 eylem)</string>
     <string name="hold_to_reorder">Sıralamak için basılı tutun</string>
     <string name="advanced_options">Gelişmiş seçenekler</string>
@@ -1409,7 +1409,7 @@
     <string name="place_credit">Photon · © OpenStreetMap katkıda bulunanlar · openstreetmap.org/copyright</string>
     <string name="place_osm">Photon ile OpenStreetMap üzerinde ara</string>
     <string name="place_received">Bölgeye giriş veya çıkış tetikleyicisini açıp Paylaşılan Haritalar bağlantısını kullan seçeneğine dokunun.</string>
-    <string name="section_do_empty">Yap</string>
+    <string name="section_do_empty">EYLEMLER</string>
     <string name="trigger_required">Otomasyonun ne zaman çalışacağını belirlemek için bir tetikleyici ekleyin.</string>
     <string name="backup_share_failed">Yedek paylaşılamadı. Önce Dosyalar uygulamasına kaydetmeyi deneyin.</string>
     <string name="backup_picker_missing">Dosya seçici açılamadı. Sistem Dosyalar uygulamasının etkin olduğunu kontrol edin.</string>
@@ -1565,8 +1565,8 @@
     <string name="places_retry">Tekrar dene</string>
     <string name="places_by_name">Ada göre ara</string>
     <string name="places_android_source">Android sonuçları</string>
-    <string name="import_json_entry_title">JSON\'dan içe aktar</string>
-    <string name="import_json_entry_desc">CREATE_RULE JSON yapıştırın veya yapay zeka prompt\'u kopyalayın</string>
+    <string name="import_json_entry_title">JSON İçe Aktar</string>
+    <string name="import_json_entry_desc">JSON veya AI prompt</string>
     <string name="import_json_dialog_title">JSON\'dan içe aktar</string>
     <string name="import_json_dialog_desc">Kural, etkinleştirmeden önce izinlerini gözden geçirebilmeniz için kapalı olarak oluşturulur.</string>
     <string name="import_json_copy_prompt_btn">Yapay zeka prompt\'u kopyala</string>
