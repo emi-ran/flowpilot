@@ -166,6 +166,19 @@ internal object ImportValidator {
         }
         rules.forEach { r ->
             checkStrings(json.encodeToJsonElement(Automation.serializer(), r))
+            r.flow?.let { flow ->
+                require(flow.waitMinutes in 0..1440 && flow.holdMinutes.size <= TriggerDefinitions.MAX_TRIGGERS && flow.holdMinutes.all { it in 0..1440 }) { "Invalid flow duration" }
+                require(flow.elseActions.size <= MAX_ITEMS) { "Too many flow actions" }
+                require(flow.branch != null || flow.elseActions.isEmpty()) { "Else requires a branch" }
+                flow.branch?.let { require(it.children.isNotEmpty()) { "Empty branch" }; validateConditionTree(it) }
+                val triggers = r.normalizedTriggers()
+                flow.holdMinutes.forEachIndexed { index, minutes ->
+                    if (minutes > 0) require(triggers.getOrNull(index)?.event in setOf(TriggerEvent.HOTSPOT_ON, TriggerEvent.HOTSPOT_OFF, TriggerEvent.TORCH_ON, TriggerEvent.TORCH_OFF)) { "Unsupported hold trigger" }
+                }
+                if (flow.elseActions.isNotEmpty()) {
+                    validate(listOf(r.copy(flow = null, actions = flow.elseActions, actionDelays = emptyList())), validateTtsFields)
+                }
+            }
             if (validateTtsFields) {
                 validateTts(r)
                 validateDismissNotification(r)
@@ -175,7 +188,7 @@ internal object ImportValidator {
                 require(definitions.version == 1) { "Unsupported trigger version" }
                 require(definitions.items.size in 1..TriggerDefinitions.MAX_TRIGGERS) { "Invalid trigger count" }
                 // Validate each isolated payload using exactly the legacy trigger contracts.
-                listOf(r).triggerViews().forEach { validate(listOf(it), validateTtsFields = false) }
+                listOf(r).triggerViews().forEach { validate(listOf(it.copy(flow = null)), validateTtsFields = false) }
                 return@forEach
             }
             require(r.actions.size <= MAX_ITEMS && r.actionDelays.size <= MAX_ITEMS && r.conditions.size <= MAX_ITEMS) { "Too many rule items" }

@@ -391,3 +391,7 @@ FlowPilot, **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** kapsamında 
   <br/>
   <b>Android Güç Kullanıcıları için ❤️ ile Geliştirildi</b>
 </div>
+
+Akış seçenekleri devam etmeden önce bekleyebilir, eğer/değilse koşulunu değerlendirebilir ve yeni tetiklemenin bekleyen akışı yeniden başlatmasını seçebilir. Hotspot ve el feneri durumlarında sürme süresi ayarlanabilir. Bekleyen akışlar geçmişten iptal edilebilir. Değilse eylemleri kuralın eylem ayarlarını paylaşır; tetikleyici değişiklikleri sürme sürelerini sıfırlar.
+
+Mevcut kuralların JSON içeriği kural ayrıntılarından incelenip düzenlenebilir. Eylem gecikmeleri önceki eylem tamamlandıktan sonra başlar ve birbirine eklenir. Değişken seçici kullanılabilir yer tutucuları kaynaklarına göre gruplar.

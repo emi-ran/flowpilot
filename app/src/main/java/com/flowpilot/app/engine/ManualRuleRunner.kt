@@ -72,8 +72,13 @@ class ManualRuleRunner(
         val actionRecords = mutableListOf<ActionExecutionRecord>()
         val runStartedAt = System.currentTimeMillis()
 
-        val actions = rule.effectiveActions
-        val delays = rule.effectiveActionDelays
+        val branchResult = rule.flow?.branch?.let { RuleEvaluator.evaluateFlowBranch(it, liveState) }
+        if (rule.flow?.branch != null && branchResult == null) {
+            return@withContext ManualRunResult(0, 0, 1, listOf("Branch state unavailable"))
+        }
+        val actions = if (branchResult == false) rule.flow?.elseActions.orEmpty() else rule.effectiveActions
+        val delays = if (branchResult == false) emptyList() else rule.effectiveActionDelays
+        if (actions.isEmpty()) return@withContext ManualRunResult(0, 0, 0, emptyList())
         var cancellation: CancellationException? = null
         try {
             for (index in actions.indices) {

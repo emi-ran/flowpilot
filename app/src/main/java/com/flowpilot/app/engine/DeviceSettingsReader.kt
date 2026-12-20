@@ -29,7 +29,12 @@ internal class DeviceSettingsReader(
     private var nextTorchRetryMs: Long = 0L
 
     private class Observation {
-        @Volatile var enabled: Boolean? = null
+        private var enabled: Boolean? = null
+        private var generation = 0L
+        @Synchronized fun update(value: Boolean?) {
+            if (enabled != value) { enabled = value; generation++ }
+        }
+        @Synchronized fun reading(): SettingReading? = enabled?.let { SettingReading(if (it) 1 else 0, generation = generation) }
         var close: () -> Unit = {}
     }
 
@@ -61,7 +66,7 @@ internal class DeviceSettingsReader(
         val manager = context.getSystemService(TetheringManager::class.java) ?: return null
         val callback = object : TetheringManager.TetheringEventCallback {
             override fun onTetheredInterfacesChanged(interfaces: MutableSet<TetheringInterface>) {
-                result.enabled = interfaces.any { it.type == TetheringManager.TETHERING_WIFI }
+                result.update(interfaces.any { it.type == TetheringManager.TETHERING_WIFI })
             }
         }
         manager.registerTetheringEventCallback(context.mainExecutor, callback)
@@ -79,10 +84,10 @@ internal class DeviceSettingsReader(
         }?.key ?: cameras.keys.firstOrNull() ?: return null
         val callback = object : CameraManager.TorchCallback() {
             override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
-                if (cameraId == target) result.enabled = enabled
+                if (cameraId == target) result.update(enabled)
             }
             override fun onTorchModeUnavailable(cameraId: String) {
-                if (cameraId == target) result.enabled = null
+                if (cameraId == target) result.update(null)
             }
         }
         manager.registerTorchCallback(callback, Handler(Looper.getMainLooper()))
@@ -100,8 +105,8 @@ internal class DeviceSettingsReader(
     private fun readOne(key: String): SettingReading? {
         val resolver = context.contentResolver
         return when (key) {
-            "HOTSPOT" -> hotspot?.enabled?.reading()
-            "TORCH" -> torch?.enabled?.reading()
+            "HOTSPOT" -> hotspot?.reading()
+            "TORCH" -> torch?.reading()
             "BATTERY_SAVER" -> context.getSystemService(PowerManager::class.java)?.isPowerSaveMode?.reading()
             "DARK_THEME" -> when (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) {
                 Configuration.UI_MODE_NIGHT_YES -> true.reading()

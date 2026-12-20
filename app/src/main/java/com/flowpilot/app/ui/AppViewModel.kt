@@ -108,6 +108,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val manualRunner = ManualRuleRunner(app, repository)
 
     val automations = MutableStateFlow<List<AutomationUI>>(emptyList())
+    val pendingFlows = repository.pendingFlows.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    fun cancelPendingFlow(id: String) { launchRulesWrite { repository.cancelPendingFlow(id) } }
+
     val executionHistory: StateFlow<List<ExecutionHistoryEntry>> = repository.executionHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val hasUsageAccess = MutableStateFlow(false)
@@ -337,12 +340,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun remapRules(rules: List<Automation>) {
         automations.value = rules.sortedByDescending { it.createdAt }
             .map { rule ->
-                val actionStatuses = rule.effectiveActions.map { capabilities.statusFor(it) }
+                val actionStatuses = (rule.effectiveActions + rule.flow?.elseActions.orEmpty()).map { capabilities.statusFor(it) }
+                val allConditions = (rule.conditionTree?.flattenConditions() ?: rule.conditions) + rule.flow?.branch?.flattenConditions().orEmpty()
                 val listenerStatus = capabilities.notificationListenerStatus()
 
                 // Check trigger/condition prerequisites for Wi-Fi, Bluetooth, NFC, notifications, media, and phone calls
                 val hasWifiTriggerOrCond = rule.hasTrigger(com.flowpilot.app.data.model.TriggerEvent.WIFI_CONNECTED, com.flowpilot.app.data.model.TriggerEvent.WIFI_DISCONNECTED) ||
-                    rule.conditions.any { it.type == com.flowpilot.app.data.model.ConditionType.WIFI_CONNECTED || it.type == com.flowpilot.app.data.model.ConditionType.WIFI_DISCONNECTED }
+                    allConditions.any { it.type == com.flowpilot.app.data.model.ConditionType.WIFI_CONNECTED || it.type == com.flowpilot.app.data.model.ConditionType.WIFI_DISCONNECTED }
 
                 val hasNotificationListenerTrigger = rule.hasTrigger(
                     com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED,
@@ -351,7 +355,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     com.flowpilot.app.data.model.TriggerEvent.MEDIA_TRACK_CHANGED,
                 )
                 val hasBluetoothTrigger = rule.hasTrigger(com.flowpilot.app.data.model.TriggerEvent.BLUETOOTH_CONNECTED, com.flowpilot.app.data.model.TriggerEvent.BLUETOOTH_DISCONNECTED) ||
-                    (rule.conditionTree?.flattenConditions() ?: rule.conditions).any { it.type == com.flowpilot.app.data.model.ConditionType.BLUETOOTH_DEVICE_CONNECTED || it.type == com.flowpilot.app.data.model.ConditionType.BLUETOOTH_DEVICE_DISCONNECTED }
+                    allConditions.any { it.type == com.flowpilot.app.data.model.ConditionType.BLUETOOTH_DEVICE_CONNECTED || it.type == com.flowpilot.app.data.model.ConditionType.BLUETOOTH_DEVICE_DISCONNECTED }
                 val hasNfcTagTrigger = rule.hasTrigger(com.flowpilot.app.data.model.TriggerEvent.NFC_TAG_SCANNED)
                 val hasCallTrigger = rule.hasTrigger(com.flowpilot.app.data.model.TriggerEvent.CALL_RINGING, com.flowpilot.app.data.model.TriggerEvent.CALL_ANSWERED, com.flowpilot.app.data.model.TriggerEvent.CALL_OUTGOING, com.flowpilot.app.data.model.TriggerEvent.CALL_ENDED)
                 val hasFlipTrigger = rule.hasTrigger(com.flowpilot.app.data.model.TriggerEvent.DEVICE_FLIPPED_DOWN, com.flowpilot.app.data.model.TriggerEvent.DEVICE_FLIPPED_UP)
@@ -460,6 +464,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         actions: List<com.flowpilot.app.data.model.ActionType>,
         actionDelays: List<Int> = emptyList(),
         cooldownMinutes: Int = 0,
+        flow: com.flowpilot.app.data.model.RuleFlow? = null,
         label: String = "",
         flipScreenOffDetection: Boolean = false,
         scheduledMinute: Int = 0,
@@ -550,6 +555,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 actions = actions,
                 actionDelays = actionDelays,
                 cooldownMinutes = cooldownMinutes,
+                flow = flow,
                 label = label,
                 flipScreenOffDetection = flipScreenOffDetection,
                 scheduledMinute = scheduledMinute,

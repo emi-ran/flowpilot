@@ -57,6 +57,8 @@ fun HistoryScreen(
     back: () -> Unit,
 ) {
     val history by vm.executionHistory.collectAsState()
+    val pending by vm.pendingFlows.collectAsState()
+    val automations by vm.automations.collectAsState()
     var showClearDialog by remember { mutableStateOf(false) }
     var statusFilter by remember { mutableStateOf<ExecutionStatus?>(null) }
     var failuresOnly by remember { mutableStateOf(false) }
@@ -122,6 +124,19 @@ fun HistoryScreen(
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
+
+        if (pending.isNotEmpty()) {
+            Text(stringResource(R.string.flow_pending), modifier = Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
+            pending.forEach { item ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(automations.firstOrNull { it.rule.id == item.id }?.rule?.name ?: stringResource(R.string.flow_pending))
+                        Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.dueAt)), style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = { vm.cancelPendingFlow(item.id) }) { Text(stringResource(R.string.btn_cancel)) }
+                }
+            }
+        }
 
         if (history.isNotEmpty()) {
             val anyFilterActive = failuresOnly || statusFilter != null || ruleFilter != null

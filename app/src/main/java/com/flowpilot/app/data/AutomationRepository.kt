@@ -34,11 +34,62 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.Serializable
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "automations")
 
 /** Persists automation rules as JSON in a single DataStore preferences key. */
 class AutomationRepository(private val context: Context) {
+
+    @Serializable
+    data class PendingFlow(val id: String, val revision: Long, val dueAt: Long, val triggerIndex: Int = 0)
+
+    private val pendingFlowKey = stringPreferencesKey("pending_rule_flows")
+    private val pendingFlowSerializer = ListSerializer(PendingFlow.serializer())
+
+    private fun decodePendingFlows(raw: String?): List<PendingFlow> =
+        if (raw == null) emptyList() else json.decodeFromString(pendingFlowSerializer, raw)
+
+    val pendingFlows: Flow<List<PendingFlow>> = context.dataStore.data.map { prefs ->
+        val rules = prefs[key]?.let(::safeDecode).orEmpty().associateBy { it.id }
+        try { decodePendingFlows(prefs[pendingFlowKey]).filter { item -> rules[item.id]?.let { it.enabled && it.executionRevision == item.revision } == true } } catch (_: Exception) { emptyList() }
+    }
+
+    /** Cheap deadline check; stale entries are still consumed and validated before dispatch. */
+    suspend fun hasDuePendingFlow(now: Long): Boolean =
+        try { decodePendingFlows(context.dataStore.data.first()[pendingFlowKey]).any { it.dueAt <= now } }
+        catch (_: Exception) { false }
+
+    /** Only identifiers, revision and deadline are persisted; event payload is never stored. */
+    suspend fun enqueueFlow(id: String, revision: Long, dueAt: Long, restart: Boolean, triggerIndex: Int) = withStateLock {
+        context.dataStore.edit { prefs ->
+            val stored = loadRulesForWrite(prefs)?.firstOrNull { it.id == id }
+            if (stored?.enabled != true || stored.executionRevision != revision || stored.isCoolingDown(System.currentTimeMillis())) return@edit
+            val pending = decodePendingFlows(prefs[pendingFlowKey]).filter { item ->
+                item.id != id || item.revision == revision
+            }
+            if (!restart && pending.any { it.id == id }) return@edit
+            prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, pending.filterNot { it.id == id } + PendingFlow(id, revision, dueAt, triggerIndex))
+        }
+    }
+
+    suspend fun cancelPendingFlow(id: String) = withStateLock {
+        context.dataStore.edit { prefs ->
+            val pending = decodePendingFlows(prefs[pendingFlowKey])
+            prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, pending.filterNot { it.id == id })
+        }
+    }
+
+    /** Claims due entries atomically before any action dispatch. */
+    suspend fun consumeDueFlows(now: Long): List<PendingFlow> = withStateLock {
+        var due = emptyList<PendingFlow>()
+        context.dataStore.edit { prefs ->
+            val pending = decodePendingFlows(prefs[pendingFlowKey])
+            due = pending.filter { it.dueAt <= now }
+            if (due.isNotEmpty()) prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, pending.filter { it.dueAt > now })
+        }
+        due
+    }
 
     data class ExecutionReservation(
         val rule: Automation,
@@ -500,6 +551,7 @@ class AutomationRepository(private val context: Context) {
         geofenceLongitude: Double = 0.0,
         geofenceRadiusMeters: Int = 150,
         id: String = UUID.randomUUID().toString(),
+        flow: com.flowpilot.app.data.model.RuleFlow? = null,
     ): Automation {
         val primaryAction = actions.firstOrNull() ?: com.flowpilot.app.data.model.ActionType.NFC_ON
         val automaticName = automaticAutomationName(
@@ -604,6 +656,7 @@ class AutomationRepository(private val context: Context) {
             geofenceLongitude = geofenceLongitude,
             geofenceRadiusMeters = geofenceRadiusMeters,
             action = primaryAction,
+            flow = flow,
             actions = actions,
             actionDelays = actionDelays,
             cooldownMinutes = cooldownMinutes,
@@ -886,7 +939,7 @@ class AutomationRepository(private val context: Context) {
         val createdTtsFiles = mutableListOf<java.io.File>()
         val tts = com.flowpilot.app.actions.TtsManager(context)
         fun remapTts(rule: Automation, id: String): String {
-            val hasSpeech = com.flowpilot.app.data.model.ActionType.SPEAK_TEXT in rule.effectiveActions
+            val hasSpeech = com.flowpilot.app.data.model.ActionType.SPEAK_TEXT in (rule.effectiveActions + rule.flow?.elseActions.orEmpty())
             if (rule.ttsText.isNotBlank()) {
                 // Dynamic rules synthesize on demand; imported audio is never copied.
                 return ""

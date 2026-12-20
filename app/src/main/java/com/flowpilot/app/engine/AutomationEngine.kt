@@ -483,6 +483,7 @@ class AutomationEngine(
                             pollStep("sms") { pollSmsEvents(liveState) },
                             pollStep("geofence") { pollGeofenceEvents(liveState) },
                             pollStep("schedule") { pollSchedules(liveState) },
+                            pollStep("pendingFlows") { pollPendingFlows() },
                             pollStep("revert") { revertProcessor.runDue() },
                         ),
                         failures = pollFailures,
@@ -1118,8 +1119,30 @@ class AutomationEngine(
     ) {
         for (candidate in rules.distinctBy { it.id }) {
             if (!triggerDeduplicator.accept(candidate.id, candidate.executionRevision, candidate.triggerEvent, candidate.matchedTriggerIndex, eventId)) continue
+            val flow = candidate.flow
+            if (flow != null && flow.waitMinutes > 0) {
+                suspend fun enqueue() = repository.enqueueFlow(candidate.id, candidate.executionRevision, System.currentTimeMillis() + flow.waitMinutes * 60_000L, flow.restart, candidate.matchedTriggerIndex)
+                if (eventAuthorization != null) AutomationService.executeIfEventAuthorized(eventAuthorization) { enqueue() }
+                else enqueue()
+                continue
+            }
             ruleExecutionLocks.getOrPut(candidate.id) { Mutex() }.withLock {
                 executeCandidate(candidate, eventContext, geofenceTransition, eventAuthorization)
+            }
+        }
+    }
+
+    private suspend fun pollPendingFlows() {
+        val now = System.currentTimeMillis()
+        if (!repository.hasDuePendingFlow(now)) return
+        val due = repository.consumeDueFlows(now)
+        for (entry in due) {
+            val candidate = repository.automations.first().triggerViews().firstOrNull { it.id == entry.id && it.executionRevision == entry.revision && it.enabled && it.matchedTriggerIndex == entry.triggerIndex } ?: continue
+            val activeScope = executionScope ?: continue
+            activeScope.launch {
+                ruleExecutionLocks.getOrPut(candidate.id) { Mutex() }.withLock {
+                    executeCandidate(candidate, TemplateContext(), null, null)
+                }
             }
         }
     }
@@ -1140,13 +1163,23 @@ class AutomationEngine(
                 val runStartedAt = System.currentTimeMillis()
                 var anySuccess = false
                 var cancelled = false
+                var noActionReason: String? = null
+                var branchSkipped = false
                 var actionRecords = mutableListOf<ActionExecutionRecord>()
                 try {
                     withContext(Dispatchers.IO) {
                         var templateContext = EventTemplateContext.forRule(eventContext, candidate)
                         actionRecords = mutableListOf()
-                        val actions = rule.effectiveActions
-                        val delays = rule.effectiveActionDelays
+                        val branch = rule.flow?.branch
+                        val branchResult = if (branch != null) RuleEvaluator.evaluateFlowBranch(branch, getLiveSystemState()) else true
+                        val actions = when (branchResult) {
+                            true -> rule.effectiveActions
+                            false -> rule.flow?.elseActions.orEmpty()
+                            null -> emptyList()
+                        }
+                        val delays = if (branchResult == true) rule.effectiveActionDelays else emptyList()
+                        branchSkipped = branchResult == false && actions.isEmpty()
+                        noActionReason = if (branchResult == null) "Branch state unavailable" else if (actions.isEmpty()) "Selected branch has no actions" else null
                         var currentAction: com.flowpilot.app.data.model.ActionType? = null
 
                         try {
@@ -1273,7 +1306,7 @@ class AutomationEngine(
                     throw ce
                 } finally {
                     withContext(NonCancellable) {
-                        repository.appendHistory(
+                        if (!branchSkipped) repository.appendHistory(
                             ExecutionHistoryEntry.create(
                                 ruleId = rule.id,
                                 ruleName = rule.normalizedName,
@@ -1288,7 +1321,7 @@ class AutomationEngine(
                                         ActionExecutionRecord.create(
                                             actionType = rule.effectiveActions.first(),
                                             success = false,
-                                            message = if (cancelled) "Execution cancelled" else "Execution failed before dispatch",
+                                            message = if (cancelled) "Execution cancelled" else noActionReason ?: "Execution failed before dispatch",
                                             resultCode = if (cancelled) {
                                                 com.flowpilot.app.actions.ActionResultCode.EXECUTION_CANCELLED
                                             } else null,
