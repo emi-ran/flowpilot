@@ -408,6 +408,10 @@ fun CreateScreen(
             smsKeyword = context.getString(R.string.preset_sms_location_keyword)
             smsMessage = context.getString(R.string.preset_sms_location_message)
         }
+        if (preset.id == "preset_full_battery") {
+            notificationTitle = context.getString(R.string.preset_full_battery_notif_title)
+            notificationBody = context.getString(R.string.preset_full_battery_notif_body)
+        }
 
         scope.launch {
             snackbarHostState.showSnackbar(context.getString(R.string.preset_applied_snackbar, localizedPresetTitle))

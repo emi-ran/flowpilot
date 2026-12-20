@@ -1585,4 +1585,7 @@
     <string name="import_json_error_max_rules">Maksimum kural sayısına ulaştınız.</string>
     <string name="import_json_error_unknown">Bu JSON\'dan kural içe aktarılamadı.</string>
     <string name="import_json_created_snackbar">Kural içe aktarıldı (kapalı)</string>
+    <string name="sms_placeholder_equals">ör. NEREDESIN</string>
+    <string name="sms_placeholder_starts_with">ör. KOD:</string>
+    <string name="sms_placeholder_contains">ör. ACIL veya Onay Kodu</string>
 </resources>

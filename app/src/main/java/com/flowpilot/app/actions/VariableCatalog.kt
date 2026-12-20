@@ -74,8 +74,8 @@ object VariableCatalog {
             triggers = setOf(TriggerEvent.NOTIFICATION_RECEIVED),
             specs = listOf(
                 spec("notification.title", R.string.variable_desc_notification_title, "Alice", "\${notification.title|default:\"No title\"}"),
-                spec("notification.text", R.string.variable_desc_notification_text, "TTS bugün nasılsın", "\${notification.text|stripPrefix:\"tts\"|trim}"),
-                spec("notification.bigText", R.string.variable_desc_notification_big_text, "TTS bugün nasılsın", "\${notification.bigText|truncate:120}"),
+                spec("notification.text", R.string.variable_desc_notification_text, "TTS hello there", "\${notification.text|stripPrefix:\"tts\"|trim}"),
+                spec("notification.bigText", R.string.variable_desc_notification_big_text, "TTS hello there", "\${notification.bigText|truncate:120}"),
                 spec("notification.package", R.string.variable_desc_notification_package, "com.whatsapp", "\${notification.package|lower}"),
                 spec("notification.app", R.string.variable_desc_notification_app, "WhatsApp", "\${notification.app|lower}"),
             ),
