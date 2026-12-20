@@ -395,6 +395,13 @@ fun CreateScreen(
 
         val localizedPresetTitle = context.getString(preset.titleRes)
         name = localizedPresetTitle
+        if (wifiSsid == "Ev Wi-Fi") {
+            wifiSsid = context.getString(R.string.preset_home_wifi_placeholder)
+        }
+        if (preset.id == "preset_sms_location_responder") {
+            smsKeyword = context.getString(R.string.preset_sms_location_keyword)
+            smsMessage = context.getString(R.string.preset_sms_location_message)
+        }
 
         scope.launch {
             snackbarHostState.showSnackbar(context.getString(R.string.preset_applied_snackbar, localizedPresetTitle))

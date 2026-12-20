@@ -11,7 +11,7 @@
 - Ana ajan Gradle build/test doğrulamasını çalıştırır.
 - Ana ajan build başarılıysa debug APK'yı bağlı hedef cihaza yükler ve `com.flowpilot.app.debug` (FlowPilot Dev) uygulamasını açar. Release paketi `com.flowpilot.app` olarak kalır; iki kurulum yan yana durabilir.
 - Ana ajan release gate: `./gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease -PreleaseSigningRequired=false`.
-- Resource/manifest veya localization değişikliğinde Android SDK gerektirmeyen `python scripts/test_lint_resource_contracts.py` çalıştırılır. Bu test EN/TR string parity kontrol eder.
+- Resource/manifest veya localization değişikliğinde Android SDK gerektirmeyen tüm `scripts/*.py` sözleşme kontrolleri çalıştırılır (8 script: `check_backup_disclosure.py`, `check_duplicate_result_contract.py`, `check_tts_clone_contract.py`, `test_issue8_conflict_contracts.py`, `test_issue8_quality_contracts.py`, `test_lint_resource_contracts.py`, `test_locale_contracts.py`, `test_rule_duplicate_contracts.py`). Bu kontroller EN/TR string paritesini, backup disclosure metnini ve kaynak/sözleşme kurallarını doğrular.
 - Otomatik test kapsamı `app/src/test` JVM testleri ve `scripts/` altındaki cihazsız Python kontrolleridir; instrumentation/androidTest paketi yoktur. Fiziksel cihaz veya emülatör gerektiren doğrulama otomatik testlerle kapsanmaz.
 
 ## Feature Constraints

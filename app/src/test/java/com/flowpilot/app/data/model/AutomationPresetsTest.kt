@@ -9,7 +9,7 @@ class AutomationPresetsTest {
     @Test
     fun `all presets have unique ids and valid templates`() {
         val presets = AutomationPresets.all
-        assertEquals(16, presets.size)
+        assertEquals(17, presets.size)
 
         val uniqueIds = presets.map { it.id }.toSet()
         assertEquals(presets.size, uniqueIds.size)
@@ -145,7 +145,7 @@ class AutomationPresetsTest {
     }
 
     @Test
-    fun `full battery alert preset requires charger connected and speaks alert`() {
+    fun `full battery alert preset requires charger connected and notifies`() {
         val preset = AutomationPresets.all.first { it.id == "preset_full_battery" }
         val template = preset.template
 
@@ -153,8 +153,23 @@ class AutomationPresetsTest {
         assertEquals(99, template.batteryLevel)
         assertEquals(1, template.conditions.size)
         assertEquals(ConditionType.CHARGER_CONNECTED, template.conditions[0].type)
-        assertTrue(template.effectiveActions.contains(ActionType.SPEAK_TEXT))
-        assertTrue(template.ttsText.isNotBlank())
+        assertEquals(listOf(ActionType.SHOW_NOTIFICATION, ActionType.PLAY_SOUND), template.effectiveActions)
+        assertEquals(SoundPreset.NOTIFICATION, template.soundPreset)
+    }
+
+    @Test
+    fun `find phone preset raises alarm volume plays alarm until unlock and turns on torch`() {
+        val preset = AutomationPresets.all.first { it.id == "preset_find_phone" }
+        val template = preset.template
+
+        assertEquals(TriggerEvent.SMS_RECEIVED, template.triggerEvent)
+        assertEquals(
+            listOf(ActionType.SET_ALARM_VOLUME, ActionType.PLAY_SOUND, ActionType.TORCH_ON),
+            template.effectiveActions,
+        )
+        assertEquals(100, template.alarmVolumePercent)
+        assertEquals(SoundPreset.ALARM, template.soundPreset)
+        assertTrue(template.soundStopOnUnlock)
     }
 
     @Test

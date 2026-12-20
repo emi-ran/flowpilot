@@ -26,10 +26,12 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Deselect
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
@@ -168,6 +170,9 @@ fun HomeScreen(
                     Text(
                         if (isSelectionMode) stringResource(R.string.selected_count, selectedRuleIds.size) else stringResource(R.string.nav_home),
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 },
                 navigationIcon = {
@@ -181,10 +186,14 @@ fun HomeScreen(
                 },
                 actions = {
                     if (isSelectionMode) {
-                        TextButton({
-                            selectedRuleIds = if (selectedRuleIds.size == rules.size) emptySet() else rules.map { it.rule.id }.toSet()
+                        val allSelected = selectedRuleIds.size == rules.size
+                        IconButton({
+                            selectedRuleIds = if (allSelected) emptySet() else rules.map { it.rule.id }.toSet()
                         }) {
-                            Text(if (selectedRuleIds.size == rules.size) stringResource(R.string.btn_deselect_all) else stringResource(R.string.btn_select_all))
+                            Icon(
+                                if (allSelected) Icons.Default.Deselect else Icons.Default.SelectAll,
+                                stringResource(if (allSelected) R.string.btn_deselect_all else R.string.btn_select_all),
+                            )
                         }
                         IconButton({
                             val ids = selectedRuleIds

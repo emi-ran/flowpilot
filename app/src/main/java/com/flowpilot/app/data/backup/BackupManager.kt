@@ -193,7 +193,11 @@ object BackupManager {
         return try {
             val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
             val keyBytes = factory.generateSecret(spec).encoded
-            SecretKeySpec(keyBytes, "AES")
+            try {
+                SecretKeySpec(keyBytes, "AES")
+            } finally {
+                keyBytes.fill(0)
+            }
         } finally {
             spec.clearPassword()
         }

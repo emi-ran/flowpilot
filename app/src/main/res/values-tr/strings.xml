@@ -189,7 +189,7 @@
     <string name="preset_bedtime_desc" formatted="false">Saat 23:30\'da koyu temayı açar, Rahatsız Etmeyin\'i ve sessiz profili etkinleştirir, ekran parlaklığını %10\'a düşürür.</string>
 
     <string name="preset_full_battery_title" formatted="false">Pil %100 Doldu Uyarısı</string>
-    <string name="preset_full_battery_desc" formatted="false">Telefon şarjdayken pil %100\'e ulaştığında sesli TTS ile haber verir, bildirim gösterir ve uyarı sesi çalar.</string>
+    <string name="preset_full_battery_desc" formatted="false">Telefon şarjdayken pil %100\'e ulaştığında bildirim gösterir ve uyarı sesi çalar.</string>
     <string name="preset_full_battery_tts">Pil şarjı tamamlandı, lütfen prizden çekin.</string>
     <string name="preset_full_battery_notif_title">Şarj Tamamlandı</string>
     <string name="preset_full_battery_notif_body" formatted="false">Pil %100 seviyesine ulaştı. Cihazınızı şarjdan çıkarabilirsiniz.</string>
@@ -213,8 +213,12 @@
     <string name="preset_welcome_home_desc" formatted="false">Ev Wi-Fi ağına bağlandığınızda mobil veriyi kapatır ve ekran parlaklığını %50\'ye getirir.</string>
 
     <string name="preset_sms_location_title">SMS Acil Konum Yanıtı</string>
-    <string name="preset_sms_location_desc">\'NEREDESIN\' SMS\'i geldiğinde önce GPS\'i açar, 5 saniye uydu kilidini bekler ve anlık Google Haritalar konumunu SMS ile geri yollar.</string>
+    <string name="preset_sms_location_desc">Anahtar kelimeyi içeren SMS geldiğinde GPS\'i açar, 5 saniye uydu kilidini bekler ve anlık Google Haritalar konumunu SMS ile geri yollar. Etkinleştirmeden önce güvenilir gönderen numarası ekleyin.</string>
     <string name="preset_sms_location_message" formatted="false">Şu anki konumum: ${location.maps_url} (Pil: %${batteryPercent})</string>
+    <string name="preset_home_wifi_placeholder">Ev Wi-Fi</string>
+    <string name="preset_sms_location_keyword">NEREDESIN</string>
+    <string name="preset_find_phone_title">Kayıp Telefon / Bul Beni</string>
+    <string name="preset_find_phone_desc">FINDMYPHONE içeren SMS geldiğinde alarm sesini %100 yapar, kilit açılana kadar alarm çalar ve feneri açar.</string>
 
     <string name="preset_wake_up_title">Sabah Uyanışı</string>
     <string name="preset_wake_up_desc" formatted="false">Hafta içi 05:00-10:00 arasında şarjdan çekince veya ekranı açınca Rahatsız Etmeyin\'i kapatır, sesi normale alır ve parlaklığı %70 yapar.</string>

@@ -11,7 +11,7 @@ internal object GoogleWire {
 
     fun featureId(uri: URI): String? {
         if (uri.path.startsWith("/maps/dir/") || uri.path.startsWith("/maps/search/")) return null
-        val decoded = URLDecoder.decode(uri.toASCIIString(), "UTF-8")
+        val decoded = runCatching { URLDecoder.decode(uri.toASCIIString(), "UTF-8") }.getOrElse { return null }
         return feature.findAll(decoded).map { it.groupValues[1].lowercase() }.distinct().singleOrNull()
     }
 
