@@ -1112,8 +1112,8 @@
     <string name="about_feat_shizuku_desc">Manage system-level toggles (Mobile Data, Airplane mode, GPS, Dark Mode) securely without root.</string>
     <string name="about_feat_extensible_title">Powerful Automation</string>
     <string name="about_feat_extensible_desc">Offline TTS speech synthesis, NFC, SMS matching, Webhooks, Home Screen widget &amp; Quick Settings tile.</string>
-    <string name="about_btn_github">GitHub Repository</string>
-    <string name="about_btn_issues">Report Issue / Feedback</string>
+    <string name="about_btn_github">GitHub</string>
+    <string name="about_btn_issues">Feedback</string>
     <string name="engine_not_running">Engine is not running</string>
     <string name="home_sibling_build_warning">Another FlowPilot build is installed. With both engines on, rules can run twice.</string>
     <string name="cat_media">Media</string>

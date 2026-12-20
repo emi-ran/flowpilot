@@ -9,16 +9,11 @@ Olay odaklı tetikleyiciler, Shizuku ile ayrıcalıklı sistem yetkileri ve akı
 <br/>
 
 [![GitHub Sürümü](https://img.shields.io/github/v/release/emi-ran/flowpilot?color=4285F4&label=S%C3%BCr%C3%BCm&logo=github)](https://github.com/emi-ran/flowpilot/releases)
-[![Android Uyumluluğu](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-34A853?logo=android&logoColor=white)](https://developer.android.com)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![Jetpack Compose](https://img.shields.io/badge/Aray%C3%BCz-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
+[![GitHub İndirmeleri](https://img.shields.io/github/downloads/emi-ran/flowpilot/total?color=2EA44F&label=%C4%B0ndirme&logo=github)](https://github.com/emi-ran/flowpilot/releases)
+[![Android Uyumluluğu](https://img.shields.io/badge/Android-8.0%2B-34A853?logo=android&logoColor=white)](https://developer.android.com)
 [![Shizuku Desteği](https://img.shields.io/badge/Shizuku-Destekli-FB8C00)](https://shizuku.rikka.app)
 [![Gizlilik](https://img.shields.io/badge/Telemetri-S%C4%B1f%C4%B1r-00C853)](#-gizlilik-ve-s%C4%B1f%C4%B1r-g%C3%BCven-ilkesi)
 [![Lisans: GPL-3.0](https://img.shields.io/badge/Lisans-GPL--3.0-blue.svg)](LICENSE)
-
-<br/>
-
-[**🇹🇷 Türkçe**](README.tr.md) &nbsp;•&nbsp; [**🇺🇸 English**](README.md)
 
 <br/>
 
@@ -26,19 +21,9 @@ Olay odaklı tetikleyiciler, Shizuku ile ayrıcalıklı sistem yetkileri ve akı
   <a href="https://github.com/emi-ran/flowpilot/releases/latest">
     <img src="https://img.shields.io/badge/📥%20APK%20İndir-Son%20Sürüm-4285F4?style=for-the-badge" alt="APK İndir" />
   </a>
-  &nbsp;
-  <a href="#-nasıl-çalışır">
-    <img src="https://img.shields.io/badge/💡%20Nasıl%20Çalışır-Rehber-34A853?style=for-the-badge" alt="Nasıl Çalışır" />
-  </a>
-  &nbsp;
-  <a href="#-1-tıkla-hazır-reçeteler">
-    <img src="https://img.shields.io/badge/⚡%20Reçeteler-Hazır%20Şablonlar-FB8C00?style=for-the-badge" alt="Reçeteler" />
-  </a>
-  &nbsp;
-  <a href="#-shizuku-kurulum-kılavuzu">
-    <img src="https://img.shields.io/badge/🛡️%20Shizuku-Kurulum%20Rehberi-7F52FF?style=for-the-badge" alt="Shizuku Rehberi" />
-  </a>
 </p>
+
+[**🇹🇷 Türkçe**](README.tr.md) · [**🇺🇸 English**](README.md) · [Nasıl Çalışır](#-nasıl-çalışır) · [Hazır Şablonlar](#-1-tıkla-hazır-reçeteler) · [Shizuku Rehberi](#-shizuku-kurulum-kılavuzu)
 
 </div>
 
@@ -118,17 +103,14 @@ Geleneksel Android otomasyon uygulamaları genelde karmaşık arayüzler, sürek
 
 FlowPilot son derece sezgisel, 3 adımlı bir zihinsel model izler:
 
-```
-┌───────────────────────────┐      ┌───────────────────────────┐      ┌───────────────────────────┐
-│      1. TETİKLEYİCİ       │      │        2. KOŞULLAR        │      │        3. EYLEMLER        │
-│      "Şu olduğunda"       │ ───► │   "Yalnızca hepsi uyuyorsa"│ ───► │     "Sırayla şunları yap" │
-│   (Örn: İşe vardığımda)   │      │    (Örn: Yalnızca Hafta İçi)│     │(Sessize al + Wi-Fi'ı aç)  │
-└───────────────────────────┘      └───────────────────────────┘      └───────────────────────────┘
+```mermaid
+flowchart LR
+    A["1. TETİKLEYİCİ<br/>Şu olduğunda<br/><i>Örn: İşe vardığımda</i>"] --> B["2. KOŞULLAR<br/>Eşleşiyorsa<br/><i>Örn: Yalnızca Hafta İçi</i>"] --> C["3. EYLEMLER<br/>Sırayla şunları yap<br/><i>Sessize al + Wi-Fi'ı aç</i>"]
 ```
 
 ### Günlük Hayattan Senaryolar:
 - 🌙 **Gece Rutini:** Saat 23:30 olduğunda ➔ *Eğer cihaz şarjdaysa* ➔ Sessiz profile geç, Rahatsız Etmeyin'i aç ve parlaklığı %10'a düşür.
-- 🔋 **Tam Şarj Uyarısı:** Pil %100 dolduğunda ➔ *Çevrimdışı sesle* "Pil tamamen doldu, lütfen şarjdan çıkarın" anonsu yap ve bildirim göster.
+- 🔋 **Tam Şarj Uyarısı:** Cihaz şarjdayken pil %100 dolduğunda ➔ *Bildirim* göster ve uyarı sesi çal.
 - 🔕 **Ters Çevir ve Sustur:** Telefon masaya yüzüstü konulduğunda ➔ *Hafif bir titreşim onayıyla* Rahatsız Etmeyin modunu aktif et.
 
 ---
@@ -229,7 +211,7 @@ Kural eksikse Kaydet, geçersiz tetikleyici veya eylemi işaretleyip neyin düze
 - 💬 **Telefon & SMS:** Arama ekranını açma, doğrudan telefon araması başlatma, doğrudan arka planda SMS gönderme veya SMS taslağı hazırlama.
 - 🔗 **HTTPS Webhook:** Canlı şablon değişkenleriyle dış sunuculara güvenli HTTP istekleri (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`) gönderin; başlıklar ve anahtarlar AES-256-GCM Keystore ile cihazda şifrelenir.
 - 📋 **Panoya kopyala:** Çıktı metnini, örneğin `${sms.otp}` ile SMS kodunu, panoya kopyalayın. Kopyalanan metin günlüklere veya geçmişe yazılmaz; Android 13 ve sonrası pano önizlemesinde gizler.
-- 🧾 **JSON komutları:** Bildirim, SMS veya başka bir şablon kaynağından sınırlı, sürümlü komut çalıştırın. Tüm normal eylemler desteklenir; iç içe `EXECUTE_JSON_COMMAND` reddedilir. Mevcut eylem izinleri ve yetenek kontrolleri geçerlidir, ancak alıcı varsayılan olarak gönderenin kimliğini doğrulamaz; ortak sır istemek için kaynak şablonu `@token=SIRRINIZ` satırıyla başlatın ve her komuta `"token":"SIRRINIZ"` ekleyin (isteğe bağlı; mevcut kurallar değişmez). Bu olmadan eşleşen içerik ücret doğurabilecek SMS veya arama, ağ değişikliği ya da cihaz kilitleme başlatabilir. Güvenilir kaynaklar ve kısıtlayıcı filtreler kullanın. Sonraki webhook veya SMS eylemi sonucu iletebilir; bildirim başlığı ve mesajı bağımsız filtrelenebilir. Ayrıntılı şema ve güvenlik bilgileri [komut sözleşmesinde](skills/flowpilot-json-command/references/json-commands.md) ve [kurulabilir ajan skill'inde](skills/flowpilot-json-command/SKILL.md) yer alır. `SET_VARIABLE` ve `SET_RULE_ENABLED` değişken saklar ve diğer kuralları açıp kapatır, istenirse N dakika sonra geri alır. Bir ajan ayrıca tam bir kural içeren `CREATE_RULE` komutu gönderebilir; kural her zaman kapalı oluşturulur (ortak token yalnız tanımladıysan istenir), izinleri sen inceleyip açarsın. `SET_VARIABLE` ve `SET_RULE_ENABLED` yalnız JSON ile kullanılır. Bu yolların çoğu yalnız birim testleriyle doğrulandı.
+- 🧾 **JSON komutları:** Bildirim, SMS veya başka bir şablon kaynağından sınırlı, sürümlü komut çalıştırın. Tüm normal eylemler desteklenir; iç içe `EXECUTE_JSON_COMMAND` reddedilir. Mevcut eylem izinleri ve yetenek kontrolleri geçerlidir, ancak alıcı varsayılan olarak gönderenin kimliğini doğrulamaz; ortak sır istemek için kaynak şablonu `@token=SIRRINIZ` satırıyla başlatın ve her komuta `"token":"SIRRINIZ"` ekleyin (isteğe bağlı; mevcut kurallar değişmez). Bu olmadan eşleşen içerik ücret doğurabilecek SMS veya arama, ağ değişikliği ya da cihaz kilitleme başlatabilir. Güvenilir kaynaklar ve kısıtlayıcı filtreler kullanın. Sonraki webhook veya SMS eylemi sonucu iletebilir; bildirim başlığı ve mesajı bağımsız filtrelenebilir. Ayrıntılı şema ve güvenlik bilgileri [komut sözleşmesinde](skills/flowpilot-json-command/references/json-commands.md) ve [kurulabilir ajan skill'inde](skills/flowpilot-json-command/SKILL.md) yer alır. `SET_VARIABLE` ve `SET_RULE_ENABLED` değişken saklar ve diğer kuralları açıp kapatır, istenirse N dakika sonra geri alır. Bir ajan ayrıca tam bir kural içeren `CREATE_RULE` komutu gönderebilir; kural her zaman kapalı oluşturulur (ortak token yalnız tanımladıysan istenir), izinleri sen inceleyip açarsın. **Otomasyon oluştur** ekranındaki **JSON İçe Aktar** kartından da doğrudan `CREATE_RULE` JSON yapıştırabilir veya tek dokunuşla **AI prompt'u kopyala** düğmesini kullanabilirsin. `SET_VARIABLE` ve `SET_RULE_ENABLED` yalnız JSON ile kullanılır. Bu yolların çoğu yalnız birim testleriyle doğrulandı.
 - 🧩 **Şablon Değişkenleri:** Seslendirme, bildirim, webhook, SMS, telefon, URL, alarm ve zamanlayıcı metinlerinde `${...}` kullanın. Şablon destekleyen her eylem alanı, kuralın tetikleyicilerine göre filtrelenmiş aynı aranabilir seçiciyi ve `trim`, `stripPrefix`, `drop`, `truncate`, `lower`, `upper`, `default`, `urlencode`, `jsonescape` filtrelerini sunar. Global değerler: `${trigger}`, `${trigger.index}`, `${batteryPercent}`, `${isCharging}`, `${wifiSsid}`, `${time}`, `${timestamp}` ve `${rule.name}`.
 
 ---

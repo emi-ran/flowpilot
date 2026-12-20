@@ -4,22 +4,29 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-20
+
 ### Added
-- Search for named locations using Android and OpenStreetMap without an API key. Indicate address-only results and avoid reusing a stale venue name when changing a pin.
-- Watch Wi-Fi hotspot sharing on Android 16+, device switches, volume, brightness, screen timeout and locking. Configure target levels in triggers and conditions.
-- Wi-Fi on/off events and additional conditions for connectivity, device state, calls, media, ambient light and areas.
-- Area entry and exit triggers now accept place searches and shared or pasted Google Maps links. Current location also updates both coordinates together.
+- Search for named locations using Android and OpenStreetMap (Photon) without an API key, with "Prefer nearby places" option. Indicate address-only results and avoid reusing a stale venue name when changing a pin.
+- Share locations straight from Google Maps to FlowPilot (`ACTION_SEND`) and paste Maps links into geofence triggers and conditions.
+- Watch Wi-Fi hotspot sharing on Android 16+, flashlight (torch), Wi-Fi on/off, device switches, volume, brightness, screen timeout and locking. Configure target levels in triggers and conditions.
 - Play sound now supports an optional "Stop when unlocked" (`soundStopOnUnlock`, JSON command `PLAY_SOUND` param `stopOnUnlock`) option that stops playback on `ACTION_USER_PRESENT` and cleans up its receiver when playback ends.
+- **Import JSON & Copy AI prompt** in `Create automation`: paste a `CREATE_RULE` JSON directly or copy a guide-linked prompt for AI assistants. Imported rules always start **disabled** so you review permissions first.
+- New **`preset_find_phone`** template (SMS keyword → max alarm volume, looping alarm sound until unlocked, flashlight on).
 
 ### Changed
-- New rules start empty. The condition picker hides matching triggers, and Maps imports automatically resolve a single pin.
+- New rules start empty. The condition picker hides matching triggers, and `AND`/`OR` + Nested groups only appear when 2+ conditions are added.
 - Play sound's `ALARM` preset now plays on the Android alarm stream (`AudioAttributes.USAGE_ALARM`) so it follows alarm volume.
+- Compacted `Create automation` shortcut cards (`Presets` | `Import JSON`), standardized uppercase section headers (`WHEN`/`CONDITIONS`/`DO`), disabled `Save` when empty, replaced repeated `AutoAwesome` sparkle icons with `GridView`/`Bolt`/`Hub`, and redesigned `AboutDialog` to fit cleanly on one screen with side-by-side `GitHub` and `Feedback` buttons.
+- Simplified `preset_full_battery` (notification + sound) and localized preset defaults (`Home Wi-Fi` / `Ev Wi-Fi`, `WHEREAREYOU` / `NEREDESIN`, `preset_full_battery` notification text) plus SMS placeholders.
+- Updated `skills/flowpilot-json-command/`, README (with Downloads badge and Mermaid workflow diagram), docs, website copy, and EN/TR screenshots.
 
 ### Fixed
-- Handle shared Maps links that identify a venue by feature ID or an empty place path.
-- Recover named Maps markers from additional preview formats and keep the place name across redirects. Show one clearly labelled Android address match only when unambiguous.
-- Match the full width of the other editor buttons and move the single-trigger delete button inside the trigger card.
-- Refresh geofence permissions on resume. Fix Android backup initialization, document output, import and sharing.
+- Allow decrypting legacy v1 encrypted backups with 6–7 character passwords in `BackupDisclosureDialog`.
+- Hardening in `PlaceLookup` (case-insensitive `maps.app.goo.gl`, `BuildConfig.VERSION_NAME` User-Agent, clamped read buffer), `GoogleWire` (`runCatching` on `URLDecoder.decode`), `JsonCommandParser` (`OPEN_URL` scheme & `userInfo`), `BackupManager` (zeroing `keyBytes`), and `AutomationRepository` (`MERGE` total rule cap).
+- Clipped press ripples cleanly to rounded corners across `Card`/`Surface`/`PickerOptionCard`/`TriggerCardItem`/`ActionCardItem`/`TriggerListEditor`/`BackupDisclosureDialog`/`CreateScreen`/`DetailScreen`.
+- Fixed Turkish locale uppercasing in picker headers (`PİL` / `BİLDİRİM`), added `Ellipsis` to `TopAppBar` titles, kept `home_presets` tutorial anchor on empty state, and fixed `HomeScreen` multi-select header wrapping (`2 selected`).
+- Fixed Android backup initialization, document output, import/sharing, and Maps link venue resolution (thanks to `@narauone` in PR #111).
 
 ## [2.4.0] - 2026-12-16
 
