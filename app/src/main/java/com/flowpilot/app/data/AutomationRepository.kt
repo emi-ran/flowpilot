@@ -913,6 +913,9 @@ class AutomationRepository(private val context: Context) {
             val current = loadRulesForWrite(prefs) ?: emptyList()
             val finalRules = when (strategy) {
                 com.flowpilot.app.data.backup.ImportStrategy.MERGE -> {
+                    require(current.size + imported.size <= com.flowpilot.app.data.backup.ImportValidator.MAX_RULES) {
+                        "Too many automations"
+                    }
                     val remapped = imported.map { rule ->
                         val id = UUID.randomUUID().toString()
                         revokePendingExecution(rule.normalizeTriggerStorage().copy(

@@ -84,7 +84,7 @@ Geleneksel Android otomasyon uygulamaları genelde karmaşık arayüzler, sürek
     </td>
     <td width="50%">
       <h3>🔐 JSON Aktarımı &amp; Şifreli Yedek</h3>
-      <p>JSON dışa aktarımı webhook URL'sini, başlıklarını ve gövdesini çıkarır; başka kişisel veriler kalabilir, paylaşmadan önce inceleyin. Tam yedeklerinizi <b>AES-256-GCM parola korumasıyla</b> (600.000 iterasyon PBKDF2) saklayın.</p>
+      <p>Temel (düz JSON) dışa aktarımı telefon numaralarını, SMS gönderen filtrelerini, webhook bilgilerini, JSON komut kaynağını ve takvim hesaplarını çıkarır; SMS metni, Wi-Fi adları ve konumlar dosyada kalır, paylaşmadan önce inceleyin. Tam yedeklerinizi <b>AES-256-GCM parola korumasıyla</b> (600.000 iterasyon PBKDF2, en az 8 karakter parola) saklayın.</p>
     </td>
   </tr>
 </table>
@@ -171,7 +171,7 @@ Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştire
 - 💡 **Ekran & Durum:** Ekranın açılması / kapanması, kilit ekranının açılması.
 - ⏰ **Zaman & Takvim:** Günlük, hafta içi, hafta sonu veya özel seçili gün ve saatlerde zamanlanmış tetikleme ya da isteğe bağlı saat aralığıyla her N dakikada/saatte bir tekrar.
 - 📶 **Bağlantılar:** Wi-Fi ağına bağlanma / ayrılma (tüm ağlar veya belirli SSID), Bluetooth cihazına bağlanma / ayrılma.
-  - **Cihaz durumları** tetikleyici veya koşul olabilir. Erişim noktası takibi Android 16 ve üzerindeki Wi-Fi paylaşımını izler. Değiştirmek için Shizuku gerekir. Ses ve parlaklık için desteklenen basamaklar kullanılır. Başlangıçta mevcut durum tetiklenmez.
+  - **Cihaz durumları** tetikleyici veya koşul olabilir (Wi-Fi, mobil veri, uçak modu, Android 16+ erişim noktası, NFC, Pil Tasarrufu, otomatik parlaklık, koyu tema, otomatik döndürme, konum, ses seviyesi, parlaklık, ekran zaman aşımı ve kilit durumu dahil). Örneğin Erişim noktası açıldığında tetikleyicisini seçip Wi-Fi açık mı kontrol ederek Wi-Fi'ı kapatabilirsiniz. Erişim noktası takibi Android 16 ve üzerindeki Wi-Fi paylaşımını izler. Değiştirmek için Shizuku gerekir. Ses ve parlaklık için desteklenen en yakın basamaklar kullanılır. Motor başlatıldığında mevcut durum tekrar tetiklenmez.
   - **Adlandırılmış Haritalar bağlantıları** yer işaretini, yapılandırılmış konum bilgisini veya tek Android adres eşleşmesini kullanır. Kaydetmeden önce adres eşleşmesini kontrol edin.
   - **Wi-Fi açıldı/kapatıldı** bir ağa bağlanılmasa bile çalışır. Yeni otomasyonlarda tetikleyici ve eylem seçin veya hazır bir senaryo kullanın. Koşullarda eşleşen tetikleyici durumları gizlenir. Alan koşulları yakın zamanda alınmış hassas konum gerektirir.
 - 🎧 **Kulaklık:** Kablolu, USB ve Bluetooth ses çıkışları için kulaklık bağlandı / çıkarıldı. İlk kulaklık çıkışı göründüğünde ve sonuncusu kaldırıldığında tetiklenir (ek cihazlar ve dahili hoparlör yok sayılır); izin gerekmez ve açılışta eski durum tekrar işlenmez.
@@ -200,7 +200,7 @@ Kurallar yalnızca koşulları sağlandığında çalışır. Koşulları VE vey
 - 📶 **Wi-Fi Ağı:** Yalnızca belirli bir Wi-Fi ağına (SSID) bağlıyken çalış.
 - 🎧 **Bluetooth Cihazı / Kulaklık:** Seçili (veya herhangi bir) Bluetooth cihazının ya da kablolu/USB/Bluetooth kulaklığın bağlı olması.
 - 🔕 **Rahatsız Etmeyin, Zil Modu, Uçak Modu:** DND'nin açık olması, zil modunun normal/titreşim/sessiz olması veya Uçak modunun açık olması.
-- 🌐 **Radyolar ve Konum:** Mobil veri, Wi-Fi radyosu veya Konum açık olsun.
+- 🌐 **Radyolar ve Konum:** Mobil veri, Wi-Fi radyosu, Konum, NFC, Pil Tasarrufu veya Otomatik parlaklık açık olsun.
 - 🔌 **Şarj Türü / Pil Sıcaklığı:** AC, USB veya kablosuz şarj olsun ya da pil belirli bir sıcaklığın üstünde olsun.
 - 🏷️ **Etiketler:** Kurallara etiket ver, ana listeyi etikete göre süz.
 - 📱 **Uygulama ön planda:** Yalnızca seçilen uygulama ekrandayken çalış (Kullanım Erişimi).
@@ -215,12 +215,13 @@ Tek bir kuralda birden çok eylemi sürükle-bırak yöntemiyle dilediğiniz sı
 Kural eksikse Kaydet, geçersiz tetikleyici veya eylemi işaretleyip neyin düzeltilmesi gerektiğini açıklar.
 
 - 🌐 **Bağlantı Kontrolü (Shizuku ile):** Wi-Fi, Mobil Veri, Uçak Modu, Bluetooth, GPS Konum ve Wi-Fi Erişim Noktası (Android 16+) açma/kapatma.
-- 🖥️ **Ekran & Sistem:** El Feneri açma/kapatma, Koyu Tema (Shizuku), Ekranı Otomatik Döndürme, Parlaklık seviyesi, Ekranı Kilitleme (Shizuku), Uygulamayı Zorla Durdurma (Shizuku).
+- 🖥️ **Ekran & Sistem:** El Feneri açma/kapatma, Koyu Tema (Shizuku), Ekranı Otomatik Döndürme, Otomatik parlaklık, Parlaklık seviyesi, Ekranı Kilitleme (Shizuku), Pil Tasarrufu (Shizuku veya `WRITE_SECURE_SETTINGS`), NFC (Shizuku) ve Uygulamayı Zorla Durdurma (Shizuku).
 - 🔊 **Ses & Uyarılar:** Rahatsız Etmeyin (DND) açma/kapatma, Ses Profilleri (Normal / Titreşim / Sessiz), Medya, Bildirim ve Alarm Sesi (%0–100), Ses Çalma (Bildirim, alarm kanalında Alarm, Zil sesi veya Özel ses; 1–60 sn, isteğe bağlı kilit açılınca durdurma), Titreşim Şablonları (Tek darbe, Çift dokunuş, Uyarı, Kalp atışı, Üçlü dokunuş, SOS) ve Bildirim Gösterme. Her ses seviyesi eyleminin kuralda ayrı kaydedilen bir yüzdesi vardır. Cihazın minimum seviyesi ve kademeleri uygulanabilir değerleri sınırlar; minimumun altındaki istekler veya sistemden geri okuma uyuşmazlıkları başarısız olarak bildirilir. Bazı cihazlarda bildirim ve zil sesi birbirine bağlı olabilir.
 - 🎵 **Medya Kontrolleri:** Oynat, duraklat, oynat/duraklat, sonraki veya önceki parça; isteğe bağlı olarak belirli bir medya uygulaması hedeflenebilir. Medya oturumlarına erişim için bildirim erişimi gerekir; kullanılabilirlik oynatıcıya bağlıdır.
 - 🔔 **Bildirimi Kapat:** Alınan bildirimle tetiklenen kurallarda o bildirimi veya aynı uygulamanın tüm etkin bildirimlerini kapatır. Bildirim erişimi ve bağlı dinleyici gerekir; bildirim anahtarı geçici bir olay değeridir, saklanmaz veya günlüğe yazılmaz; kaldırma istenir ancak doğrulanmaz. Bu eylemi kullanan kuralda Bildirim alındığında tetikleyicisi bulunmalıdır.
 - 🎵 **Şarkı ara veya aç:** Spotify ya da YouTube Music'te şarkı adına göre arayın veya desteklenen şarkı bağlantısını seçili uygulamada açın. Her iki alanda `${notification.text}` gibi tetikleyici değişkenleri kullanılabilir; çözümlenen bağlantı seçilen servise uygun olmalıdır. YouTube Music bağlantılarının başındaki ve sonundaki boşluklar doğrulamadan önce temizlenir. Otomatik oynatma garanti değildir; davranış oynatıcıya, hesaba ve Android arka plan kısıtlarına bağlıdır.
   Düzenleyici, yüklü olmayan veya devre dışı müzik uygulamalarını belirtir; kaydetmek ve elle çalıştırmak için seçili uygulama yüklü ve etkin olmalıdır.
+- 📸 **Ekran zaman aşımı ve ekran görüntüsü:** Ekran zaman aşımını ayarlayın (15 sn ile 10 dk arası) veya ekran görüntüsü alın (Shizuku; tamamlanma durumu doğrulanamaz).
 - 🗣️ **Çevrimdışı Seslendirme (TTS):** Cihazın yerleşik TTS motoruyla metinleri sesli olarak okuyun (konuşma hızı ayarlı). Ses seçicide **Sistem varsayılanı** (telefonun çevrimdışı TTS sesi veya en iyi çevrimdışı yedek) bulunur ve örnek metin seçili sesin dilinde önizlenir. Şablonlarda `${notification.text|stripPrefix:"tts"|trim}`, `${sms.otp}`, `${call.state}` ve `${batteryPercent}` gibi tetikleyici verileri kullanılabilir; ses ihtiyaç anında sentezlenir ve önbelleğe alınır.
 - ⏱️ **Saat & Sayaç:** İsteğe bağlı değişkenli etiket ve tekrar günleriyle sistem alarmı kurma veya zamanlayıcı başlatma (1 sn – 24 saat). Onay ekranı, alarmın gerçekten kurulması ve kapatıldıktan sonra silinmesi Saat uygulamasına bağlıdır.
 - 📅 **Takvim etkinliği:** Seçilen yazılabilir takvimde değişken destekli bilgilerle, isteğe bağlı günlük, haftalık, aylık veya yıllık tekrar ve dört hafta öncesine kadar hazır veya özel hatırlatma içeren etkinlik oluşturun. Her tetikleme yeni bir etkinlik veya seri oluşturur; hatırlatma ve eşitleme takvim sağlayıcısına bağlıdır. Takvim izinleri ve açık seçim gereklidir.
@@ -239,7 +240,7 @@ Kural eksikse Kaydet, geçersiz tetikleyici veya eylemi işaretleyip neyin düze
 - **Canlı Eylem Testi:** Bir kuralı kaydetmeden önce oluşturduğunuz eylemleri doğrudan cihazınızda test edebilme.
 - **Kurala Özel Ana Ekran Kısayolu:** Düzenle → Gelişmiş bölümünden başlatıcıya kısayol sabitleyin. Dokunulduğunda kural yeniden yüklenir ve çalıştırmadan önce onay ister; devre dışı veya silinmiş kurallar çalışmaz, sessiz çalıştırma yoktur. HyperOS'ta bu izin verilmemişse FlowPilot Ana ekran kısayolları izin sayfasını açar.
 - **Güvenli Kural Çoğaltma:** Mevcut bir kuralı tek tıkla çoğaltma; webhook şifreleri hedef kopya için Keystore ile yeniden şifrelenir.
-- **Çalışma Geçmişi ve Sorun Giderme:** Son 100 kural yürütmesini, eylem bazında sonuçları, maskelenmiş güvenli detayları, tekrarlayan tek eylemli hatalar için kural/eylem/neden bazlı gruplamayı, içerik taşımayan yapılandırılmış tanı kodlarını (ör. geçersiz müzik bağlantılarında güvenli neden kodu ve beklenen/gözlenen video kimliği uzunluğu) ve eylem bazlı şablon tanılarını (`notification.text` / `notification.bigText` yok/boş/mevcut durumu, sözdizimi veya bilinmeyen değişken bayrakları ve boş çıktı durumu) yerel günlükte saklama. Ham sağlayıcı hataları, özel URI'ler, yerel dosya yolları, URL'ler, kimlik bilgileri, bildirim metinleri ve telefon numaraları kalıcı olarak saklanmaz. Çalışmaya dönüşmeyen olaylar geçmişe kaydedilmez.
+- **Çalışma Geçmişi ve Sorun Giderme:** Son 100 kural yürütmesini, eylem bazında sonuçları, maskelenmiş güvenli detayları, tekrarlayan tek eylemli hatalar için kural/eylem/neden bazlı gruplamayı (başarısız çalışma yapılandırılmış `ActionDiagnosticReason` içeren tek bir başarısız eyleme sahip olduğunda), içerik taşımayan yapılandırılmış tanı kodlarını (ör. geçersiz müzik bağlantılarında güvenli neden kodu ve beklenen/gözlenen video kimliği uzunluğu) ve eylem bazlı şablon tanılarını (`notification.text` / `notification.bigText` yok/boş/mevcut durumu, sözdizimi veya bilinmeyen değişken bayrakları ve boş çıktı durumu) yerel günlükte saklama. Ham sağlayıcı hataları, özel URI'ler, yerel dosya yolları, URL'ler, kimlik bilgileri, bildirim metinleri ve telefon numaraları kalıcı olarak saklanmaz. Çalışmaya dönüşmeyen olaylar geçmişe kaydedilmez.
   Eylemin nedeni saptayabildiği durumlarda geçmiş; Shizuku, izin, sistem komutu, durum okuması, hedef uygulama veya işleyici, medya oturumu, geçersiz girdi ve ağ hataları için güvenli nedenleri de gösterir. Gözlemlenmeyen nedenler tahmin edilmez; diğer hatalar genel kalır ve eski kayıtlar okunabilir.
   Uygulama açma istekleri hata verilmeden engellenebilir; geçmiş bu sonuçları doğrulanmadı olarak gösterir. Eski JSON komut kayıtlarında iç eylem saklanmadığından onlar da doğrulanmadı olarak gösterilir.
   Tanınan webhook hatalarında geçmiş, saklanan mesajı göstermeden HTTP yanıt durumunu da gösterir; tanınmayan mesajlar genel kalır.
@@ -270,11 +271,11 @@ FlowPilot, yetkili işlemleri (Mobil Veri, Uçak Modu, GPS, Koyu Tema, Uygulama 
 FlowPilot kullanıcı gizliliğine tavizsiz bir bağlılıkla tasarlanmıştır:
 
 - 🚫 **Sıfır Telemetri:** Firebase Analytics, Sentry, uzaktan çökme raporlayıcıları veya takip SDK'ları yer almaz.
-- **Yer arama** Android önerilerini kullanır. Ad eşleşmezse veya daha fazla sonuç isterseniz Photon üzerinden [OpenStreetMap](https://www.openstreetmap.org/copyright) aranır. Photon yalnızca arama metnini alır. Android isteğe bağlı olarak yakındaki bir alanı kullanabilir. İşaretçiler yerel olarak çözümlenir ve çözülemeyen Haritalar bağlantıları Google ile kontrol edilir. Yalnızca adres varsa yer adı boş kalır. API anahtarı gerekmez.
+- **Yer arama** Android önerilerini kullanır. Ad eşleşmezse veya daha fazla sonuç isterseniz Photon üzerinden [OpenStreetMap](https://www.openstreetmap.org/copyright) aranır. Photon arama metnini yakındaki konumunuz olmadan alır. Android isteğe bağlı olarak yakındaki bir alanı kullanabilir. İşaretçiler yerel olarak çözümlenir ve çözülemeyen Haritalar bağlantıları Google ile kontrol edilir. Yalnızca adres varsa yer adı boş kalır. API anahtarı gerekmez.
 - 🔄 **İsteğe Bağlı Güncelleme Kontrolü:** Release sürümü herkese açık GitHub Releases API'sini varsayılan olarak otomatik biçimde günde en fazla bir kez kontrol eder; hesap veya cihaz kimliği göndermez. Otomatik kontrol Ayarlar'dan kapatılabilir, manuel kontrol kullanılabilir. Debug sürümü kontrol yapmaz.
 - 📵 **Bulut Eşitlemesi Yok:** FlowPilot kuralları, günlükleri veya sırları otomatik olarak bir bulut hesabıyla eşitlemez. Kullanıcının yapılandırdığı eylemler seçilen verileri dış alıcılara gönderebilir.
 - 🛡️ **Android Keystore Koruması:** Webhook şifreleri ve özel başlıklar AES-256-GCM ile Android Keystore içinde, cihaz desteklediğinde donanım destekli olarak korunur.
-- 🙈 **Günlük ve Tanılama Gizliliği:** Çalışma geçmişi ve günlüklerde hassas içerik maskelenir veya dışlanır; kalıcı tanı kayıtları içerik taşımayan durum kodları ve sınırlı sayısal meta veriler tutar. Telefon numaraları ve webhook alanları dahil yapılandırılmış değerler düzenleyicide görünür olabilir.
+- 🙈 **Günlük ve Tanılama Gizliliği:** Çalışma geçmişi ve günlüklerde hassas içerik maskelenir veya dışlanır; kalıcı tanı kayıtları içerik taşımayan durum kodları ve sınırlı sayısal meta veriler tutar. Telefon numaraları ve webhook alanları dahil yapılandırılmış değerler düzenleyicide görünür olabilir; temel (şifresiz) dışa aktarımlar telefon numaralarını, SMS gönderen filtrelerini, webhook bilgilerini, JSON komut kaynağını ve takvim hesaplarını çıkarır.
 
 ### Şeffaf İzin Açıklamaları
 FlowPilot hassas izinleri yalnızca açık otomasyon özelliklerini yerine getirebilmek için talep eder:
@@ -312,8 +313,8 @@ Herhangi bir kontrol başarısız olursa APK'yı yüklemeyin. Gradle bağımlıl
 
 | Mod | Biçim | Güvenlik | Ne Zaman Kullanılır? |
 | :--- | :--- | :--- | :--- |
-| **Temizlenmiş JSON** | Düz Metin JSON | Webhook URL, başlık ve gövdesi çıkarılır; başka kişisel veriler kalabilir | Paylaşmadan önce kalan içeriği inceleyerek dışa aktarım |
-| **Şifreli Tam Yedek** | Şifreli Paket | **AES-256-GCM + PBKDF2** (600.000 iterasyon, salt + IV) | Tüm webhook sırları, telefon numaraları ve aktiflik durumlarıyla eksiksiz yedek |
+| **Temel yedek** | Düz Metin JSON | Telefon numaraları, SMS gönderen filtreleri, webhook bilgileri, JSON komut kaynağı ve takvim hesapları çıkarılır; SMS metni, Wi-Fi adları ve konumlar dosyada kalır | Paylaşmadan önce kalan içeriği inceleyerek dışa aktarım |
+| **Parolalı tam yedek** | Şifreli Paket | **AES-256-GCM + PBKDF2** (600.000 iterasyon, salt + IV, en az 8 karakter parola) | Tüm webhook sırları, telefon numaraları ve aktiflik durumlarıyla eksiksiz yedek |
 
 Geri yükleme çok kolaydır: Dosyanızı seçin, parolanızı girin ve **Birleştir** veya **Üzerine Yaz** tercihinizi yapın. İçe aktarılan sırlar hedef cihazın yerel Android Keystore'u ile anında yeniden şifrelenir.
 
@@ -331,8 +332,10 @@ FlowPilot
 │   ├── actions/          # Eylem yürütücüleri: Shizuku, Ses, TTS, Webhook, SMS, Sistem
 │   ├── analysis/         # Çakışma analizi (AutomationConflictAnalyzer) ve kontroller
 │   ├── data/             # Veri modelleri, JSON serileştirme, DataStore depoları, Yedekleme
+│   ├── diagnostics/      # ReasonCode, DiagnosticText, RuleDiagnostics, RunReportFormatter
 │   ├── engine/           # Ön plan AutomationService, Alıcılar, Sensör takipçileri
 │   ├── permission/       # Yetki ve kurulum durumu kontrolleri
+│   ├── places/           # API anahtarsız yer arama (Android Geocoder + Photon) ve Haritalar bağlantı çözümleme
 │   ├── quicksettings/    # Hızlı Ayarlar Servisi (TileService)
 │   ├── shortcut/         # Kurala özel ana ekran kısayolları
 │   ├── ui/               # Jetpack Compose Arayüzü (Material 3 Tema, Ekranlar, Bileşenler, Tanıtım Turu)

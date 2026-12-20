@@ -97,6 +97,10 @@ Do not bundle unrelated features. One feature family at a time.
     - Playing, paused, and track-changed triggers support an optional app filter and require notification access.
     - Existing sessions are seeded without replay when observation starts; a newly observed playing session can emit a playing event.
 
+14. **Shipped v2.4.0 & Unreleased trigger expansions** (implemented; device validation partial/pending)
+    - Repeating interval schedules (with optional daily/overnight window), ringer mode (normal/vibrate/silent), and Do Not Disturb (on/off) triggers shipped in `v2.4.0`.
+    - Device-state triggers and conditions (PR #111, `[Unreleased]`): Wi-Fi on/off, mobile data, airplane mode, Android 16+ hotspot sharing, NFC, Battery Saver, auto-brightness, dark theme, auto-rotate, location, volume, brightness, screen timeout, and lock state, plus keyless place search and Maps link import.
+
 ## Planned Actions
 
 ### Phase 1 — App-level actions
@@ -160,6 +164,14 @@ Do not bundle unrelated features. One feature family at a time.
 16. **Media controls and music search/link** (implemented; additional device validation pending)
     - Play, pause, toggle, next and previous can target a media app. Spotify and YouTube Music search and song links use the selected app; playback and background launch are not guaranteed.
     - Missing or disabled music apps block saving and manual runs; existing and imported rules remain intact.
+
+17. **Shipped v2.4.0 & Unreleased action expansions** (implemented; device validation partial/pending)
+    - Volume streams: Media, notification, and alarm volume (`0–100%`) with minimum-level checks and readback.
+    - Screen timeout (`15 s–10 min`) and screenshot (Shizuku; unverified completion).
+    - Clipboard (`COPY_TO_CLIPBOARD`, marked sensitive on Android 13+) and dismiss notification (`DISMISS_NOTIFICATION`, `THIS` / `ALL_FROM_PACKAGE`).
+    - Calendar event creation (writable calendar, optional recurrence and reminder) and SMS sending/draft actions.
+    - JSON commands: `CREATE_RULE` (always disabled), `SET_VARIABLE`, and `SET_RULE_ENABLED` (JSON-only, optional `revertAfterMinutes`), plus optional `@token` authentication.
+    - Play sound (PR #107, `[Unreleased]`): optional `soundStopOnUnlock` (`ACTION_USER_PRESENT` stop) and `ALARM` preset on `AudioAttributes.USAGE_ALARM`.
 
 ### Phase 2 — HyperOS 3 system controls
 
@@ -247,8 +259,8 @@ Each must expose its required permission or Shizuku state. Do not show success u
    - Disable rule or stop engine: verify geofences are unregistered from Google Play Services and status reflects `Unregistered`.
 10. **Encrypted backup and localized-history device smoke test**
     - App language switching passed Xiaomi physical-device validation.
-    - Export a normal JSON backup; verify webhook URL/headers/body are absent and imported rules are disabled.
-    - Export an encrypted full backup with a six-character-or-longer password; verify plaintext secrets are absent from file, wrong password leaves rules unchanged, and correct password restores secrets plus enabled state.
+    - Export a basic (plain JSON) backup; verify phone numbers, SMS sender filters, webhook details, JSON command source, and calendar accounts are absent and imported rules are disabled.
+    - Export an encrypted full backup (format v2) with an 8-character-or-longer password; verify plaintext secrets are absent from file, wrong password leaves rules unchanged, and correct password restores secrets plus enabled state. Also confirm a legacy v1 backup (`6+` character password) still restores.
     - Share/import one encrypted rule and verify its full configuration is restored.
     - Execute notification, SMS, and location actions in Turkish, then verify History results and newly generated automatic rule names are Turkish. Verify custom rule names are unchanged.
 11. **Media and music device validation**

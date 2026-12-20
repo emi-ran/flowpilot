@@ -283,7 +283,7 @@ internal fun DecryptBackupDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = password.length >= BackupManager.MIN_PASSWORD_LENGTH,
+                enabled = password.length >= BackupManager.LEGACY_MIN_PASSWORD_LENGTH,
                 onClick = { onDecrypt(password) },
             ) {
                 Text(stringResource(R.string.backup_decrypt_button))

@@ -189,7 +189,7 @@
     <string name="preset_bedtime_desc" formatted="false">At 23:30, turns on dark theme, Do Not Disturb, silent profile, and lowers screen brightness to 10%.</string>
 
     <string name="preset_full_battery_title" formatted="false">Full Battery Alert (100%)</string>
-    <string name="preset_full_battery_desc" formatted="false">When charging and battery reaches 100%, announces via TTS, shows notification, and plays an alert sound.</string>
+    <string name="preset_full_battery_desc" formatted="false">When charging and battery reaches 100%, shows a notification and plays a notification sound.</string>
     <string name="preset_full_battery_tts">Battery fully charged, please unplug the charger.</string>
     <string name="preset_full_battery_notif_title">Battery Fully Charged</string>
     <string name="preset_full_battery_notif_body" formatted="false">Battery has reached 100%. You can disconnect your charger.</string>
@@ -213,8 +213,12 @@
     <string name="preset_welcome_home_desc" formatted="false">When connected to home Wi-Fi, turns off mobile data for power saving and sets brightness to 50%.</string>
 
     <string name="preset_sms_location_title">SMS Emergency Location Responder</string>
-    <string name="preset_sms_location_desc">When incoming SMS matches keyword, turns on GPS, waits 5 seconds for satellite lock, and replies with live Google Maps coordinates.</string>
+    <string name="preset_sms_location_desc">When incoming SMS matches the keyword, turns on GPS, waits 5 seconds for satellite lock, and replies with live Google Maps coordinates. Add a trusted sender filter before enabling.</string>
     <string name="preset_sms_location_message" formatted="false">My current location: ${location.maps_url} (Battery: %${batteryPercent})</string>
+    <string name="preset_home_wifi_placeholder">Home Wi-Fi</string>
+    <string name="preset_sms_location_keyword">WHEREAREYOU</string>
+    <string name="preset_find_phone_title">Find My Phone Alarm</string>
+    <string name="preset_find_phone_desc">When an SMS contains FINDMYPHONE, sets alarm volume to 100%, plays the alarm until unlocked, and turns on the flashlight.</string>
 
     <string name="preset_wake_up_title">Morning Wake Up</string>
     <string name="preset_wake_up_desc" formatted="false">On weekdays between 05:00 and 10:00, unplugging the charger or turning the screen on turns off Do Not Disturb, restores normal sound, and sets brightness to 70%.</string>

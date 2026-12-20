@@ -6,6 +6,7 @@ import com.flowpilot.app.data.model.NotificationDismissScope
 import com.flowpilot.app.data.model.SoundPreset
 import com.flowpilot.app.data.model.VibrationPattern
 import java.net.URI
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -220,7 +221,7 @@ object JsonCommandParser {
                 if (!fields(setOf("url"))) return null
                 val url = p.string("url")?.takeUnless { it.isBlank() } ?: return null
                 val uri = try { URI(url.trim()) } catch (_: Exception) { return null }
-                if (uri.scheme !in setOf("http", "https") || uri.host.isNullOrBlank()) return null
+                if (uri.scheme?.lowercase(Locale.ROOT) !in setOf("http", "https") || uri.host.isNullOrBlank() || uri.userInfo != null) return null
                 ActionParameters(url = url)
             }
             ActionType.HTTP_WEBHOOK -> {

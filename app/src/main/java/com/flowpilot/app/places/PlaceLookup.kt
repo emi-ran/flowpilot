@@ -6,6 +6,7 @@ import android.location.Geocoder
 import android.location.Location
 import android.net.Uri
 import android.os.Build
+import com.flowpilot.app.BuildConfig
 import java.io.IOException
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -71,7 +72,7 @@ internal object PlaceLookup {
             connection.useCaches = false
             connection.connectTimeout = 3500
             connection.readTimeout = 4500
-            connection.setRequestProperty("User-Agent", "FlowPilot/2.4 (+https://github.com/emi-ran/flowpilot)")
+            connection.setRequestProperty("User-Agent", "FlowPilot/${BuildConfig.VERSION_NAME} (+https://github.com/emi-ran/flowpilot)")
             read(connection)
         } finally {
             connection.disconnect()
@@ -90,7 +91,7 @@ internal object PlaceLookup {
                     connection.inputStream.bufferedReader().use { reader ->
                         val buffer = CharArray(4096)
                         while (data.length < max) {
-                            val n = reader.read(buffer)
+                            val n = reader.read(buffer, 0, minOf(buffer.size, max - data.length))
                             if (n < 0) break
                             data.append(buffer, 0, n)
                         }
@@ -134,7 +135,7 @@ internal object PlaceLookup {
                 ensureActive()
                 val url = uri.toASCIIString()
                 var page = get(url, 512 * 1024)
-                if (uri.host == "maps.app.goo.gl" && uri.rawQuery != null && page.location == null &&
+                if (uri.host.equals("maps.app.goo.gl", ignoreCase = true) && uri.rawQuery != null && page.location == null &&
                     page.preview?.let { MapPreview.parse(it) } !is MapsInput.Pin) {
                     // A mobile share parameter can lead to an app handoff page instead of the place.
                     ensureActive()

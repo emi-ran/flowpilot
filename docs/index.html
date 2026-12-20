@@ -174,7 +174,7 @@
         <div class="section-head reveal">
           <p class="eyebrow" data-i18n="studio_eyebrow">İnteraktif stüdyo</p>
           <h2 data-i18n="studio_title">Kuralı seçin, cihazda nasıl çalıştığını izleyin.</h2>
-          <p class="section-desc" data-i18n="studio_desc">Aşağıdaki üç hazır kural gerçek uygulamadan alınmış ekranlar ve kavramsal kural tanımıyla gösterilir. Tanımlar serileştirilmiş dışa aktarma biçimi değildir.</p>
+          <p class="section-desc" data-i18n="studio_desc">Üç hazır kural ve kural oluşturucu sekmesi gerçek uygulamadan alınmış ekranlar ve kavramsal kural tanımıyla gösterilir. Tanımlar serileştirilmiş dışa aktarma biçimi değildir.</p>
         </div>
 
         <div class="studio reveal">
@@ -256,11 +256,11 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
               <h3 data-i18n="caps_triggers">Tetikleyiciler</h3>
             </header>
-            <p class="cap-summary" data-i18n="caps_triggers_summary">Zaman, konum, pil ve bildirim gibi olaylarla başlayın; ağ, Bluetooth, şarj tipi veya değişken gibi koşullarla sınırlayın.</p>
+            <p class="cap-summary" data-i18n="caps_triggers_summary">Zaman, konum, pil ve bildirim gibi olaylarla başlayın; iç içe AND/OR/NOT, ağ, Bluetooth, şarj tipi veya değişken koşullarıyla sınırlayın.</p>
             <details class="cap-details"><summary data-i18n="caps_examples">Örnekleri gör</summary>
             <ul class="chips">
               <li data-i18n="trig_time">Belirli saat / periyot</li>
-              <li data-i18n="trig_geofence">Geofence</li>
+              <li data-i18n="trig_geofence">Geofence · yer arama, Google Maps bağlantısı / ACTION_SEND</li>
               <li data-i18n="trig_bat_level">Pil seviyesi</li>
               <li data-i18n="trig_bat_state">Şarj bağlandı / kesildi</li>
               <li data-i18n="trig_wifi_state">Wi-Fi bağlandı / kesildi</li>
@@ -272,6 +272,7 @@
               <li data-i18n="trig_interval">Tekrarlayan zamanlama</li>
               <li data-i18n="trig_headset">Kulaklık takıldı / çıkarıldı</li>
               <li data-i18n="trig_ringer">Zil modu / Rahatsız Etmeyin</li>
+              <li data-i18n="trig_device_state">Hotspot / Wi-Fi / cihaz durumu tetikleyicileri ve koşulları</li>
             </ul>
             </details>
           </article>
@@ -296,6 +297,8 @@
               <li data-i18n="act_screen_timeout">Ekran zaman aşımı</li>
               <li data-i18n="act_clipboard">Panoya kopyala</li>
               <li data-i18n="act_dismiss">Bildirimi kapat</li>
+              <li data-i18n="act_torch">El feneri</li>
+              <li data-i18n="act_sound_stop">Kilit açınca sesi durdur (soundStopOnUnlock)</li>
             </ul>
             </details>
           </article>
@@ -325,7 +328,7 @@
         <div class="callout callout-blue json-callout reveal">
           <div>
             <h3 data-i18n="json_title">JSON komutları ve güvenlik</h3>
-            <p data-i18n="json_short">Bir kural, bildirim veya SMS içindeki JSON komutunu çalıştırabilir; komutla kapalı halde yeni kural da oluşturulabilir.</p>
+            <p data-i18n="json_short">Bir kural, bildirim veya SMS içindeki JSON komutunu (isteğe bağlı @token= önekiyle) çalıştırabilir: CREATE_RULE (kapalı başlar), SET_VARIABLE, SET_RULE_ENABLED ve revertAfterMinutes desteklenir.</p>
             <p class="json-warning" data-i18n="json_warning">Filtreler göndereni doğrulamaz. Eşleşen içerik arama, SMS veya bağlantı değişikliği başlatabilir; güvenilir kaynaklar ve dar filtreler kullanın.</p>
             <a href="https://github.com/emi-ran/flowpilot/blob/main/skills/flowpilot-json-command/references/json-commands.md" data-i18n="json_link">Komut sözleşmesi ve güvenlik ayrıntıları →</a>
           </div>
@@ -501,8 +504,8 @@
 
             <div class="callout callout-green reveal">
               <p class="callout-tag" data-i18n="callout_backup_tag">Yedek ve gizlilik</p>
-              <h4 data-i18n="callout_backup_title">Şifreli tam yedek</h4>
-              <p data-i18n-html="callout_backup_desc">Normal JSON dışa aktarma webhook URL, başlık ve gövdelerini, JSON komut kaynak şablonunu ve telefon numaralarını temizler; başka kişisel veriler kalabilir. Paylaşmadan önce inceleyin. Normal JSON ile içe aktarılan kurallar kapalıdır. Parola ile şifreli tam yedek sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p>
+              <h4 data-i18n="callout_backup_title">Temel yedek ve parolalı tam yedek</h4>
+              <p data-i18n-html="callout_backup_desc"><strong>Temel yedek</strong> telefon numaralarını, SMS gönderen filtrelerini, webhook bilgilerini, JSON komut kaynağını ve takvim hesaplarını kaydetmez; SMS metni, Wi-Fi adları ve konumlar dosyada kalır. Yalnızca güvendiğiniz kişilerle paylaşın. İçe aktarılan kurallar kapalı kalır. <strong>Parolalı tam yedek</strong> (8+ karakter parola, PBKDF2-HMAC-SHA256 600 bin, biçim v2) sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p>
             </div>
 
             <div class="callout callout-warn reveal">
@@ -561,11 +564,11 @@
           </details>
           <details>
             <summary data-i18n="faq_3_q">Verilerim nereye gidiyor?</summary>
-            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_3_a">Kurallar cihazda saklanır; telemetri veya analitik yoktur. Release sürümü GitHub Releases API'sini varsayılan olarak otomatik kontrol eder; Ayarlar'dan kapatılabilir. Yapılandırdığınız webhook, SMS ve paylaşım da veri gönderebilir.</p></div></div>
+            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_3_a">Kurallar cihazda saklanır; telemetri veya analitik yoktur. Release sürümü GitHub Releases API'sini varsayılan olarak otomatik kontrol eder; Ayarlar'dan kapatılabilir. main dalında (v2.4.0 sonrası sürümde) isteğe bağlı, anahtarsız yer arama sorguları Photon / OpenStreetMap servisine gönderilir. Yapılandırdığınız webhook, SMS ve paylaşım da veri gönderebilir.</p></div></div>
           </details>
           <details>
             <summary data-i18n="faq_4_q">Yedekleme nasıl çalışıyor?</summary>
-            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_4_a">Normal JSON dışa aktarma webhook URL, başlık ve gövdelerini, JSON komut kaynak şablonunu ve telefon numaralarını temizler; başka hassas veriler kalabilir. Paylaşmadan önce inceleyin ve içe aktardıktan sonra kaynak şablonunu yeniden girin. Normal JSON ile içe aktarılan kurallar kapalıdır. Parola ile AES-256-GCM şifreli tam yedek sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p></div></div>
+            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_4_a">Temel yedek (düz JSON) telefon numaralarını, SMS gönderen filtrelerini, webhook bilgilerini, JSON komut kaynağını ve takvim hesaplarını kaydetmez; SMS metni, Wi-Fi adları ve konumlar dosyada kalır. Yalnızca güvendiğiniz kişilerle paylaşın ve içe aktardıktan sonra eksik alanları yeniden girin; içe aktarılan kurallar kapalı kalır. Parolalı tam yedek (8+ karakter parola, PBKDF2-HMAC-SHA256 600 bin, AES-256-GCM, biçim v2) sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.</p></div></div>
           </details>
           <details>
             <summary data-i18n="faq_5_q">Hangi Android sürümlerini destekliyor?</summary>

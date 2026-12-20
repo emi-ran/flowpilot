@@ -84,7 +84,7 @@ Most Android automation tools force you to choose between steep complexity, heav
     </td>
     <td width="50%">
       <h3>🔐 JSON Export &amp; Encrypted Backups</h3>
-      <p>JSON exports remove webhook URL, headers, and body but may retain other personal data; review before sharing. Protect full backups with <b>AES-256-GCM password encryption</b> (PBKDF2 with 600,000 iterations).</p>
+      <p>Basic (plain JSON) exports leave out phone numbers, SMS sender filters, webhook details, JSON command source, and calendar accounts; SMS text, Wi-Fi names, and locations stay in the file, so review before sharing. Protect full backups with <b>AES-256-GCM password encryption</b> (PBKDF2 with 600,000 iterations, 8+ character password).</p>
     </td>
   </tr>
 </table>
@@ -171,7 +171,7 @@ A rule can combine up to five independently configured triggers with OR semantic
 - 💡 **Screen & State:** Screen turned on/off, device unlocked.
 - ⏰ **Schedule & Time:** Daily, weekdays, weekends, or specific days and exact times, or repeating every N minutes/hours with an optional time window.
 - 📶 **Connectivity:** Wi-Fi connected/disconnected (any or target SSID), Bluetooth device connected/disconnected.
-  - **Device states** can be used as triggers and conditions. For example, choose Hotspot turned on, check Wi-Fi is on, then turn Wi-Fi off. Hotspot monitoring uses Android 16+ Wi-Fi tethering events. Changing the hotspot needs Shizuku. Volume and brightness use the closest supported step. Opening the engine does not replay current settings.
+  - **Device states** can be used as triggers and conditions (including Wi-Fi, mobile data, airplane mode, hotspot on Android 16+, NFC, Battery Saver, auto-brightness, dark theme, auto-rotate, location, volume, brightness, screen timeout, and locking). For example, choose Hotspot turned on, check Wi-Fi is on, then turn Wi-Fi off. Hotspot monitoring uses Android 16+ Wi-Fi tethering events. Changing the hotspot needs Shizuku. Volume and brightness use the closest supported step. Opening the engine does not replay current settings.
   - **Named Maps links** use selected markers, structured place metadata or a unique Android address match. Check any result marked as an address match before saving.
   - **Wi-Fi turned on/off** follows the switch even if no network connects. In a new automation, choose a trigger and action yourself or select a preset. The conditions picker hides matching trigger states. Area conditions need a recent accurate location fix.
 - 🎧 **Headset:** Headset connected/disconnected for wired, USB and Bluetooth audio outputs. Fires when the first headset output appears and when the last one is removed (extra devices and the built-in speaker are ignored); no permission needed and nothing is replayed at startup.
@@ -200,7 +200,7 @@ Rules execute only when their conditions pass. Combine them with AND or OR, nest
 - 📶 **Wi-Fi Network:** Require connection to a specific Wi-Fi network (SSID).
 - 🎧 **Bluetooth Device / Headset:** Require a chosen (or any) Bluetooth device, or wired/USB/Bluetooth headphones, to be connected.
 - 🔕 **Do Not Disturb, Ringer Mode, Airplane Mode:** Require DND to be on, the ringer to be normal/vibrate/silent, or Airplane mode to be on.
-- 🌐 **Radios and Location:** Require Mobile data, the Wi-Fi radio or Location to be on.
+- 🌐 **Radios and Location:** Require Mobile data, the Wi-Fi radio, Location, NFC, Battery Saver, or Auto-brightness to be on.
 - 🔌 **Charger Type / Battery Temperature:** Require AC, USB or wireless charging, or the battery to be at or above a temperature.
 - 🏷️ **Labels:** Tag rules and filter the home list by label.
 - 📱 **App in foreground:** Run only while a chosen app is on screen (Usage Access).
@@ -215,7 +215,7 @@ Chain multiple actions in any custom sequence with drag-and-drop ordering and in
 When a rule is incomplete, Save points to the invalid trigger or action and explains what to correct.
 
 - 🌐 **Connectivity (via Shizuku):** Toggle Wi-Fi, Mobile Data, Airplane Mode, Bluetooth, GPS Location, and Wi-Fi Hotspot (Android 16+).
-- 🖥️ **Display & Device:** Toggle Flashlight (Torch), Dark Theme (Shizuku), Auto-rotate, Brightness level, Lock Screen (Shizuku), and Force Stop App (Shizuku).
+- 🖥️ **Display & Device:** Toggle Flashlight (Torch), Dark Theme (Shizuku), Auto-rotate, Auto-brightness, Brightness level, Lock Screen (Shizuku), Battery Saver (Shizuku or `WRITE_SECURE_SETTINGS`), NFC (Shizuku), and Force Stop App (Shizuku).
 - 🔊 **Sound & Alerts:** Do Not Disturb (DND) toggle, Sound Profiles (Normal / Vibrate / Silent), Media, Notification and Alarm Volume (0–100%), Play Sound (Notification, Alarm on the alarm stream, Ringtone, or Custom audio; 1–60s duration, optional stop when unlocked), Haptic Patterns (Pulse, Double Tap, Alert, Heartbeat, Triple Tap, SOS), and Rich Notifications. Each volume action has its own saved percentage per rule. The device's minimum and discrete volume steps limit achievable levels; a request below the minimum or a failed system readback is reported as a failure. Notification and ringtone volumes may be linked by the device.
 - 🎵 **Media Controls:** Play, pause, play/pause toggle, next track, or previous track, optionally targeting a selected media app. Notification access is required to access media sessions; availability depends on the player.
 - 🔔 **Dismiss Notification:** For rules triggered by a received notification, dismiss that notification or every active notification from the same app. Needs notification access and a connected listener; the notification key is a transient event value that is never stored or logged, and removal is requested but not verified. Rules using it must have a Notification received trigger.
@@ -275,7 +275,7 @@ FlowPilot is engineered with an uncompromised commitment to user privacy:
 - 🔄 **Optional Update Checks:** Release builds automatically check the public GitHub Releases API by default, at most once a day, without sending an account or device identifier. Disable automatic checks in Settings; manual checks remain available. Debug builds do not check.
 - 📵 **No Cloud Synchronization:** FlowPilot does not automatically synchronize rules, logs, or secrets to a cloud account. User-configured actions can send selected data to external recipients.
 - 🛡️ **Android Keystore Protection:** Webhook secrets, tokens, and sensitive headers are encrypted with AES-256-GCM using Android Keystore keys, hardware-backed when supported by the device.
-- 🙈 **Log & Diagnostic Sanitization:** Execution history and logs mask or exclude sensitive content; persistent diagnostics store non-content enums and bounded numeric metadata. Configured values, including phone numbers and webhook fields, can remain visible in the editor; standard (non-encrypted) exports redact phone numbers and webhook fields.
+- 🙈 **Log & Diagnostic Sanitization:** Execution history and logs mask or exclude sensitive content; persistent diagnostics store non-content enums and bounded numeric metadata. Configured values, including phone numbers and webhook fields, can remain visible in the editor; basic (non-encrypted) exports leave out phone numbers, SMS sender filters, webhook details, JSON command source, and calendar accounts.
 
 ### Transparent Permission Disclosures
 FlowPilot declares sensitive permissions solely to power explicit automation features:
@@ -313,8 +313,8 @@ If any check fails, do not install the APK. Gradle dependency checksums, reposit
 
 | Mode | Format | Security | Ideal For |
 | :--- | :--- | :--- | :--- |
-| **Sanitized JSON** | Plain JSON | Webhook URL/headers/body, JSON command source and phone numbers redacted; other personal data may remain | Export after reviewing remaining content before sharing |
-| **Encrypted Backup** | Encrypted Container | **AES-256-GCM + PBKDF2** (600k iterations, salt + IV, 8+ character password) | Full backup including secrets, phone numbers, and enabled states |
+| **Basic backup** | Plain JSON | Leaves out phone numbers, SMS sender filters, webhook details, JSON command source, and calendar accounts; SMS text, Wi-Fi names, and locations remain | Export after reviewing remaining content before sharing |
+| **Full backup with password** | Encrypted Container | **AES-256-GCM + PBKDF2** (600k iterations, salt + IV, 8+ character password) | Full backup including secrets, phone numbers, and enabled states |
 
 Restoring is effortless: choose your file, enter your password, and select **Merge** or **Replace**. Secrets are automatically re-encrypted with your new device's local Android Keystore.
 
@@ -332,8 +332,10 @@ FlowPilot
 │   ├── actions/          # Executors: Shizuku, Audio, TTS, Webhook, SMS, System
 │   ├── analysis/         # AutomationConflictAnalyzer and logic checks
 │   ├── data/             # Models, JSON Serialization, DataStore Repositories, Backups
+│   ├── diagnostics/      # ReasonCode, DiagnosticText, RuleDiagnostics, RunReportFormatter
 │   ├── engine/           # Foreground AutomationService, Receivers, Sensor Trackers
 │   ├── permission/       # Capability checks and setup state
+│   ├── places/           # Keyless place search (Android Geocoder + Photon) and Maps link parsing
 │   ├── quicksettings/    # System Quick Settings Tile Service
 │   ├── shortcut/         # Per-rule home-screen shortcuts
 │   ├── ui/               # Jetpack Compose UI (Material 3 Theme, Screens, Components, Tutorial Overlay)

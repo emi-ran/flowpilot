@@ -55,10 +55,10 @@ For suspected security vulnerabilities, follow [SECURITY.md](SECURITY.md) and us
 ## Localization / Translations
 
 FlowPilot currently supports:
-- English (`app/src/main/res/values/strings.xml`)
-- Turkish (`app/src/main/res/values-tr/strings.xml`)
+- English (`app/src/main/res/values/strings.xml`, `app/src/main/res/values/backup_disclosure.xml`)
+- Turkish (`app/src/main/res/values-tr/strings.xml`, `app/src/main/res/values-tr/backup_disclosure.xml`)
 
-When adding new UI strings, always declare keys in both files. New language contributions (`values-<lang>/strings.xml`) are warmly welcome!
+When adding new UI strings, always declare keys in both language files (`strings.xml`, and `backup_disclosure.xml` for backup disclosure text). New language contributions (`values-<lang>/strings.xml`) are warmly welcome!
 
 ---
 
