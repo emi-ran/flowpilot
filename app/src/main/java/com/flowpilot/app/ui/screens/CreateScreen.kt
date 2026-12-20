@@ -680,15 +680,15 @@ fun CreateScreen(
                 .padding(padding)
         ) {
             TopAppBar(
-                title = { Text(stringResource(R.string.create_title), fontWeight = FontWeight.Bold) },
-                navigationIcon = { IconButton(done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
-                actions = {
-                    if (actions.isNotEmpty() && triggerItems.isNotEmpty()) {
-                        IconButton({ showRunConfirm = true }) {
-                            Icon(Icons.Default.PlayArrow, stringResource(R.string.test_actions_title), tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
+                title = {
+                    Text(
+                        stringResource(R.string.create_title),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 },
+                navigationIcon = { IconButton(done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         Column(
@@ -1740,7 +1740,10 @@ private fun WebhookTemplateVariablesDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.webhook_vars_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
                     stringResource(R.string.create_webhook_vars_hint),
                     style = MaterialTheme.typography.bodyMedium,

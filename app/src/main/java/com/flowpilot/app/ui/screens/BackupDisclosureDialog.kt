@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -207,7 +208,10 @@ private fun BackupTypeOption(
     leadingIcon: ImageVector? = null,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
         shape = RoundedCornerShape(14.dp),
         color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
@@ -221,7 +225,8 @@ private fun BackupTypeOption(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (leadingIcon != null) {
-                        Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp).padding(end = 4.dp))
+                        Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(4.dp))
                     }
                     Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }

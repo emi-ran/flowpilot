@@ -544,7 +544,14 @@ fun DetailScreen(
                 .padding(padding)
         ) {
             TopAppBar(
-                title = { Text(stringResource(R.string.edit_title), fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        stringResource(R.string.edit_title),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                },
                 navigationIcon = { IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
                 actions = {
                     IconButton(
@@ -894,16 +901,6 @@ fun DetailScreen(
                     Icon(Icons.Default.Add, null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.btn_add_action))
-                }
-                if (actions.isNotEmpty()) {
-                    SecondaryActionButton(
-                        onClick = { showRunConfirm = true },
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.btn_test))
-                    }
                 }
             }
 

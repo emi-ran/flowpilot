@@ -1640,7 +1640,14 @@ fun <T> ModernChoiceDialog(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { Text(title, fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            title,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     navigationIcon = {
                         val closeDesc = stringResource(R.string.content_desc_close)
                         IconButton(
@@ -1865,10 +1872,12 @@ private fun CategorySectionHeader(
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = title.uppercase(),
+            text = title.uppercase(java.util.Locale.getDefault()),
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         Surface(
@@ -2096,7 +2105,14 @@ fun AppPicker(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.choose_app_title), fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            stringResource(R.string.choose_app_title),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
                     navigationIcon = { IconButton(onDismiss) { Icon(Icons.Default.Close, stringResource(R.string.content_desc_close)) } },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                 )
