@@ -93,6 +93,7 @@ class CommandUserService : ICommandService.Stub {
             "cmd location set-location-enabled true",
             "cmd location set-location-enabled false",
             "input keyevent 26",
+            "input keyevent 120",
             "settings put system POWER_SAVE_MODE_OPEN 1",
             "settings put system POWER_SAVE_MODE_OPEN 0",
             "settings put global low_power 1",
