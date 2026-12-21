@@ -67,6 +67,27 @@ class ImportValidatorTest {
         assertRejected(volumes.copy(alarmVolumePercent = 101))
     }
 
+    @Test fun legacyDeviceStateTriggerTargetsAreValidatedAtImport() {
+        // A legacy rule whose stateValue is outside the device-state range used
+        // to pass validation, get persisted, and then throw from
+        // DeviceState.init on every normalizedTriggers() call (home list,
+        // editor, engine), making the rule hard to even delete from the UI.
+        val volume = rule(trigger = TriggerEvent.MEDIA_VOLUME, actions = listOf(ActionType.TORCH_ON))
+        ImportValidator.validate(listOf(volume.copy(stateValue = 0)))
+        ImportValidator.validate(listOf(volume.copy(stateValue = 50)))
+        ImportValidator.validate(listOf(volume.copy(stateValue = 100)))
+        assertRejected(volume.copy(stateValue = -1))
+        assertRejected(volume.copy(stateValue = 101))
+        assertRejected(volume.copy(stateValue = 999))
+
+        val timeout = rule(trigger = TriggerEvent.SCREEN_TIMEOUT, actions = listOf(ActionType.TORCH_ON))
+        ImportValidator.validate(listOf(timeout.copy(stateValue = 15)))
+        ImportValidator.validate(listOf(timeout.copy(stateValue = 60)))
+        ImportValidator.validate(listOf(timeout.copy(stateValue = 600)))
+        assertRejected(timeout.copy(stateValue = 45))
+        assertRejected(timeout.copy(stateValue = 0))
+    }
+
     @Test
     fun alarmDaysAcceptCalendarValuesAndRejectOutOfRangeValues() {
         val alarm = rule(actions = listOf(ActionType.CREATE_ALARM))

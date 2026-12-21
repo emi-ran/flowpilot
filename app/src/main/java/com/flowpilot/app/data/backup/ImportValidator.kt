@@ -166,6 +166,7 @@ internal object ImportValidator {
         }
         rules.forEach { r ->
             checkStrings(json.encodeToJsonElement(Automation.serializer(), r))
+            require(com.flowpilot.app.data.model.validStateTarget(r.triggerEvent.name, r.stateValue)) { "Invalid device-state target" }
             r.flow?.let { flow ->
                 require(flow.waitMinutes in 0..1440 && flow.holdMinutes.size <= TriggerDefinitions.MAX_TRIGGERS && flow.holdMinutes.all { it in 0..1440 }) { "Invalid flow duration" }
                 require(flow.elseActions.size <= MAX_ITEMS) { "Too many flow actions" }

@@ -4,6 +4,10 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Reject imported legacy device-state triggers with out-of-range target values (for example `MEDIA_VOLUME` above 100) instead of persisting a rule that crashes when its triggers are normalized.
+
+### Added
 - Add flow options for waiting, conditional branches, sustained hotspot/flashlight states and pending flow cancellation.
 
 
