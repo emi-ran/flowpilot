@@ -149,19 +149,30 @@ fun Modifier.actionDragHandle(
 ): Modifier {
     if (reorderState.actionsCount() <= 1) return this
     return this.pointerInput(reorderState) {
+        // The handle icon and the header row both carry this modifier. Only the detector that
+        // started the drag may drive or end it; otherwise the outer one sees the inner one's
+        // consumed events, cancels, and kills the drag as soon as the finger moves.
+        var owns = false
         detectDragGesturesAfterLongPress(
             onDragStart = {
-                reorderState.startDrag(getIndex())
+                if (reorderState.draggedIndex == null) {
+                    owns = true
+                    reorderState.startDrag(getIndex())
+                }
             },
             onDragEnd = {
-                reorderState.endDrag()
+                if (owns) reorderState.endDrag()
+                owns = false
             },
             onDragCancel = {
-                reorderState.endDrag()
+                if (owns) reorderState.endDrag()
+                owns = false
             },
             onDrag = { change, dragAmount ->
-                change.consume()
-                reorderState.onDrag(dragAmount.y)
+                if (owns) {
+                    change.consume()
+                    reorderState.onDrag(dragAmount.y)
+                }
             }
         )
     }
