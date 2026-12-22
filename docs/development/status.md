@@ -1,8 +1,9 @@
 # FlowPilot Status
 
-Last updated: 2026-12-19
+Last updated: 2026-12-22
 
 ## Build state
+- `2.6.0` (version code 12) release prepared on `2026-12-22`: rule tiles, wait/if-else flows and fixes (PRs #114-#119); see `CHANGELOG.md`.
 - Keyless place search keeps provider names and coordinates together. Unit coverage includes address-only results, duplicate matches, preview feature IDs and existing rule persistence. Physical upgrade testing requires an APK signed by the original publisher.
 - `v2.4.0` (version code 10) was tagged on `2026-12-16`; see `CHANGELOG.md` for contents. Most additions since `2.3.0` are covered by unit tests only.
 - Unreleased changes on `main` after `v2.4.0`: PR #107 (`soundStopOnUnlock` and `ALARM` preset on `AudioAttributes.USAGE_ALARM`) and PR #111 (keyless place search, Maps link parsing, and device-state triggers/conditions).
@@ -85,7 +86,7 @@ Last updated: 2026-12-19
 ## Implemented; device validation partial or pending
 
 - Per-rule pinned home-screen shortcuts: Edit → Advanced requests a `ShortcutManagerCompat` pin with only the rule id; `RuleShortcutActivity` reloads the rule, blocks missing/disabled rules, and confirms before running. `ManualRuleRunner` is shared with editor test runs, so shortcut runs bypass trigger/conditions/cooldown and the engine pause state while recording redacted history and leaving enabled/last-trigger state unchanged. Full local gate passes. Verified on Xiaomi 15T Pro / HyperOS 3: a denied Home screen shortcuts app-op opens the MIUI permission page, granting it allows pinning, the shortcut runs an enabled rule after confirmation, and a disabled rule is blocked with the Open FlowPilot offer.
-- Per-rule Quick Settings tiles (10 slots, unreleased): verified on Xiaomi 15T Pro / HyperOS 3 (2026-12-20): the system add dialog, the added tile and one-tap run. HyperOS shows the tile as icon only. One-tap run also confirmed on an unlocked and locked device by the maintainer (2026-12-22). Not yet verified: removing a tile, and two rule tiles side by side.
+- Per-rule Quick Settings tiles (10 slots, `2.6.0`): verified on Xiaomi 15T Pro / HyperOS 3 (2026-12-20): the system add dialog, the added tile and one-tap run. HyperOS shows the tile as icon only. One-tap run also confirmed on an unlocked and locked device by the maintainer (2026-12-22). Not yet verified: removing a tile, and two rule tiles side by side.
 
 - Notification listener recovery (2.2.1+): `FlowPilotNotificationListener.ensureBound` is called during rule reconciliation whenever enabled rules need notification or media triggers, on permission refresh when access is granted but disconnected, and about one second after `onListenerDisconnected` on a companion-level scope that survives service `onDestroy`. `NotificationListenerConnectionTracker` tracks active listener instances by identity so an overlapping teardown does not clear a live replacement connection. `NotificationListenerRebindGate` backs off from 30 seconds up to 5 minutes while disconnected, resets on connect, and does not consume the retry window when access is missing; Android 11+ opens FlowPilot's notification access detail page directly when access is already granted. HyperOS `com.miui.misound` volume/headphone UI posts and FlowPilot's own release/debug packages are dropped before queueing. Unit coverage lives in `NotificationListenerRebindGateTest` and `NotificationPackageFilterTest`.
 
