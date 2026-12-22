@@ -90,6 +90,7 @@ import com.flowpilot.app.analysis.AutomationConflictAnalyzer
 import com.flowpilot.app.ui.components.ConflictWarningDialog
 import com.flowpilot.app.ui.components.rememberCalendarSelectionState
 import com.flowpilot.app.shortcut.RuleShortcutManager
+import com.flowpilot.app.ui.components.RuleTileButton
 import kotlinx.coroutines.launch
 
 @Composable
@@ -1042,6 +1043,12 @@ private fun DetailEditor(
                                     ),
                                 )
                             }
+                            Spacer(Modifier.height(8.dp))
+                            RuleTileButton(
+                                ruleId = initialRule.id,
+                                ruleName = name.ifBlank { initialRule.name },
+                                rules = existingRules.map { it.rule },
+                            )
                         }
                     }
                 }

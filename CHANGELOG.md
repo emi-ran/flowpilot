@@ -9,6 +9,7 @@ All notable FlowPilot changes are documented here.
 - Allow the screenshot action's `input keyevent 120` command in the Shizuku shell allowlist; it previously failed with "command not allowed" on every run.
 
 ### Added
+- Run selected automations from their own Quick Settings tiles (up to 10), each with an icon picked from a built-in set. A tile asks for confirmation like the home screen shortcut; on a locked device it asks to unlock first.
 - Add flow options for waiting, conditional branches, sustained hotspot/flashlight states and pending flow cancellation.
 
 

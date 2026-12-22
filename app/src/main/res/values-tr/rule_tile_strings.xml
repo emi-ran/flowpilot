@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rule_tile_add">Kontrol paneline ekle</string>
+    <string name="rule_tile_remove">Kontrol panelinden kaldır</string>
+    <string name="rule_tile_removed">Kontrol panelinden kaldırıldı</string>
+    <string name="rule_tile_added">Kontrol paneline eklendi</string>
+    <string name="rule_tile_manual">Kontrol panelini düzenleyip “FlowPilot %1$d” kutucuğunu ekleyin</string>
+    <string name="rule_tile_full_title">Tüm kutucuklar dolu. Hangisi değiştirilsin?</string>
+    <string name="rule_tile_run">Çalıştır</string>
+    <string name="rule_tile_disabled">Devre dışı</string>
+</resources>

@@ -254,6 +254,118 @@
             </intent-filter>
         </service>
 
+        <!-- Per-rule tiles; each stays disabled until a rule is assigned (RuleTileSlots). -->
+        <service
+            android:name=".quicksettings.RuleTile1"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 1"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile2"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 2"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile3"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 3"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile4"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 4"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile5"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 5"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile6"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 6"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile7"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 7"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile8"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 8"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile9"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 9"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".quicksettings.RuleTile10"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_widget_bolt"
+            android:label="FlowPilot 10"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Home Screen AppWidget for FlowPilot quick control -->
         <receiver
             android:name=".widget.FlowPilotWidgetProvider"

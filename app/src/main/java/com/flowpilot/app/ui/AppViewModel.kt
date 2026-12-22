@@ -545,6 +545,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         geofenceLongitude: Double = 0.0,
         geofenceRadiusMeters: Int = 150,
         ruleId: String = UUID.randomUUID().toString(),
+        onSaved: () -> Unit = {},
     ) {
         launchRulesWrite {
             repository.add(
@@ -638,6 +639,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 id = ruleId,
             )
             startEngine()
+            onSaved()
         }
     }
 
@@ -653,6 +655,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setEnabled(id: String, enabled: Boolean) {
+        // The write re-encrypts every rule, so move the switch now; the stored value confirms it.
+        automations.value = automations.value.map {
+            if (it.rule.id == id) it.copy(rule = it.rule.copy(enabled = enabled)) else it
+        }
         launchRulesWrite {
             repository.setEnabled(id, enabled)
             refreshPermissions()

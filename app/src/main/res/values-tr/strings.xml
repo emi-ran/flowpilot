@@ -480,7 +480,7 @@
     <string name="shortcut_unsupported">Başlatıcınız sabitlenmiş kısayolları desteklemiyor</string>
     <string name="shortcut_confirm_title">\"%1$s\" çalıştırılsın mı?</string>
     <string name="shortcut_confirm_desc">Bu, otomasyonu şimdi çalıştırır. Tetikleyici ve koşullar atlanır; bekleme süresi ve motorun duraklatılmış durumu engellemez.</string>
-    <string name="shortcut_disabled_desc">Bu otomasyon devre dışı. Kısayoldan çalıştırmadan önce FlowPilot\'tan etkinleştirin.</string>
+    <string name="shortcut_disabled_desc">Bu otomasyon devre dışı. Kısayol veya kutucuktan çalıştırmadan önce FlowPilot\'tan etkinleştirin.</string>
     <string name="shortcut_running">Eylemler çalıştırılıyor…</string>
     <string name="shortcut_missing">Bu otomasyon artık mevcut değil.</string>
     <string name="msg_add_action_to_test">Test etmek için en az bir eylem ekleyin</string>
