@@ -188,6 +188,13 @@ internal object ImportValidator {
             r.triggerDefinitions?.let { definitions ->
                 require(definitions.version == 1) { "Unsupported trigger version" }
                 require(definitions.items.size in 1..TriggerDefinitions.MAX_TRIGGERS) { "Invalid trigger count" }
+                require(
+                    definitions.items.all {
+                        it !is com.flowpilot.app.data.model.TriggerDefinition.DeviceState ||
+                            (it.event in com.flowpilot.app.data.model.deviceEvents &&
+                                com.flowpilot.app.data.model.validStateTarget(it.event.name, it.target))
+                    },
+                ) { "Invalid device-state trigger" }
                 // Validate each isolated payload using exactly the legacy trigger contracts.
                 listOf(r).triggerViews().forEach { validate(listOf(it.copy(flow = null)), validateTtsFields = false) }
                 return@forEach

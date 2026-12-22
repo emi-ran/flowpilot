@@ -9,8 +9,6 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.flowpilot.app.R
 import com.flowpilot.app.data.AutomationRepository
-import com.flowpilot.app.shortcut.RuleShortcutActivity
-import com.flowpilot.app.shortcut.RuleShortcutManager
 import com.flowpilot.app.ui.util.localizedForAppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,8 +19,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /**
- * One Quick Settings button bound to a saved rule. A tap opens the same confirmation gate as a
- * home screen shortcut, so manual-run behaviour is identical; a locked device must unlock first.
+ * One Quick Settings button bound to a saved rule. A tap runs it straight away through
+ * [RuleTileRunActivity]; a locked device must unlock first.
  */
 abstract class RuleTileService(private val slot: Int) : TileService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -65,16 +63,17 @@ abstract class RuleTileService(private val slot: Int) : TileService() {
     override fun onClick() {
         super.onClick()
         val ruleId = RuleTileSlots.ruleId(applicationContext, slot) ?: return
-        if (isLocked) unlockAndRun { open(ruleId) } else open(ruleId)
+        // SystemUI asks for the unlock itself and then launches. Going through unlockAndRun
+        // first loses the callback on some devices, so nothing opens after unlocking.
+        open(ruleId)
     }
 
     @SuppressLint("StartActivityAndCollapseDeprecated")
     private fun open(ruleId: String) {
-        val intent = Intent(this, RuleShortcutActivity::class.java)
-            .setAction(RuleShortcutManager.ACTION_RUN_RULE)
-            // Distinct data keeps a reassigned tile from resurfacing the previous rule's dialog.
+        val intent = Intent(this, RuleTileRunActivity::class.java)
+            // Distinct data keeps a reassigned tile from reusing the previous rule's intent.
             .setData(Uri.parse("flowpilot://tile/$slot/${Uri.encode(ruleId)}"))
-            .putExtra(RuleShortcutManager.EXTRA_RULE_ID, ruleId)
+            .putExtra(RuleTileRunActivity.EXTRA_RULE_ID, ruleId)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startActivityAndCollapse(

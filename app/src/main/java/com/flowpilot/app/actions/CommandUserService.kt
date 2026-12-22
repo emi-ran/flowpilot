@@ -75,6 +75,13 @@ class CommandUserService : ICommandService.Stub {
             return false
         }
 
+        /** Battery-optimisation exemption and the Xiaomi autostart/background app-ops, for this app only. */
+        val backgroundOptimizationCommands = listOf(
+            "cmd deviceidle whitelist +${BuildConfig.APPLICATION_ID}",
+            "cmd appops set ${BuildConfig.APPLICATION_ID} 10008 allow",
+            "cmd appops set ${BuildConfig.APPLICATION_ID} 10017 allow",
+        )
+
         val allowedCommands = setOf(
             "svc nfc enable",
             "svc nfc disable",
@@ -99,6 +106,7 @@ class CommandUserService : ICommandService.Stub {
             "settings put global low_power 1",
             "settings put global low_power 0",
             "pm grant ${BuildConfig.APPLICATION_ID} android.permission.WRITE_SECURE_SETTINGS",
+            *backgroundOptimizationCommands.toTypedArray(),
         )
     }
 }

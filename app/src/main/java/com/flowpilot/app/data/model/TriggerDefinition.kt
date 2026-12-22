@@ -68,9 +68,9 @@ sealed interface TriggerDefinition {
     }
     @Serializable
     @SerialName("DEVICE_STATE")
-    data class DeviceState(override val event: TriggerEvent, val target: Int = 30) : TriggerDefinition {
-        init { require(event in deviceEvents && validStateTarget(event.name, target)) }
-    }
+    // Validated at import (ImportValidator) and editor (isValidTriggerDefinition) boundaries
+    // so already-stored rules with out-of-range targets stay readable and editable instead of crashing.
+    data class DeviceState(override val event: TriggerEvent, val target: Int = 30) : TriggerDefinition
     @Serializable
     @SerialName("WIFI_DISABLED")
     data object WifiDisabled : TriggerDefinition {
@@ -358,6 +358,9 @@ fun Automation.normalizeTriggerStorage(): Automation = triggerDefinitions?.items
 
 /** Shared editor validity; imports apply the same ranges at the trust boundary. */
 fun TriggerDefinition.isValidTriggerDefinition(): Boolean {
+    if (this is TriggerDefinition.DeviceState) {
+        return event in deviceEvents && validStateTarget(event.name, target)
+    }
     val r = Automation(id = "", name = "", createdAt = 0).withTrigger(this)
     return when (event) {
         TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$").matches(r.appPackage)
