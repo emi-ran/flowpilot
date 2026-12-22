@@ -4,6 +4,9 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Changed
+- Flow options is a collapsible card; else actions are listed under the Do actions so a rule reads top to bottom, and editor switches match the home screen.
+
 ## [2.6.0] - 2026-12-22
 
 ### Fixed

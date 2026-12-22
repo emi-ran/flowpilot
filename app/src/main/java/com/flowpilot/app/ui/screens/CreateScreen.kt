@@ -1158,6 +1158,8 @@ fun CreateScreen(
                 }
             }
 
+            ElseActions(flow = flow, onChange = { flow = it }, configuredActions = actions)
+
             Spacer(Modifier.height(16.dp))
 
             val advancedChevronRotation by animateFloatAsState(
@@ -1494,10 +1496,7 @@ fun DeviceFlipTriggerSettings(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Switch(
-                    checked = allowScreenOff,
-                    onCheckedChange = onToggleAllowScreenOff,
-                )
+                com.flowpilot.app.ui.components.FollowSwitch(allowScreenOff, onToggleAllowScreenOff)
             }
             if (allowScreenOff) {
                 Spacer(Modifier.height(8.dp))
