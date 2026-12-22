@@ -5,6 +5,7 @@ All notable FlowPilot changes are documented here.
 ## [Unreleased]
 
 ### Fixed
+- Reject imported legacy device-state triggers with out-of-range target values (for example `MEDIA_VOLUME` above 100) instead of persisting a rule that crashes when its triggers are normalized.
 - Allow the screenshot action's `input keyevent 120` command in the Shizuku shell allowlist; it previously failed with "command not allowed" on every run.
 
 ### Added
