@@ -4,6 +4,10 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- Allow the screenshot action's `input keyevent 120` command in the Shizuku shell allowlist; it previously failed with "command not allowed" on every run.
+
+### Added
 - Add flow options for waiting, conditional branches, sustained hotspot/flashlight states and pending flow cancellation.
 
 
