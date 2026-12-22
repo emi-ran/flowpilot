@@ -4,6 +4,8 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-22
+
 ### Fixed
 - Keep the shortcut's progress dialog out of screenshots taken by the rule it runs.
 - Report well-formed JSON that is not a `CREATE_RULE` command as such instead of as a syntax error.
