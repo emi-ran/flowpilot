@@ -8,6 +8,7 @@ data class SettingReading(val value: Int, val maximum: Int = 1, val generation: 
 
 internal fun LiveSystemState.matchesDeviceSetting(type: ConditionType, target: Int): Boolean? {
     val name = type.name
+    if (!validStateTarget(name, target)) return null
     return when (type) {
         ConditionType.AIRPLANE_MODE_ON -> isAirplaneModeOn
         ConditionType.AIRPLANE_MODE_OFF -> isAirplaneModeOn?.not()

@@ -13,6 +13,15 @@ class CommandUserServiceTest {
     }
 
     @Test
+    fun backgroundOptimizationCommandsAreAllowedForThisAppOnly() {
+        CommandUserService.backgroundOptimizationCommands.forEach {
+            assertThat(CommandUserService.isCommandAllowed(it)).isTrue()
+        }
+        assertThat(CommandUserService.isCommandAllowed("cmd deviceidle whitelist +com.other.app")).isFalse()
+        assertThat(CommandUserService.isCommandAllowed("cmd appops set com.other.app 10008 allow")).isFalse()
+    }
+
+    @Test
     fun lockScreenKeyeventStaysAllowed() {
         assertThat(CommandUserService.isCommandAllowed("input keyevent 26")).isTrue()
     }

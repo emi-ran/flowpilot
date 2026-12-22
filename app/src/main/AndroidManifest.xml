@@ -155,6 +155,15 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".quicksettings.RuleTileRunActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:theme="@style/Theme.FlowPilot.Shortcut" />
+
         <!-- Automation engine foreground service (special use and location). -->
         <service
             android:name=".engine.AutomationService"

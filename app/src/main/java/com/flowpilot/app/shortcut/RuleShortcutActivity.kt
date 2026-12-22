@@ -2,6 +2,7 @@ package com.flowpilot.app.shortcut
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,10 +30,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.flowpilot.app.MainActivity
 import com.flowpilot.app.R
 import com.flowpilot.app.data.AutomationRepository
+import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.engine.ManualRuleRunner
 import com.flowpilot.app.ui.theme.FlowPilotTheme
 import com.flowpilot.app.ui.util.AppLocaleProvider
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -68,6 +71,7 @@ class RuleShortcutActivity : ComponentActivity() {
                         runner = runner,
                         language = language,
                         onFinish = ::finish,
+                        onHideDim = { window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND) },
                         onOpenApp = {
                             startActivity(Intent(this, MainActivity::class.java))
                             finish()
@@ -93,6 +97,7 @@ private fun RuleShortcutScreen(
     runner: ManualRuleRunner,
     language: String,
     onFinish: () -> Unit,
+    onHideDim: () -> Unit,
     onOpenApp: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -131,7 +136,8 @@ private fun RuleShortcutScreen(
             },
         )
         is ShortcutState.Ready -> if (running) {
-            AlertDialog(
+            // A screenshot would capture the progress dialog, so this activity stays invisible.
+            if (!current.rule.takesScreenshot()) AlertDialog(
                 onDismissRequest = {},
                 title = { Text(current.rule.normalizedName) },
                 text = {
@@ -154,6 +160,10 @@ private fun RuleShortcutScreen(
                     TextButton(onClick = {
                         running = true
                         scope.launch {
+                            if (current.rule.takesScreenshot()) {
+                                onHideDim()
+                                delay(DIALOG_EXIT_MILLIS)
+                            }
                             val result = runner.runSavedShortcut(current.rule, language)
                             val message = if (result.failureCount == 0) {
                                 context.getString(R.string.test_run_executed_success, result.successCount)
@@ -181,3 +191,8 @@ private fun RuleShortcutScreen(
         }
     }
 }
+
+private const val DIALOG_EXIT_MILLIS = 500L
+
+private fun Automation.takesScreenshot(): Boolean =
+    ActionType.TAKE_SCREENSHOT in actions + action + flow?.elseActions.orEmpty()

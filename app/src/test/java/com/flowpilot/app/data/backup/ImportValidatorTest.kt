@@ -86,6 +86,30 @@ class ImportValidatorTest {
         ImportValidator.validate(listOf(timeout.copy(stateValue = 600)))
         assertRejected(timeout.copy(stateValue = 45))
         assertRejected(timeout.copy(stateValue = 0))
+
+        // Multi-trigger DeviceState definitions are still rejected at the import boundary
+        // even though DeviceState.init no longer throws for already-stored rules.
+        assertRejected(
+            volume.copy(
+                triggerDefinitions = com.flowpilot.app.data.model.TriggerDefinitions(
+                    items = listOf(com.flowpilot.app.data.model.TriggerDefinition.DeviceState(TriggerEvent.MEDIA_VOLUME, 999)),
+                ),
+            ),
+        )
+        assertRejected(
+            timeout.copy(
+                triggerDefinitions = com.flowpilot.app.data.model.TriggerDefinitions(
+                    items = listOf(com.flowpilot.app.data.model.TriggerDefinition.DeviceState(TriggerEvent.SCREEN_TIMEOUT, 45)),
+                ),
+            ),
+        )
+        assertRejected(
+            volume.copy(
+                triggerDefinitions = com.flowpilot.app.data.model.TriggerDefinitions(
+                    items = listOf(com.flowpilot.app.data.model.TriggerDefinition.DeviceState(TriggerEvent.CHARGER_CONNECTED, 30)),
+                ),
+            ),
+        )
     }
 
     @Test

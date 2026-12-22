@@ -19,6 +19,15 @@ class ImportRuleFromJsonTest {
         enabled = true,
     )
 
+    @Test
+    fun wellFormedPlainRuleIsNotReportedAsASyntaxError() {
+        val (rule, reason) = parseCreateRuleJsonForImport(
+            """{"name":"x","triggerEvent":"CHARGER_CONNECTED","actions":["TAKE_SCREENSHOT"],"action":"TAKE_SCREENSHOT"}""",
+        )
+        assertThat(rule).isNull()
+        assertThat(reason).isEqualTo(JsonRuleImportOutcome.Reason.NOT_CREATE_RULE)
+    }
+
     private fun createRuleCommand(
         version: Int = 1,
         extraRootKey: String = "",

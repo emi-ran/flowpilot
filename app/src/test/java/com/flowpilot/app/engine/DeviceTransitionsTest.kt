@@ -56,4 +56,48 @@ class DeviceTransitionsTest {
         tracker.update(views, hotspot(0))
         assertEquals(1, tracker.update(views, hotspot(1).copy(isWifiEnabled = false)).single().matchedTriggerIndex)
     }
+
+    @Test fun invalidStoredDeviceStateRuleDoesNotCrashOrFireAndPreservesTarget() {
+        val badVolume = on.copy(id = "bad-vol", triggerEvent = TriggerEvent.MEDIA_VOLUME, stateValue = 999)
+        val badTimeout = on.copy(id = "bad-to", triggerEvent = TriggerEvent.SCREEN_TIMEOUT, stateValue = 45)
+        val badMulti = on.copy(
+            id = "bad-multi",
+            triggerDefinitions = TriggerDefinitions(items = listOf(TriggerDefinition.DeviceState(TriggerEvent.MEDIA_VOLUME, 999))),
+        )
+        val badEventMulti = on.copy(
+            id = "bad-event",
+            triggerDefinitions = TriggerDefinitions(items = listOf(TriggerDefinition.DeviceState(TriggerEvent.CHARGER_CONNECTED, 30))),
+        )
+
+        // Normalization and views must not throw and must not rewrite the stored target value.
+        val volDef = badVolume.normalizedTriggers().single() as TriggerDefinition.DeviceState
+        assertEquals(999, volDef.target)
+        assertFalse(volDef.isValidTriggerDefinition())
+
+        val toDef = badTimeout.normalizedTriggers().single() as TriggerDefinition.DeviceState
+        assertEquals(45, toDef.target)
+        assertFalse(toDef.isValidTriggerDefinition())
+
+        assertFalse(badMulti.normalizedTriggers().single().isValidTriggerDefinition())
+        assertFalse(badEventMulti.normalizedTriggers().single().isValidTriggerDefinition())
+
+        // Engine must skip invalid rules while valid rules continue to fire.
+        val tracker = DeviceTransitions()
+        val rules = listOf(badVolume, badTimeout, badMulti, badEventMulti, on).triggerViews()
+        val initial = LiveSystemState(
+            settings = mapOf(
+                "HOTSPOT" to SettingReading(0),
+                "MEDIA_VOLUME" to SettingReading(8, 15),
+                "SCREEN_TIMEOUT" to SettingReading(60_000),
+            ),
+        )
+        assertTrue(tracker.update(rules, initial).isEmpty())
+        val fired = tracker.update(rules, initial.copy(settings = initial.settings + ("HOTSPOT" to SettingReading(1))))
+        assertEquals(listOf("id"), fired.map { it.id })
+
+        // Conditions with invalid targets never match and evaluate to unavailable in trees.
+        assertFalse(RuleEvaluator.matchesConditions(listOf(RuleCondition(ConditionType.MEDIA_VOLUME, stateValue = 999)), initial))
+        assertFalse(RuleEvaluator.matchesConditions(listOf(RuleCondition(ConditionType.SCREEN_TIMEOUT, stateValue = 45)), initial))
+        assertNull(RuleEvaluator.evaluateFlowBranch(ConditionNode.Leaf(RuleCondition(ConditionType.MEDIA_VOLUME, stateValue = 999)), initial))
+    }
 }

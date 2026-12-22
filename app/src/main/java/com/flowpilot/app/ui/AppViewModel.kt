@@ -12,6 +12,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.flowpilot.app.BuildConfig
 import com.flowpilot.app.R
+import com.flowpilot.app.actions.CommandUserService
 import com.flowpilot.app.actions.JsonCommandParser
 import com.flowpilot.app.actions.ShizukuShell
 import com.flowpilot.app.data.backup.ImportStrategy
@@ -83,7 +84,7 @@ internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, Js
         is JsonCommandParser.Result.CreateRule -> parsed.rule.copy(enabled = false) to null
         is JsonCommandParser.Result.Success -> null to JsonRuleImportOutcome.Reason.NOT_CREATE_RULE
         is JsonCommandParser.Result.Error -> null to when (parsed.reason) {
-            JsonCommandParser.ErrorReason.INVALID_JSON -> JsonRuleImportOutcome.Reason.INVALID_JSON
+            JsonCommandParser.ErrorReason.INVALID_JSON -> unreadableImportReason(rawJson)
             JsonCommandParser.ErrorReason.INPUT_TOO_LARGE -> JsonRuleImportOutcome.Reason.INPUT_TOO_LARGE
             JsonCommandParser.ErrorReason.INVALID_SCHEMA -> JsonRuleImportOutcome.Reason.INVALID_SCHEMA
             JsonCommandParser.ErrorReason.UNSUPPORTED_VERSION -> JsonRuleImportOutcome.Reason.UNSUPPORTED_VERSION
@@ -91,6 +92,16 @@ internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, Js
             JsonCommandParser.ErrorReason.INVALID_PARAMETERS -> JsonRuleImportOutcome.Reason.INVALID_PARAMETERS
         }
     }
+
+/** The command reader rejects arrays and nesting, so well-formed JSON of another shape is not a syntax error. */
+private fun unreadableImportReason(rawJson: String): JsonRuleImportOutcome.Reason {
+    val root = runCatching { kotlinx.serialization.json.Json.parseToJsonElement(rawJson.trim()) }
+        .getOrNull() as? kotlinx.serialization.json.JsonObject
+        ?: return JsonRuleImportOutcome.Reason.INVALID_JSON
+    val action = (root["action"] as? kotlinx.serialization.json.JsonPrimitive)?.content
+    return if (action == JsonCommandParser.CREATE_RULE) JsonRuleImportOutcome.Reason.INVALID_SCHEMA
+    else JsonRuleImportOutcome.Reason.NOT_CREATE_RULE
+}
 
 internal suspend fun duplicateRuleResult(duplicate: suspend () -> Automation?): Result<Automation> =
     try {
@@ -448,9 +459,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (ShizukuShell.instance.hasPermission()) {
-                    ShizukuShell.instance.run("cmd deviceidle whitelist +${app.packageName}")
-                    ShizukuShell.instance.run("cmd appops set ${app.packageName} 10008 allow")
-                    ShizukuShell.instance.run("cmd appops set ${app.packageName} 10017 allow")
+                    CommandUserService.backgroundOptimizationCommands.forEach { ShizukuShell.instance.run(it) }
                 }
             } catch (_: Throwable) {}
         }
