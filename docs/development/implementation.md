@@ -417,7 +417,6 @@ Engine startup and restart do not replay previous occurrences. Following a delay
 
 Enabled rules request only their watched settings. The first valid sample seeds each trigger. A missing reading clears the previous sample. Hotspot on Android 16+ observes tethered Wi-Fi interfaces, independent of client Wi-Fi. New triggers keep independent targets in typed definitions. Maps accepts selected markers and can offer one explicitly labelled Android address match. Physical device testing is pending.
 
-
 ### Mobile network type changes
 
-The engine registers the active-data-subscription callback and one subscription-scoped display-info callback on Android 12+ only while an enabled rule needs them. The first settled reading seeds the reducer. Unknown readings reset the baseline; swapping SIMs discards queued changes and reseeds. The two-second settlement window suppresses short oscillations. LTE with an NR NSA/advanced override maps to NSA; raw NR maps to SA. These are Android display classifications, not a modem-level guarantee. The trigger requires READ_PHONE_STATE and reuses the existing Shizuku hotspot dispatcher.
+The engine registers the active-data-subscription callback and one subscription-scoped display-info callback on Android 12+ only while an enabled rule needs them. The first settled reading seeds the reducer. Sustained unknown readings reset the baseline. Swapping data SIMs discards pending changes and reseeds. The two-second settlement window suppresses short oscillations. LTE with an NR NSA/advanced override maps to NSA. Raw NR maps to SA. A carrier can display NSA when NR is available even without an active NR bearer. The trigger requires READ_PHONE_STATE and reuses the existing Shizuku hotspot dispatcher.

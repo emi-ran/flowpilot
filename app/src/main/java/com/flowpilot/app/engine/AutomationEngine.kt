@@ -808,13 +808,9 @@ class AutomationEngine(
     }
 
     private suspend fun pollMobileNetworkTransitions(liveState: LiveSystemState) {
-        val transitions = mobileNetworkTracker.drainTransitions()
-        if (transitions.isEmpty()) return
-        val rules = repository.automations.first()
-        for (transition in transitions) {
-            val matches = RuleEvaluator.evaluateMobileNetwork(rules, transition, liveState)
-            if (matches.isNotEmpty()) executeAll(matches, liveState = liveState, eventContext = EventTemplateContext.live(liveState))
-        }
+        val transition = mobileNetworkTracker.drainTransition() ?: return
+        val matches = RuleEvaluator.evaluateMobileNetwork(repository.automations.first(), transition, liveState)
+        if (matches.isNotEmpty()) executeAll(matches, liveState = liveState, eventContext = EventTemplateContext.live(liveState))
     }
 
     private suspend fun pollWifiTransitions(liveState: LiveSystemState) {

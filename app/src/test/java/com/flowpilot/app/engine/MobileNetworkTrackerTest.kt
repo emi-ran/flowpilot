@@ -26,17 +26,55 @@ class MobileNetworkTrackerTest {
         assertNull(classifyMobileNetwork(TelephonyManager.NETWORK_TYPE_IWLAN, none))
     }
 
-    @Test fun settledChangesDeduplicateAndResetOnUnknownOrSimSwitch() {
+    @Test fun seedsOnceAndSuppressesFlappingWithoutDelayingDuplicateSamples() {
         val reducer = MobileNetworkReducer()
-        assertNull(reducer.commit(FIVE_G_NSA))
-        assertNull(reducer.commit(FIVE_G_NSA))
-        assertEquals(MobileNetworkTransition(FIVE_G_NSA, FOUR_G), reducer.commit(FOUR_G))
-        assertNull(reducer.commit(FOUR_G))
-        assertEquals(MobileNetworkTransition(FOUR_G, FIVE_G_SA), reducer.commit(FIVE_G_SA))
-        assertNull(reducer.commit(null))
-        assertNull(reducer.commit(FOUR_G))
-        reducer.reset()
-        assertNull(reducer.commit(FIVE_G_NSA))
+        val sim = reducer.reset()
+        reducer.offer(sim, FIVE_G_NSA, 0)
+        assertNull(reducer.settle(2_000))
+        reducer.offer(sim, FOUR_G, 3_000)
+        assertNull(reducer.settle(4_999))
+        reducer.offer(sim, FIVE_G_NSA, 4_999)
+        assertNull(reducer.settle(7_000))
+        reducer.offer(sim, FOUR_G, 8_000)
+        reducer.offer(sim, FOUR_G, 9_900)
+        assertEquals(MobileNetworkTransition(FIVE_G_NSA, FOUR_G), reducer.settle(10_000))
+        reducer.offer(sim, FOUR_G, 11_000)
+        assertNull(reducer.settle(13_000))
+        reducer.offer(sim, FIVE_G_SA, 14_000)
+        assertEquals(MobileNetworkTransition(FOUR_G, FIVE_G_SA), reducer.settle(16_000))
+        assertNull(reducer.settle(18_000))
+    }
+
+    @Test fun switchingDataSimsDropsPendingChangesAndLateCallbacksEvenAfterSwitchingBack() {
+        val reducer = MobileNetworkReducer()
+        val first = reducer.reset()
+        reducer.offer(first, FIVE_G_SA, 0)
+        assertNull(reducer.settle(2_000))
+        reducer.offer(first, FOUR_G, 2_100)
+        val second = reducer.reset()
+        assertNull(reducer.settle(5_000))
+        reducer.offer(second, FOUR_G, 6_000)
+        assertNull(reducer.settle(8_000))
+        val again = reducer.reset()
+        reducer.offer(again, FIVE_G_SA, 9_000)
+        assertNull(reducer.settle(11_000))
+        reducer.offer(second, FOUR_G, 11_100)
+        reducer.offer(first, FOUR_G, 11_200)
+        assertNull(reducer.settle(15_000))
+    }
+
+    @Test fun briefUnknownDoesNotHideHandoffButSustainedLossReseeds() {
+        val reducer = MobileNetworkReducer()
+        val sim = reducer.reset()
+        reducer.offer(sim, FIVE_G_SA, 0)
+        assertNull(reducer.settle(2_000))
+        reducer.offer(sim, null, 3_000)
+        reducer.offer(sim, FOUR_G, 3_500)
+        assertEquals(MobileNetworkTransition(FIVE_G_SA, FOUR_G), reducer.settle(5_500))
+        reducer.offer(sim, null, 6_000)
+        assertNull(reducer.settle(8_000))
+        reducer.offer(sim, FIVE_G_SA, 9_000)
+        assertNull(reducer.settle(11_000))
     }
 
     private fun rule(from: MobileNetworkType, to: MobileNetworkType, actionType: ActionType) =
