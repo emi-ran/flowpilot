@@ -260,6 +260,9 @@ object JsonCommandParser {
             ActionType.TORCH_TOGGLE, ActionType.AUTO_BRIGHTNESS_ON, ActionType.AUTO_BRIGHTNESS_OFF, ActionType.LOCK_SCREEN,
             ActionType.LOCATION_ON, ActionType.LOCATION_OFF, ActionType.TAKE_SCREENSHOT,
             ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
+            ActionType.BLUETOOTH_TOGGLE, ActionType.NFC_TOGGLE, ActionType.BATTERY_SAVER_TOGGLE, ActionType.DARK_THEME_TOGGLE,
+            ActionType.AUTO_ROTATE_TOGGLE, ActionType.DND_TOGGLE, ActionType.MOBILE_DATA_TOGGLE, ActionType.WIFI_TOGGLE,
+            ActionType.HOTSPOT_TOGGLE, ActionType.AIRPLANE_MODE_TOGGLE, ActionType.AUTO_BRIGHTNESS_TOGGLE, ActionType.LOCATION_TOGGLE,
             ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> if (p.isEmpty()) ActionParameters() else null
         }
     }

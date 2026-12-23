@@ -237,9 +237,9 @@ class CapabilityManager(private val context: Context) {
         CapabilityRequirement.SHIZUKU ->
             when {
                 action.category == com.flowpilot.app.data.model.ActionCategory.NFC && !hasNfcHardware() -> CapabilityStatus.UNSUPPORTED
-                (action == ActionType.HOTSPOT_ON || action == ActionType.HOTSPOT_OFF) && !hasHotspotControl() -> CapabilityStatus.UNSUPPORTED
-                (action == ActionType.BLUETOOTH_ON || action == ActionType.BLUETOOTH_OFF) && !hasBluetoothAdapter() -> CapabilityStatus.UNSUPPORTED
-                (action == ActionType.BLUETOOTH_ON || action == ActionType.BLUETOOTH_OFF) && !hasBluetoothConnectPermission() -> CapabilityStatus.PERMISSION_REQUIRED
+                action in setOf(ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF, ActionType.HOTSPOT_TOGGLE) && !hasHotspotControl() -> CapabilityStatus.UNSUPPORTED
+                action in setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE) && !hasBluetoothAdapter() -> CapabilityStatus.UNSUPPORTED
+                action in setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE) && !hasBluetoothConnectPermission() -> CapabilityStatus.PERMISSION_REQUIRED
                 shizukuState() == ShizukuState.READY -> CapabilityStatus.AVAILABLE
                 else -> CapabilityStatus.SHIZUKU_REQUIRED
             }

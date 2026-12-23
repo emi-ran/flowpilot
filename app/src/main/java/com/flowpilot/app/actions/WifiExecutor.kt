@@ -24,9 +24,14 @@ class WifiExecutor(
     private val elapsedRealtimeMillis: () -> Long = { SystemClock.elapsedRealtime() },
 ) : ActionExecutor {
 
-    override val supportedTypes = setOf(ActionType.WIFI_ON, ActionType.WIFI_OFF)
+    override val supportedTypes = setOf(ActionType.WIFI_ON, ActionType.WIFI_OFF, ActionType.WIFI_TOGGLE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.WIFI_TOGGLE) {
+            return toggleState("Wi-Fi", enabledStateReader) { enable ->
+                execute(if (enable) ActionType.WIFI_ON else ActionType.WIFI_OFF, parameters)
+            }
+        }
         val (command, expectedEnabled, label) = when (action) {
             ActionType.WIFI_ON -> Triple("svc wifi enable", true, "on")
             ActionType.WIFI_OFF -> Triple("svc wifi disable", false, "off")

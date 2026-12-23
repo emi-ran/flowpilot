@@ -24,6 +24,7 @@ data class AutomationConflict(
 
 object AutomationConflictAnalyzer {
     const val OPPOSING_STATE_ACTIONS = "opposing-state-actions"
+    private const val TOGGLE = "toggle"
 
     fun analyze(candidate: Automation, rules: List<Automation>): List<AutomationConflict> =
         listOf(candidate).triggerViews().flatMap { source -> analyzeSingle(source, rules.triggerViews()) }
@@ -56,29 +57,40 @@ object AutomationConflictAnalyzer {
             val candidateState = actionState(candidate) ?: return@flatMap emptySequence()
             right.asSequence().filter { other ->
                 val otherState = actionState(other)
-                otherState != null && candidateState.first == otherState.first && candidateState.second != otherState.second
+                otherState != null && candidateState.first == otherState.first &&
+                    // A toggle depends on the current state, so it also conflicts with another toggle.
+                    (candidateState.second != otherState.second || candidateState.second == TOGGLE)
             }.map { candidate to it }
         }
 
     private fun actionState(action: ActionType): Pair<String, String>? = when (action) {
         ActionType.WIFI_ON -> "wifi" to "on"
         ActionType.WIFI_OFF -> "wifi" to "off"
+        ActionType.WIFI_TOGGLE -> "wifi" to TOGGLE
         ActionType.BLUETOOTH_ON -> "bluetooth" to "on"
         ActionType.BLUETOOTH_OFF -> "bluetooth" to "off"
+        ActionType.BLUETOOTH_TOGGLE -> "bluetooth" to TOGGLE
         ActionType.MOBILE_DATA_ON -> "mobile-data" to "on"
         ActionType.MOBILE_DATA_OFF -> "mobile-data" to "off"
+        ActionType.MOBILE_DATA_TOGGLE -> "mobile-data" to TOGGLE
         ActionType.AIRPLANE_MODE_ON -> "airplane-mode" to "on"
         ActionType.AIRPLANE_MODE_OFF -> "airplane-mode" to "off"
+        ActionType.AIRPLANE_MODE_TOGGLE -> "airplane-mode" to TOGGLE
         ActionType.NFC_ON -> "nfc" to "on"
         ActionType.NFC_OFF -> "nfc" to "off"
+        ActionType.NFC_TOGGLE -> "nfc" to TOGGLE
         ActionType.BATTERY_SAVER_ON -> "battery-saver" to "on"
         ActionType.BATTERY_SAVER_OFF -> "battery-saver" to "off"
+        ActionType.BATTERY_SAVER_TOGGLE -> "battery-saver" to TOGGLE
         ActionType.DARK_THEME_ON -> "dark-theme" to "on"
         ActionType.DARK_THEME_OFF -> "dark-theme" to "off"
+        ActionType.DARK_THEME_TOGGLE -> "dark-theme" to TOGGLE
         ActionType.AUTO_ROTATE_ON -> "auto-rotate" to "on"
         ActionType.AUTO_ROTATE_OFF -> "auto-rotate" to "off"
+        ActionType.AUTO_ROTATE_TOGGLE -> "auto-rotate" to TOGGLE
         ActionType.DND_ON -> "dnd" to "on"
         ActionType.DND_OFF -> "dnd" to "off"
+        ActionType.DND_TOGGLE -> "dnd" to TOGGLE
         ActionType.SOUND_PROFILE_NORMAL -> "sound-profile" to "normal"
         ActionType.SOUND_PROFILE_VIBRATE -> "sound-profile" to "vibrate"
         ActionType.SOUND_PROFILE_SILENT -> "sound-profile" to "silent"
@@ -86,6 +98,7 @@ object AutomationConflictAnalyzer {
         ActionType.TORCH_OFF -> "torch" to "off"
         ActionType.LOCATION_ON -> "location" to "on"
         ActionType.LOCATION_OFF -> "location" to "off"
+        ActionType.LOCATION_TOGGLE -> "location" to TOGGLE
         ActionType.SCREEN_TIMEOUT_15S -> "screen-timeout" to "15s"
         ActionType.SCREEN_TIMEOUT_30S -> "screen-timeout" to "30s"
         ActionType.SCREEN_TIMEOUT_1M -> "screen-timeout" to "1m"

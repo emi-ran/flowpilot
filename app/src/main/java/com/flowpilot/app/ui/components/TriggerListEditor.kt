@@ -50,6 +50,15 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
     var pendingRemoval by remember { mutableStateOf<Int?>(null) }
     var showValidation by remember { mutableStateOf(false) }
     var pendingValidation by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Set after "either" was chosen here, so a device or app picked for one side fills the other.
+    var linkedPair by remember { mutableStateOf<Pair<TriggerEvent, TriggerEvent>?>(null) }
+    fun addEither(first: TriggerEvent, second: TriggerEvent, replaceAt: Int?) {
+        val (updated, position) = insertTriggerPair(items, replaceAt, first, second)
+        linkedPair = first to second
+        selected = position
+        onChange(updated)
+        pickingType = false
+    }
     LaunchedEffect(validationRequest) {
         if (validationRequest > 0) {
             val invalid = items.indexOfFirst { !it.isValidTriggerDefinition() }
@@ -63,11 +72,16 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
         }
     }
     if (items.isEmpty()) {
-        if (pickingType) TriggerPicker(null, { event ->
-            selected = 0
-            onChange(listOf(Automation(id = "", name = "", createdAt = 0, triggerEvent = event).legacyTriggerDefinition()))
-            pickingType = false
-        }) { pickingType = false }
+        if (pickingType) TriggerPicker(
+            selected = null,
+            select = { event ->
+                selected = 0
+                onChange(listOf(Automation(id = "", name = "", createdAt = 0, triggerEvent = event).legacyTriggerDefinition()))
+                pickingType = false
+            },
+            freeSlots = TriggerDefinitions.MAX_TRIGGERS,
+            selectEither = { first, second -> addEither(first, second, null) },
+        ) { pickingType = false }
         val target = remember { BringIntoViewRequester() }
         OutlinedButton(onClick = { pickingType = true }, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(target),
             shape = RoundedCornerShape(16.dp)) {
@@ -97,14 +111,20 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
     val base = Automation(id = "", name = "", createdAt = 0)
     val view = base.withTrigger(items[index])
     fun update(updated: Automation) {
-        onChange(items.mapIndexed { i, old -> if (i == index) updated.legacyTriggerDefinition() else old })
+        onChange(replaceTrigger(items, index, updated.legacyTriggerDefinition(), linkedPair))
     }
-    if (pickingType) TriggerPicker(if (adding) null else view.triggerEvent, { event ->
-        val definition = base.copy(triggerEvent = event).legacyTriggerDefinition()
-        if (adding) { onChange(items + definition); selected = items.size }
-        else onChange(items.mapIndexed { i, old -> if (i == index) definition else old })
-        pickingType = false
-    }) { pickingType = false }
+    if (pickingType) TriggerPicker(
+        selected = if (adding) null else view.triggerEvent,
+        select = { event ->
+            val definition = base.copy(triggerEvent = event).legacyTriggerDefinition()
+            if (adding) { onChange(items + definition); selected = items.size }
+            else onChange(items.mapIndexed { i, old -> if (i == index) definition else old })
+            pickingType = false
+        },
+        // Replacing also frees the slot of the trigger being replaced.
+        freeSlots = TriggerDefinitions.MAX_TRIGGERS - items.size + if (adding) 0 else 1,
+        selectEither = { first, second -> addEither(first, second, if (adding) null else index) },
+    ) { pickingType = false }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (items.size > 1) {
             Text(stringResource(R.string.triggers_any_summary), style = MaterialTheme.typography.bodyMedium,

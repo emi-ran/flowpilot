@@ -34,9 +34,21 @@ class AutoRotateExecutor(
 ) : ActionExecutor {
 
     override val supportedTypes: Set<ActionType> =
-        setOf(ActionType.AUTO_ROTATE_ON, ActionType.AUTO_ROTATE_OFF)
+        setOf(ActionType.AUTO_ROTATE_ON, ActionType.AUTO_ROTATE_OFF, ActionType.AUTO_ROTATE_TOGGLE)
+
+    private fun isAutoRotateOn(): Boolean? =
+        when (settingsReader(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, -1)) {
+            1 -> true
+            0 -> false
+            else -> null
+        }
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.AUTO_ROTATE_TOGGLE) {
+            return toggleState("Auto-rotate", ::isAutoRotateOn) { enable ->
+                execute(if (enable) ActionType.AUTO_ROTATE_ON else ActionType.AUTO_ROTATE_OFF, parameters)
+            }
+        }
         val target = when (action) {
             ActionType.AUTO_ROTATE_ON -> 1
             ActionType.AUTO_ROTATE_OFF -> 0

@@ -116,7 +116,10 @@ class ActionDispatcher private constructor(
                     WifiExecutor(context.applicationContext, ShizukuShell.instance),
                     MobileDataExecutor(context.applicationContext, ShizukuShell.instance),
                     AirplaneModeExecutor(context.applicationContext, ShizukuShell.instance),
-                    HotspotExecutor(ShizukuShell.instance),
+                    HotspotExecutor(
+                        ShizukuShell.instance,
+                        currentStateReader = { readHotspotEnabled(context.applicationContext) },
+                    ),
                     TorchExecutor(context.applicationContext),
                     BrightnessExecutor(context.applicationContext),
                     LockScreenExecutor(context.applicationContext, ShizukuShell.instance),

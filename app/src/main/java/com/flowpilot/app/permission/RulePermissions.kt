@@ -29,7 +29,7 @@ fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
             CapabilityRequirement.SEND_SMS -> add(PermissionKind.SEND_SMS)
             CapabilityRequirement.NONE, CapabilityRequirement.VIBRATION, CapabilityRequirement.UNSUPPORTED -> Unit
         }
-        if (action == ActionType.BLUETOOTH_ON || action == ActionType.BLUETOOTH_OFF) add(PermissionKind.BLUETOOTH)
+        if (action in setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE)) add(PermissionKind.BLUETOOTH)
     }
 
     fun on(vararg events: TriggerEvent) = rule.hasTrigger(*events)

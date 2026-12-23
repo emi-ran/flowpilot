@@ -24,9 +24,14 @@ class LocationExecutor(
     private val elapsedRealtimeMillis: () -> Long = { SystemClock.elapsedRealtime() },
 ) : ActionExecutor {
 
-    override val supportedTypes: Set<ActionType> = setOf(ActionType.LOCATION_ON, ActionType.LOCATION_OFF)
+    override val supportedTypes: Set<ActionType> = setOf(ActionType.LOCATION_ON, ActionType.LOCATION_OFF, ActionType.LOCATION_TOGGLE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.LOCATION_TOGGLE) {
+            return toggleState("Location", enabledStateReader) { enable ->
+                execute(if (enable) ActionType.LOCATION_ON else ActionType.LOCATION_OFF, parameters)
+            }
+        }
         val (command, expectedEnabled, label) = when (action) {
             ActionType.LOCATION_ON -> Triple("cmd location set-location-enabled true", true, "on")
             ActionType.LOCATION_OFF -> Triple("cmd location set-location-enabled false", false, "off")

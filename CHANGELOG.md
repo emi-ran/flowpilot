@@ -6,8 +6,11 @@ All notable FlowPilot changes are documented here.
 
 ### Added
 - Add the Mobile network type changed trigger (Android 12+) with independent From/To filters for 2G, 3G, LTE, 5G NSA and SA, active data SIM tracking and settled-transition deduplication.
+- Add toggle actions for Wi-Fi, Bluetooth, NFC, mobile data, airplane mode, hotspot, location, dark theme, auto-rotate, auto-brightness, battery saver and Do Not Disturb. The current state is read when the action runs; an unreadable state fails without changing anything.
+- Add an **Either** option to two-sided events in the trigger picker (plugged in/unplugged, on/off, connected/disconnected and so on). It adds both triggers to the rule and needs two free trigger slots. A network, Bluetooth device, app or area picked for the first is copied to the second until the second is changed.
 
 ### Changed
+- The trigger, condition and action pickers show variants of one subject (Wi-Fi on/off/toggle, device connected/disconnected, ringer modes, screen timeout durations and so on) as one row that expands into its options; Wi-Fi and Bluetooth each hold their switch and connection events in one row. Search opens straight on a single variant when the query names it, such as `wifi off`. Stored rules are unchanged.
 - Flow options is a collapsible card; else actions are listed under the Do actions so a rule reads top to bottom, and editor switches match the home screen.
 
 ## [2.6.0] - 2026-12-22

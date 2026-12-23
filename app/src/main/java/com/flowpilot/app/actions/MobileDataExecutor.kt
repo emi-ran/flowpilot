@@ -38,9 +38,14 @@ class MobileDataExecutor(
     private val elapsedRealtimeMillis: () -> Long = { SystemClock.elapsedRealtime() },
 ) : ActionExecutor {
 
-    override val supportedTypes = setOf(ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF)
+    override val supportedTypes = setOf(ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF, ActionType.MOBILE_DATA_TOGGLE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.MOBILE_DATA_TOGGLE) {
+            return toggleState("Mobile Data", enabledStateReader) { enable ->
+                execute(if (enable) ActionType.MOBILE_DATA_ON else ActionType.MOBILE_DATA_OFF, parameters)
+            }
+        }
         val (command, expectedEnabled, label) = when (action) {
             ActionType.MOBILE_DATA_ON -> Triple("svc data enable", true, "on")
             ActionType.MOBILE_DATA_OFF -> Triple("svc data disable", false, "off")

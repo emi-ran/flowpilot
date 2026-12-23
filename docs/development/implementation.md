@@ -98,6 +98,8 @@ Steps whose anchor is not registered are skipped by Next and Back and excluded f
 | Airplane mode     | NO (modern Android restriction) | NO | YES: Shizuku `cmd connectivity airplane-mode enable\|disable` + `Settings.Global` readback | YES |
 | Wi-Fi hotspot     | NO | NO | YES (Android 16+ only): Shizuku `newProcess` + `app_process` `HotspotBridge` registers as `com.android.shell` and calls public `TetheringManager.startTethering`/`stopTethering`; exit code 0 after `onTetheringStarted`/`onTetheringStopped` | VERIFIED on Xiaomi 15T Pro (Android 16), including screen-off and full app path |
 
+Each on/off pair above (and Do Not Disturb, Dark theme, auto-rotate, auto-brightness, Location) also has a `*_TOGGLE` action: it reads the current state, then runs the same on or off path. An unreadable state is never treated as off. Hotspot state comes from one `TetheringEventCallback` delivery (2 s timeout).
+
 - Do Not Disturb and Sound Profile toggling require user-grantable Notification Policy Access
   special access checked via `NotificationManager.isNotificationPolicyAccessGranted` and opened with
   `Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS`.
@@ -140,6 +142,7 @@ app/src/main/java/com/flowpilot/app/
       SettingsScreen.kt
       HistoryScreen.kt               execution history, status/rule filters, single-cause failure grouping, action/template diagnostics
     components/                      toggle, cards, picker controls, action reordering, conflict warning dialog, focus-gated bring-into-view modifier
+      PickerGroups.kt                subject rows for trigger/condition/action pickers and their search
       TemplateTextField.kt           shared template action field backed by the trigger-aware variable picker
   analysis/
     AutomationConflictAnalyzer.kt    opposing-action analysis aligned with runtime trigger matching

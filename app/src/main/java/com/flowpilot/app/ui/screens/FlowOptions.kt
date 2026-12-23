@@ -27,7 +27,7 @@ import com.flowpilot.app.ui.components.SectionHeader
 import com.flowpilot.app.ui.util.localizedLabel
 
 internal fun normalizedFlow(flow: RuleFlow, actions: List<ActionType>): RuleFlow? {
-    val allowed = actions.toSet() + setOf(ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF)
+    val allowed = actions.toSet() + setOf(ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF, ActionType.HOTSPOT_TOGGLE)
     val branch = flow.branch?.takeIf { it.children.isNotEmpty() }
     return flow.copy(branch = branch, elseActions = if (branch == null) emptyList() else flow.elseActions.filter { it in allowed }).takeUnless { it == RuleFlow() }
 }
@@ -83,7 +83,7 @@ internal fun FlowOptions(flow: RuleFlow, onChange: (RuleFlow) -> Unit, excludedC
         triggers.forEachIndexed { index, trigger ->
             if (trigger.event in setOf(TriggerEvent.HOTSPOT_ON, TriggerEvent.HOTSPOT_OFF, TriggerEvent.TORCH_ON, TriggerEvent.TORCH_OFF)) {
                 val current = flow.holdMinutes.getOrElse(index) { 0 }
-                var holdInput by remember(index) { mutableStateOf(current.toString()) }
+                var holdInput by remember(index, trigger.event) { mutableStateOf(current.toString()) }
                 OutlinedTextField(value = holdInput, onValueChange = { value ->
                     if (value.isEmpty() || value.toIntOrNull()?.let { it in 0..1440 } == true) {
                         holdInput = value
@@ -116,7 +116,7 @@ internal fun FlowOptions(flow: RuleFlow, onChange: (RuleFlow) -> Unit, excludedC
 internal fun ElseActions(flow: RuleFlow, onChange: (RuleFlow) -> Unit, configuredActions: List<ActionType> = emptyList()) {
     if (flow.branch == null) return
     var actionPicker by remember { mutableStateOf(false) }
-    if (actionPicker) ActionPicker(selected = null, unavailable = ActionType.entries.toSet() - (configuredActions.toSet() + setOf(ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF)) + flow.elseActions.toSet(), select = { action ->
+    if (actionPicker) ActionPicker(selected = null, unavailable = ActionType.entries.toSet() - (configuredActions.toSet() + setOf(ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF, ActionType.HOTSPOT_TOGGLE)) + flow.elseActions.toSet(), select = { action ->
         onChange(flow.copy(elseActions = flow.elseActions + action)); actionPicker = false
     }, onDismiss = { actionPicker = false })
     SectionHeader(title = stringResource(R.string.flow_else), modifier = Modifier.padding(top = 26.dp, bottom = 10.dp))

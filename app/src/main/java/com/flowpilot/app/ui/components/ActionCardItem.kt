@@ -93,22 +93,24 @@ fun actionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.EXECUTE_JSON_COMMAND -> Icons.Default.Http
     ActionType.SPEAK_TEXT -> Icons.Default.RecordVoiceOver
     ActionType.OPEN_DIALER, ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER -> Icons.Default.Phone
-    ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF -> Icons.Default.Bluetooth
+    ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE -> Icons.Default.Bluetooth
     ActionType.WIFI_ON -> Icons.Default.SignalWifi4Bar
     ActionType.WIFI_OFF -> Icons.Default.SignalWifiOff
+    ActionType.WIFI_TOGGLE -> Icons.Default.SignalWifi4Bar
     ActionType.HOTSPOT_ON -> Icons.Default.WifiTethering
     ActionType.HOTSPOT_OFF -> Icons.Default.WifiTetheringOff
-    ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF -> Icons.Default.SignalCellularAlt
-    ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF -> Icons.Default.AirplanemodeActive
+    ActionType.HOTSPOT_TOGGLE -> Icons.Default.WifiTethering
+    ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF, ActionType.MOBILE_DATA_TOGGLE -> Icons.Default.SignalCellularAlt
+    ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF, ActionType.AIRPLANE_MODE_TOGGLE -> Icons.Default.AirplanemodeActive
     ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.TORCH_TOGGLE -> Icons.Default.FlashlightOn
-    ActionType.NFC_ON, ActionType.NFC_OFF -> Icons.Default.Nfc
-    ActionType.BATTERY_SAVER_ON, ActionType.BATTERY_SAVER_OFF -> Icons.Default.BatterySaver
-    ActionType.AUTO_ROTATE_ON, ActionType.AUTO_ROTATE_OFF -> Icons.Default.ScreenRotation
-    ActionType.DND_ON, ActionType.DND_OFF -> Icons.Default.DoNotDisturb
-    ActionType.DARK_THEME_ON, ActionType.DARK_THEME_OFF -> Icons.Default.DarkMode
+    ActionType.NFC_ON, ActionType.NFC_OFF, ActionType.NFC_TOGGLE -> Icons.Default.Nfc
+    ActionType.BATTERY_SAVER_ON, ActionType.BATTERY_SAVER_OFF, ActionType.BATTERY_SAVER_TOGGLE -> Icons.Default.BatterySaver
+    ActionType.AUTO_ROTATE_ON, ActionType.AUTO_ROTATE_OFF, ActionType.AUTO_ROTATE_TOGGLE -> Icons.Default.ScreenRotation
+    ActionType.DND_ON, ActionType.DND_OFF, ActionType.DND_TOGGLE -> Icons.Default.DoNotDisturb
+    ActionType.DARK_THEME_ON, ActionType.DARK_THEME_OFF, ActionType.DARK_THEME_TOGGLE -> Icons.Default.DarkMode
     ActionType.SOUND_PROFILE_NORMAL, ActionType.SOUND_PROFILE_VIBRATE, ActionType.SOUND_PROFILE_SILENT -> Icons.Default.Notifications
     ActionType.SET_SCREEN_BRIGHTNESS -> Icons.Default.BrightnessMedium
-    ActionType.AUTO_BRIGHTNESS_ON, ActionType.AUTO_BRIGHTNESS_OFF -> Icons.Default.BrightnessAuto
+    ActionType.AUTO_BRIGHTNESS_ON, ActionType.AUTO_BRIGHTNESS_OFF, ActionType.AUTO_BRIGHTNESS_TOGGLE -> Icons.Default.BrightnessAuto
     ActionType.LOCK_SCREEN -> Icons.Default.Lock
     ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
     ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> Icons.Default.Timer
@@ -116,7 +118,7 @@ fun actionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.SET_VARIABLE -> Icons.Default.Tune
     ActionType.SET_RULE_ENABLED -> Icons.Default.Hub
     ActionType.FORCE_STOP_APP -> Icons.Default.Cancel
-    ActionType.LOCATION_ON, ActionType.LOCATION_OFF -> Icons.Default.LocationOn
+    ActionType.LOCATION_ON, ActionType.LOCATION_OFF, ActionType.LOCATION_TOGGLE -> Icons.Default.LocationOn
     ActionType.SEND_SMS -> Icons.AutoMirrored.Filled.Send
     ActionType.DRAFT_SMS -> Icons.Default.Drafts
 }

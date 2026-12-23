@@ -13,11 +13,19 @@ import com.flowpilot.app.data.model.ActionType
 class HotspotExecutor(
     private val shell: ShizukuShellCompatible = ShizukuShell.instance,
     private val sdkInt: () -> Int = { Build.VERSION.SDK_INT },
+    private val currentStateReader: () -> Boolean? = { null },
 ) : ActionExecutor {
 
-    override val supportedTypes: Set<ActionType> = setOf(ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF)
+    override val supportedTypes: Set<ActionType> = setOf(ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF, ActionType.HOTSPOT_TOGGLE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        // Below Android 16 there is nothing to read; report that instead of an unknown state.
+        if (action == ActionType.HOTSPOT_TOGGLE) {
+            if (sdkInt() < Build.VERSION_CODES.BAKLAVA) return execute(ActionType.HOTSPOT_ON, parameters)
+            return toggleState("Hotspot", currentStateReader) { enable ->
+                execute(if (enable) ActionType.HOTSPOT_ON else ActionType.HOTSPOT_OFF, parameters)
+            }
+        }
         val enabled = when (action) {
             ActionType.HOTSPOT_ON -> true
             ActionType.HOTSPOT_OFF -> false
