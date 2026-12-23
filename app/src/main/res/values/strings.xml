@@ -788,8 +788,8 @@
     <string name="perms_usage_desc">Needed for app-open and app-close triggers. Allow FlowPilot in system settings.</string>
     <string name="perms_notif_title">Post notifications</string>
     <string name="perms_notif_desc">Allows FlowPilot to show its engine status and automation notifications. This does not grant access to read other apps\' notifications.</string>
-    <string name="perms_phone_state_title">Phone call state access</string>
-    <string name="perms_phone_state_desc">Needed for call-state triggers, such as an incoming or ended call.</string>
+    <string name="perms_phone_state_title">Phone state access</string>
+    <string name="perms_phone_state_desc">Needed for call-state and mobile network type change triggers.</string>
     <string name="perms_call_phone_title">Make direct phone calls</string>
     <string name="perms_call_phone_desc">Required for the Call number automation action to place real telephone calls automatically without manual dialer confirmation.</string>
     <string name="perms_receive_sms_title">Receive SMS messages</string>
@@ -1588,4 +1588,12 @@
     <string name="sms_placeholder_equals">e.g. WHEREAREYOU</string>
     <string name="sms_placeholder_starts_with">e.g. CODE:</string>
     <string name="sms_placeholder_contains">e.g. URGENT or Verification Code</string>
+    <string name="trigger_mobile_network_changed">Mobile network type changed</string>
+    <string name="trigger_mobile_network_changed_desc">Watch the active data SIM on Android 12+. Requires phone permission. Network type uses carrier-reported display information; a change must remain stable for 2 seconds. Switching data SIMs does not trigger a rule.</string>
+    <string name="mobile_network_from">From network type</string>
+    <string name="mobile_network_to">To network type</string>
+    <string name="mobile_network_any">Any network type</string>
+    <string name="mobile_network_5g">5G (NSA or SA)</string>
+    <string name="mobile_network_summary">%1$s → %2$s</string>
+    <string name="mobile_network_invalid">Choose different network types.</string>
 </resources>

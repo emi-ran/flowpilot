@@ -189,3 +189,8 @@ Normal imports remain disabled and encrypted restores preserve enabled states. B
 Enabled rules request only their watched settings. The first valid sample seeds each trigger. A missing reading clears the previous sample. Hotspot on Android 16+ observes tethered Wi-Fi interfaces, independent of client Wi-Fi. New triggers keep independent targets in typed definitions. Maps accepts selected markers and can offer one explicitly labelled Android address match. Physical device testing is pending.
 
 Flow editor supports wait, if/else, restart policy, and sustained hotspot/flashlight triggers; pending flows are listed in history. Else actions share action settings. Trigger edits reset sustained durations. Runtime and device behavior require verification.
+
+### Mobile network type change (unreleased)
+
+- Android 12+ uses telephony display callbacks for the active data SIM, independent From/To filters and a two-second stability interval. No new polling or wake lock.
+- Uses existing Phone permission and Android 16+ Shizuku hotspot actions. Carrier-reported NSA is not proof of an active NR bearer. The tester confirmed screen-on and screen-off operation on Samsung One UI 9 / Android 17 with development build 18. Dual-SIM changes and extended idle behavior still need device testing.

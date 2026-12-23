@@ -4,6 +4,9 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Added
+- Add the Mobile network type changed trigger (Android 12+) with independent From/To filters for 2G, 3G, LTE, 5G NSA and SA, active data SIM tracking and settled-transition deduplication.
+
 ### Changed
 - Flow options is a collapsible card; else actions are listed under the Do actions so a rule reads top to bottom, and editor switches match the home screen.
 

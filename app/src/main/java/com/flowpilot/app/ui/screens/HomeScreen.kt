@@ -650,6 +650,10 @@ private fun RuleCard(
                     }
                     TriggerEvent.BATTERY_BELOW,
                     TriggerEvent.BATTERY_ABOVE -> stringResource(R.string.detail_threshold_battery, item.rule.batteryLevel)
+                    TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> {
+                        val definition = item.rule.normalizedTriggers().firstOrNull() as? TriggerDefinition.MobileNetworkChanged
+                        com.flowpilot.app.ui.components.mobileNetworkSummary(definition?.from ?: item.rule.mobileNetworkFrom, definition?.to ?: item.rule.mobileNetworkTo)
+                    }
                     TriggerEvent.WIFI_CONNECTED,
                     TriggerEvent.WIFI_DISCONNECTED -> if (item.rule.wifiSsid.isNotBlank()) stringResource(R.string.detail_ssid, item.rule.wifiSsid) else stringResource(R.string.detail_any_wifi)
                     TriggerEvent.BLUETOOTH_CONNECTED,

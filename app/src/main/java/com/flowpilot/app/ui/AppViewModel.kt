@@ -379,6 +379,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     (hasNotificationListenerTrigger || PermissionKind.NOTIFICATION_LISTENER in required) && listenerStatus != CapabilityStatus.AVAILABLE -> listenerStatus
                     hasNfcTagTrigger && !capabilities.hasNfcHardware() -> CapabilityStatus.UNSUPPORTED
                     hasNfcTagTrigger && !capabilities.isNfcEnabled() -> CapabilityStatus.PERMISSION_REQUIRED
+                    rule.hasTrigger(com.flowpilot.app.data.model.TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED) && !com.flowpilot.app.engine.MobileNetworkTracker.isSupported(getApplication<Application>()) -> CapabilityStatus.UNSUPPORTED
                     (hasCallTrigger || PermissionKind.PHONE_STATE in required) && !capabilities.hasReadPhoneStatePermission() -> CapabilityStatus.PERMISSION_REQUIRED
                     hasFlipTrigger && !capabilities.hasFlipSensors() -> CapabilityStatus.UNSUPPORTED
                     else -> CapabilityStatus.AVAILABLE

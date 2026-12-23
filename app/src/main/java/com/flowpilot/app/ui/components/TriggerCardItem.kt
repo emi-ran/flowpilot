@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
+import com.flowpilot.app.data.model.MobileNetworkType
 import com.flowpilot.app.data.model.SmsMatchMode
 import com.flowpilot.app.data.model.NotificationMatchMode
 import com.flowpilot.app.data.model.TriggerDefinition
@@ -79,6 +80,7 @@ fun triggerIcon(event: TriggerEvent): ImageVector = when (event) {
     TriggerEvent.TORCH_OFF -> Icons.Default.FlashlightOff
     TriggerEvent.AIRPLANE_MODE_ON -> Icons.Default.AirplanemodeActive
     TriggerEvent.AIRPLANE_MODE_OFF -> Icons.Default.AirplanemodeInactive
+    TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> Icons.Default.SignalCellularAlt
     TriggerEvent.MOBILE_DATA_ON -> Icons.Default.DataUsage
     TriggerEvent.MOBILE_DATA_OFF -> Icons.Default.DataSaverOff
     TriggerEvent.LOCATION_ON -> Icons.Default.LocationOn
@@ -148,6 +150,7 @@ fun triggerAccent(event: TriggerEvent): Color = when (event) {
     TriggerEvent.TORCH_OFF -> Color(0xFF90A4AE)
     TriggerEvent.AIRPLANE_MODE_ON -> Color(0xFF4DB6AC)
     TriggerEvent.AIRPLANE_MODE_OFF -> Color(0xFF90A4AE)
+    TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> Color(0xFF4DB6AC)
     TriggerEvent.MOBILE_DATA_ON -> Color(0xFF4DB6AC)
     TriggerEvent.MOBILE_DATA_OFF -> Color(0xFF90A4AE)
     TriggerEvent.LOCATION_ON -> Color(0xFF4DB6AC)
@@ -214,6 +217,10 @@ fun TriggerCardItem(
     // Battery
     batteryLevel: Int = 50,
     onBatteryLevelChange: (Int) -> Unit = {},
+    mobileNetworkFrom: MobileNetworkType = MobileNetworkType.ANY,
+    mobileNetworkTo: MobileNetworkType = MobileNetworkType.ANY,
+    onMobileNetworkFromChange: (MobileNetworkType) -> Unit = {},
+    onMobileNetworkToChange: (MobileNetworkType) -> Unit = {},
     // Wi-Fi
     wifiSsid: String = "",
     onWifiSsidChange: (String) -> Unit = {},
@@ -348,6 +355,7 @@ fun TriggerCardItem(
                     )
                     val subtitle = when (event) {
                         TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> if (pkg.isEmpty()) stringResource(R.string.tap_to_choose_app) else appName.ifBlank { pkg }
+                        TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> mobileNetworkSummary(mobileNetworkFrom, mobileNetworkTo)
                         TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED -> if (wifiSsid.isBlank()) stringResource(R.string.trigger_wifi_any) else wifiSsid
                         TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED -> if (bluetoothAddress.isBlank()) stringResource(R.string.bluetooth_device_choose) else bluetoothName.ifBlank { bluetoothAddress }
                         TriggerEvent.TIME_SCHEDULE -> if (intervalMinutes != null) {
@@ -796,6 +804,16 @@ fun TriggerCardItem(
                             steps = 0,
                             modifier = Modifier.weight(1f),
                         )
+                    }
+                }
+                TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> {
+                    Spacer(Modifier.height(10.dp))
+                    MobileNetworkTypePicker(stringResource(R.string.mobile_network_from), mobileNetworkFrom, onMobileNetworkFromChange)
+                    Spacer(Modifier.height(8.dp))
+                    MobileNetworkTypePicker(stringResource(R.string.mobile_network_to), mobileNetworkTo, onMobileNetworkToChange)
+                    Text(stringResource(R.string.trigger_mobile_network_changed_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                    if (!com.flowpilot.app.data.model.validMobileNetworkTransition(mobileNetworkFrom, mobileNetworkTo)) {
+                        Text(stringResource(R.string.mobile_network_invalid), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED -> {
@@ -1428,6 +1446,45 @@ private fun NotificationFilterField(
                     )
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun MobileNetworkType.localizedNetworkLabel(): String = when (this) {
+    MobileNetworkType.ANY -> stringResource(R.string.mobile_network_any)
+    MobileNetworkType.TWO_G -> "2G"
+    MobileNetworkType.THREE_G -> "3G"
+    MobileNetworkType.FOUR_G -> "4G/LTE"
+    MobileNetworkType.FIVE_G -> stringResource(R.string.mobile_network_5g)
+    MobileNetworkType.FIVE_G_NSA -> "5G NSA"
+    MobileNetworkType.FIVE_G_SA -> "5G SA"
+}
+
+@Composable
+internal fun mobileNetworkSummary(from: MobileNetworkType, to: MobileNetworkType): String =
+    stringResource(R.string.mobile_network_summary, from.localizedNetworkLabel(), to.localizedNetworkLabel())
+
+@Composable
+private fun MobileNetworkTypePicker(label: String, value: MobileNetworkType, onChange: (MobileNetworkType) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = value.localizedNetworkLabel(),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = true).fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            MobileNetworkType.entries.forEach { type ->
+                DropdownMenuItem(text = { Text(type.localizedNetworkLabel()) }, onClick = {
+                    expanded = false
+                    onChange(type)
+                })
+            }
         }
     }
 }

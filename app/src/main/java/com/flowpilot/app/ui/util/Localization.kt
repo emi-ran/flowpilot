@@ -38,6 +38,7 @@ val TriggerEvent.labelRes: Int
         TriggerEvent.TORCH_OFF -> R.string.when_torch_off
         TriggerEvent.AIRPLANE_MODE_ON -> R.string.when_airplane_mode_on
         TriggerEvent.AIRPLANE_MODE_OFF -> R.string.when_airplane_mode_off
+        TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> R.string.trigger_mobile_network_changed
         TriggerEvent.MOBILE_DATA_ON -> R.string.when_mobile_data_on
         TriggerEvent.MOBILE_DATA_OFF -> R.string.when_mobile_data_off
         TriggerEvent.LOCATION_ON -> R.string.when_location_on
@@ -329,6 +330,7 @@ val TriggerEvent.descriptionRes: Int
         TriggerEvent.TORCH_OFF -> R.string.watch_torch_off
         TriggerEvent.AIRPLANE_MODE_ON -> R.string.watch_airplane_mode_on
         TriggerEvent.AIRPLANE_MODE_OFF -> R.string.watch_airplane_mode_off
+        TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> R.string.trigger_mobile_network_changed_desc
         TriggerEvent.MOBILE_DATA_ON -> R.string.watch_mobile_data_on
         TriggerEvent.MOBILE_DATA_OFF -> R.string.watch_mobile_data_off
         TriggerEvent.LOCATION_ON -> R.string.watch_location_on
