@@ -3,7 +3,7 @@
     <string name="flow_wait_minutes">Wait before continuing (minutes)</string>
     <string name="flow_restart">Restart when triggered again</string>
     <string name="flow_branch">If / else</string>
-    <string name="flow_add_branch">Add condition</string>
+    <string name="flow_add_branch">Add if / else</string>
     <string name="flow_else">Otherwise</string>
     <string name="flow_remove">Remove</string>
     <string name="flow_add_else">Add else action</string>
@@ -15,5 +15,4 @@
     <string name="flow_summary_wait">Wait: %1$d min</string>
     <string name="flow_summary_branch">If / else active</string>
     <string name="flow_summary_hold">Sustained trigger</string>
-    <string name="flow_true_actions">When the condition is true, the actions below run.</string>
 </resources>

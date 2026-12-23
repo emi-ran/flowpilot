@@ -3,7 +3,7 @@
     <string name="flow_wait_minutes">Devam etmeden önce bekle (dakika)</string>
     <string name="flow_restart">Yeniden tetiklenince baştan başlat</string>
     <string name="flow_branch">Eğer / değilse</string>
-    <string name="flow_add_branch">Koşul ekle</string>
+    <string name="flow_add_branch">Eğer / değilse ekle</string>
     <string name="flow_else">Değilse</string>
     <string name="flow_remove">Kaldır</string>
     <string name="flow_add_else">Değilse eylemi ekle</string>
@@ -15,5 +15,4 @@
     <string name="flow_summary_wait">Bekleme: %1$d dk</string>
     <string name="flow_summary_branch">Eğer / değilse etkin</string>
     <string name="flow_summary_hold">Süreli tetikleyici</string>
-    <string name="flow_true_actions">Koşul doğruysa aşağıdaki eylemler çalışır.</string>
 </resources>

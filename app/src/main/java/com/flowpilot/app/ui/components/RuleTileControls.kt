@@ -146,7 +146,7 @@ fun RuleTileSwitch(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.rule_tile_add), modifier = Modifier.weight(1f))
-        Switch(checked = slot != null, onCheckedChange = ::toggle)
+        FollowSwitch(slot != null, ::toggle)
     }
     if (slot != null) RuleTileIconPicker(icon, onIconChange)
     if (picking) {
