@@ -42,6 +42,7 @@ fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
             TriggerEvent.MEDIA_PAUSED, TriggerEvent.MEDIA_TRACK_CHANGED,
         )
     ) add(PermissionKind.NOTIFICATION_LISTENER)
+    if (on(TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED)) add(PermissionKind.PHONE_STATE)
     if (on(TriggerEvent.CALL_RINGING, TriggerEvent.CALL_ANSWERED, TriggerEvent.CALL_OUTGOING, TriggerEvent.CALL_ENDED)) {
         add(PermissionKind.PHONE_STATE)
     }

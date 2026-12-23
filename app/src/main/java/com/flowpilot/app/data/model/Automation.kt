@@ -382,6 +382,7 @@ enum class TriggerEvent(val label: String, val category: TriggerCategory) {
     AIRPLANE_MODE_ON("Airplane mode turned on", TriggerCategory.NETWORK),
     AIRPLANE_MODE_OFF("Airplane mode turned off", TriggerCategory.NETWORK),
     MOBILE_DATA_ON("Mobile data turned on", TriggerCategory.NETWORK),
+    MOBILE_NETWORK_TYPE_CHANGED("Mobile network type changed", TriggerCategory.NETWORK),
     MOBILE_DATA_OFF("Mobile data turned off", TriggerCategory.NETWORK),
     LOCATION_ON("Location turned on", TriggerCategory.LOCATION),
     LOCATION_OFF("Location turned off", TriggerCategory.LOCATION),
@@ -484,6 +485,12 @@ data class Automation(
     val windowEndMinute: Int? = null,
     val batteryLevel: Int = 50,
     val wifiSsid: String = "",
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val mobileNetworkFrom: MobileNetworkType = MobileNetworkType.ANY,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val mobileNetworkTo: MobileNetworkType = MobileNetworkType.ANY,
     /** Bonded Bluetooth device selected for Bluetooth trigger matching. */
     val bluetoothDeviceAddress: String = "",
     /** Cached Bluetooth device name for readable rule UI; address remains matcher. */

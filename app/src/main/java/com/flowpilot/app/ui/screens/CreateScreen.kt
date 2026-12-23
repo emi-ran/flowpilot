@@ -276,6 +276,7 @@ fun CreateScreen(
 
     var triggerItems by remember { mutableStateOf(emptyList<TriggerDefinition>()) }
     val triggerDefinitions = if (triggerItems.size > 1 || triggerItems.firstOrNull() is TriggerDefinition.DeviceState ||
+        triggerItems.firstOrNull() is TriggerDefinition.MobileNetworkChanged ||
         (triggerItems.firstOrNull() as? TriggerDefinition.Notification)?.let { it.notificationTitleFilter.isNotEmpty() || it.notificationMessageFilter.isNotEmpty() || it.notificationTitleMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS || it.notificationMessageMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS } == true ||
         (triggerItems.firstOrNull() as? TriggerDefinition.Schedule)?.intervalMinutes != null
     ) TriggerDefinitions(items = triggerItems) else null

@@ -436,6 +436,18 @@ object RuleEvaluator {
         }
     }
 
+    fun evaluateMobileNetwork(
+        rules: List<Automation>,
+        transition: MobileNetworkTransition,
+        liveState: LiveSystemState = LiveSystemState(),
+        nowMs: Long = System.currentTimeMillis(),
+    ): List<Automation> = rules.matchingTriggerViews { rule ->
+        rule.enabled && rule.triggerEvent == TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED &&
+            transition.from != transition.to &&
+            rule.mobileNetworkFrom.matches(transition.from) && rule.mobileNetworkTo.matches(transition.to) &&
+            !rule.isCoolingDown(nowMs) && matchesRuleConditions(rule, liveState, nowMs)
+    }
+
     fun evaluateWifi(
         rules: List<Automation>,
         transition: WifiTransition,

@@ -97,6 +97,7 @@ object AutomationConflictAnalyzer {
     private fun sameTriggerTarget(a: Automation, b: Automation): Boolean {
         if (a.triggerEvent != b.triggerEvent) return false
         return when (a.triggerEvent) {
+            TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> com.flowpilot.app.data.model.mobileNetworkTransitionsOverlap(a.mobileNetworkFrom, a.mobileNetworkTo, b.mobileNetworkFrom, b.mobileNetworkTo)
             TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED ->
                 TriggerTargetMatcher.wifiTargetsOverlap(a.wifiSsid, b.wifiSsid)
             TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED ->

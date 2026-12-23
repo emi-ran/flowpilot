@@ -77,6 +77,11 @@ sealed interface TriggerDefinition {
         override val event: TriggerEvent get() = TriggerEvent.WIFI_DISABLED
     }
     @Serializable
+    @SerialName("MOBILE_NETWORK_TYPE_CHANGED")
+    data class MobileNetworkChanged(val from: MobileNetworkType = MobileNetworkType.ANY, val to: MobileNetworkType = MobileNetworkType.ANY) : TriggerDefinition {
+        override val event: TriggerEvent get() = TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED
+    }
+    @Serializable
     @SerialName("WIFI_CONNECTED")
     data class WifiConnected(val wifiSsid: String = "") : TriggerDefinition {
         override val event: TriggerEvent get() = TriggerEvent.WIFI_CONNECTED
@@ -266,6 +271,7 @@ fun Automation.legacyTriggerDefinition(): TriggerDefinition = when (triggerEvent
         TriggerEvent.SCREEN_BRIGHTNESS,
         TriggerEvent.SCREEN_TIMEOUT -> TriggerDefinition.DeviceState(triggerEvent, stateValue)
     TriggerEvent.WIFI_DISABLED -> TriggerDefinition.WifiDisabled
+    TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> TriggerDefinition.MobileNetworkChanged(mobileNetworkFrom, mobileNetworkTo)
     TriggerEvent.WIFI_CONNECTED -> TriggerDefinition.WifiConnected(wifiSsid)
     TriggerEvent.WIFI_DISCONNECTED -> TriggerDefinition.WifiDisconnected(wifiSsid)
     TriggerEvent.BLUETOOTH_CONNECTED -> TriggerDefinition.BluetoothConnected(bluetoothDeviceAddress, bluetoothDeviceName)
@@ -311,6 +317,7 @@ fun Automation.withTrigger(definition: TriggerDefinition): Automation = when (de
     is TriggerDefinition.DeviceState -> copy(triggerEvent = definition.event, triggerDefinitions = null, stateValue = definition.target)
     TriggerDefinition.WifiEnabled, TriggerDefinition.WifiDisabled ->
         copy(triggerEvent = definition.event, triggerDefinitions = null)
+    is TriggerDefinition.MobileNetworkChanged -> copy(triggerEvent = definition.event, triggerDefinitions = null, mobileNetworkFrom = definition.from, mobileNetworkTo = definition.to)
     is TriggerDefinition.WifiConnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, wifiSsid = definition.wifiSsid)
     is TriggerDefinition.WifiDisconnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, wifiSsid = definition.wifiSsid)
     is TriggerDefinition.BluetoothConnected -> copy(triggerEvent = definition.event, triggerDefinitions = null, bluetoothDeviceAddress = definition.bluetoothDeviceAddress, bluetoothDeviceName = definition.bluetoothDeviceName)
@@ -358,6 +365,7 @@ fun Automation.normalizeTriggerStorage(): Automation = triggerDefinitions?.items
 
 /** Shared editor validity; imports apply the same ranges at the trust boundary. */
 fun TriggerDefinition.isValidTriggerDefinition(): Boolean {
+    if (this is TriggerDefinition.MobileNetworkChanged) return validMobileNetworkTransition(from, to)
     if (this is TriggerDefinition.DeviceState) {
         return event in deviceEvents && validStateTarget(event.name, target)
     }

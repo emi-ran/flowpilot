@@ -788,8 +788,8 @@
     <string name="perms_usage_desc">Uygulama açılma ve kapanma tetikleyicileri için gerekir. Sistem ayarlarından FlowPilot\'a izin verin.</string>
     <string name="perms_notif_title">Bildirim gösterme</string>
     <string name="perms_notif_desc">FlowPilot\'ın motor durumunu ve otomasyon bildirimlerini göstermesini sağlar. Diğer uygulamaların bildirimlerini okuma izni vermez.</string>
-    <string name="perms_phone_state_title">Telefon arama durumu erişimi</string>
-    <string name="perms_phone_state_desc">Gelen veya biten arama gibi arama durumu tetikleyicileri için gerekir.</string>
+    <string name="perms_phone_state_title">Telefon durumu erişimi</string>
+    <string name="perms_phone_state_desc">Arama durumu ve mobil ağ türü değişikliği tetikleyicileri için gerekir.</string>
     <string name="perms_call_phone_title">Doğrudan arama yapma</string>
     <string name="perms_call_phone_desc">Numarayı ara eyleminin onay gerektirmeden otomatik arama yapabilmesi için gereklidir.</string>
     <string name="perms_receive_sms_title">SMS mesajlarını alma</string>
@@ -1588,4 +1588,12 @@
     <string name="sms_placeholder_equals">ör. NEREDESIN</string>
     <string name="sms_placeholder_starts_with">ör. KOD:</string>
     <string name="sms_placeholder_contains">ör. ACIL veya Onay Kodu</string>
+    <string name="trigger_mobile_network_changed">Mobil ağ türü değişti</string>
+    <string name="trigger_mobile_network_changed_desc">Android 12 ve üzerinde etkin veri SIM kartını izle. Telefon izni gerekir. Ağ türü operatörün bildirdiği görüntüleme bilgisine dayanır; değişiklik 2 saniye kararlı kalmalıdır. Veri SIM kartının değiştirilmesi kuralı tetiklemez.</string>
+    <string name="mobile_network_from">Önceki ağ türü</string>
+    <string name="mobile_network_to">Yeni ağ türü</string>
+    <string name="mobile_network_any">Herhangi bir ağ türü</string>
+    <string name="mobile_network_5g">5G (NSA veya SA)</string>
+    <string name="mobile_network_summary">%1$s → %2$s</string>
+    <string name="mobile_network_invalid">Farklı ağ türleri seçin.</string>
 </resources>

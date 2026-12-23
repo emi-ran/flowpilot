@@ -202,6 +202,7 @@ internal object ImportValidator {
             require(r.actions.size <= MAX_ITEMS && r.actionDelays.size <= MAX_ITEMS && r.conditions.size <= MAX_ITEMS) { "Too many rule items" }
             require(r.actionDelays.size <= r.effectiveActions.size && r.actionDelays.all { it in 0..300 }) { "Invalid action delays" }
             when (r.triggerEvent) {
+                TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> require(com.flowpilot.app.data.model.validMobileNetworkTransition(r.mobileNetworkFrom, r.mobileNetworkTo)) { "Invalid mobile network transition" }
                 TriggerEvent.TIME_SCHEDULE -> require(r.scheduledMinute in 0..1439 && r.scheduledDays.all { it in 1..7 } && validIntervalConfig(r.intervalMinutes, r.windowStartMinute, r.windowEndMinute)) { "Invalid schedule" }
                 TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> require(r.batteryLevel in 0..100) { "Invalid battery level" }
                 TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> require(r.lightLux in 0..1000000) { "Invalid light level" }

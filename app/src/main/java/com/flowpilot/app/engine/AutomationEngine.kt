@@ -375,6 +375,7 @@ class AutomationEngine(
     private val deviceReader = DeviceSettingsReader(appContext)
     private val deviceTransitions = DeviceTransitions()
     private val radioTracker = WifiRadioTracker(appContext)
+    private val mobileNetworkTracker = MobileNetworkTracker(appContext)
     private val repository = AutomationRepository(appContext)
     private val dispatcher = ActionDispatcher.get(appContext)
     private val mediaEvents = Channel<MediaSessionEvent>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -472,6 +473,7 @@ class AutomationEngine(
                             pollStep("light") { pollLightTransitions(liveState) },
                             pollStep("deviceSettings") { pollSettings(liveState) },
                             pollStep("wifiRadio") { pollRadio(liveState) },
+                            pollStep("mobileNetwork") { pollMobileNetworkTransitions(liveState) },
                             pollStep("wifi") { pollWifiTransitions(liveState) },
                             pollStep("bluetooth") { pollBluetoothTransitions(liveState) },
                             pollStep("headset") { pollHeadsetEvents(liveState) },
@@ -516,7 +518,7 @@ class AutomationEngine(
         deviceTransitions.reset()
         listOf<() -> Unit>(
             chargerTracker::stop, batteryTracker::stop, screenTracker::stop,
-            radioTracker::stop, wifiTracker::stop, bluetoothTracker::stop, headsetTracker::stop, callTracker::stop,
+            radioTracker::stop, mobileNetworkTracker::stop, wifiTracker::stop, bluetoothTracker::stop, headsetTracker::stop, callTracker::stop,
             flipTracker::stop, shakeTracker::stop, lightTracker::stop,
             mediaTracker::stop, ringerTracker::stop, dndTracker::stop,
         ).forEach { stop ->
@@ -542,6 +544,7 @@ class AutomationEngine(
         if (demand.needsScreen) screenTracker.start() else screenTracker.stop()
         if (demand.needs(TriggerEvent.WIFI_ENABLED, TriggerEvent.WIFI_DISABLED)) radioTracker.start() else radioTracker.stop()
         if (demand.needsWifi) wifiTracker.start() else wifiTracker.stop()
+        if (demand.needs(TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED)) mobileNetworkTracker.start() else mobileNetworkTracker.stop()
         conditionDemand = ConditionStateDemand.from(rules)
         deviceReader.watch(conditionDemand.settings)
         if (demand.needs(TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED) || demand.needsBluetoothCondition) bluetoothTracker.start() else bluetoothTracker.stop()
@@ -801,6 +804,16 @@ class AutomationEngine(
                 connectedWifiSsid = if (enabled) liveState.connectedWifiSsid else null)
             val matches = RuleEvaluator.evaluateWifiRadio(rules, enabled, state)
             if (matches.isNotEmpty()) executeAll(matches, liveState = state, eventContext = EventTemplateContext.live(state))
+        }
+    }
+
+    private suspend fun pollMobileNetworkTransitions(liveState: LiveSystemState) {
+        val transitions = mobileNetworkTracker.drainTransitions()
+        if (transitions.isEmpty()) return
+        val rules = repository.automations.first()
+        for (transition in transitions) {
+            val matches = RuleEvaluator.evaluateMobileNetwork(rules, transition, liveState)
+            if (matches.isNotEmpty()) executeAll(matches, liveState = liveState, eventContext = EventTemplateContext.live(liveState))
         }
     }
 
