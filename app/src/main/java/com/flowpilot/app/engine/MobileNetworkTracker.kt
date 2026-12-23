@@ -44,7 +44,7 @@ internal fun classifyMobileNetwork(network: Int, overrideType: Int): MobileNetwo
  * cannot seed the new SIM. Duplicate samples never extend the stability window.
  */
 internal class MobileNetworkReducer {
-    private data class Pending(val type: MobileNetworkType?, val since: Long)
+    private data class Pending(val type: MobileNetworkType, val since: Long)
     private var previous: MobileNetworkType? = null
     private var pending: Pending? = null
     private var generation = 0L
@@ -57,7 +57,9 @@ internal class MobileNetworkReducer {
 
     fun offer(token: Long, current: MobileNetworkType?, nowMs: Long) {
         if (token != generation) return
-        if (current == previous) {
+        // An unknown reading (no service, IWLAN) keeps the last known type, so a
+        // handoff across a coverage gap still fires once a type is readable again.
+        if (current == null || current == previous) {
             pending = null
         } else if (pending == null || pending?.type != current) {
             pending = Pending(current, nowMs)
@@ -70,7 +72,7 @@ internal class MobileNetworkReducer {
         pending = null
         val old = previous
         previous = reading.type
-        if (old == null || reading.type == null) return null
+        if (old == null) return null
         return MobileNetworkTransition(old, reading.type)
     }
 }

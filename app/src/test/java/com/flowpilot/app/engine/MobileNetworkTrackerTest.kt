@@ -63,7 +63,7 @@ class MobileNetworkTrackerTest {
         assertNull(reducer.settle(15_000))
     }
 
-    @Test fun briefUnknownDoesNotHideHandoffButSustainedLossReseeds() {
+    @Test fun unknownReadingsNeverHideAHandoff() {
         val reducer = MobileNetworkReducer()
         val sim = reducer.reset()
         reducer.offer(sim, FIVE_G_SA, 0)
@@ -74,7 +74,7 @@ class MobileNetworkTrackerTest {
         reducer.offer(sim, null, 6_000)
         assertNull(reducer.settle(8_000))
         reducer.offer(sim, FIVE_G_SA, 9_000)
-        assertNull(reducer.settle(11_000))
+        assertEquals(MobileNetworkTransition(FOUR_G, FIVE_G_SA), reducer.settle(11_000))
     }
 
     private fun rule(from: MobileNetworkType, to: MobileNetworkType, actionType: ActionType) =
