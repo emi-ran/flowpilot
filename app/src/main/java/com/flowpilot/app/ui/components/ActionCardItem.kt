@@ -607,7 +607,7 @@ fun ActionCardItem(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.action_sound_stop_on_unlock), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        Switch(checked = soundStopOnUnlock, onCheckedChange = null)
+                        FollowSwitch(soundStopOnUnlock, onSoundStopOnUnlockChange)
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
