@@ -73,12 +73,10 @@ jobs:
         if: steps.changes.outputs.android == 'true'
         run: chmod +x gradlew
 
-      - name: Build, test, lint and validate release APK
+      - name: Assemble development and validate release APK
         if: steps.changes.outputs.android == 'true'
         run: >-
           ./gradlew
-          testDebugUnitTest
-          lint
           assembleDebug
           assembleRelease
           -PreleaseSigningRequired=false
@@ -90,3 +88,17 @@ jobs:
           name: flowpilot-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Lint and run all unit tests
+        if: steps.changes.outputs.android == 'true'
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
+        run: ./gradlew lint testDebugUnitTest --continue -PreleaseSigningRequired=false
+
+      - name: Upload unit test reports
+        if: always() && steps.changes.outputs.android == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: flowpilot-test-reports
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
