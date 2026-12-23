@@ -190,8 +190,7 @@ Enabled rules request only their watched settings. The first valid sample seeds 
 
 Flow editor supports wait, if/else, restart policy, and sustained hotspot/flashlight triggers; pending flows are listed in history. Else actions share action settings. Trigger edits reset sustained durations. Runtime and device behavior require verification.
 
-
 ### Mobile network type change (unreleased)
 
-- Android 12+ active data subscription telephony display callbacks; independent From/To filters and a two-second stability interval. No new polling or wake lock.
-- Uses existing Phone permission and Android 16+ Shizuku hotspot actions. Carrier-reported NSA is not proof of an active NR bearer. Real-device verification on Samsung One UI 9 / Android 17 remains pending.
+- Android 12+ uses telephony display callbacks for the active data SIM, independent From/To filters and a two-second stability interval. No new polling or wake lock.
+- Uses existing Phone permission and Android 16+ Shizuku hotspot actions. Carrier-reported NSA is not proof of an active NR bearer. The tester confirmed screen-on and screen-off operation on Samsung One UI 9 / Android 17 with development build 18. Dual-SIM changes and extended idle behavior still need device testing.

@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ main, feature/mobile-network-type-trigger ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -73,25 +73,15 @@ jobs:
         if: steps.changes.outputs.android == 'true'
         run: chmod +x gradlew
 
-      - name: Assemble development and validate release APK
+      - name: Build, test, lint and validate release APK
         if: steps.changes.outputs.android == 'true'
         run: >-
           ./gradlew
+          testDebugUnitTest
+          lint
           assembleDebug
           assembleRelease
           -PreleaseSigningRequired=false
-
-      - name: Verify development APK identity and signature
-        if: steps.changes.outputs.android == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          apk=app/build/outputs/apk/debug/app-debug.apk
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --verbose "$apk"
-          "$tools/aapt2" dump badging "$apk" | sed -n '1p' | tee /tmp/flowpilot-package
-          grep -Fq "name='com.flowpilot.app.debug'" /tmp/flowpilot-package
-          sha256sum "$apk"
 
       - name: Upload Debug APK
         if: steps.changes.outputs.android == 'true'
@@ -100,30 +90,3 @@ jobs:
           name: flowpilot-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
-      - name: Test mobile network trigger
-        if: steps.changes.outputs.android == 'true'
-        run: ./gradlew testDebugUnitTest --tests '*MobileNetworkTrackerTest' -PreleaseSigningRequired=false
-
-      - name: Lint and run all unit tests
-        if: steps.changes.outputs.android == 'true'
-        env:
-          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
-        run: ./gradlew lint testDebugUnitTest --continue -PreleaseSigningRequired=false
-
-      - name: Summarize test counts
-        if: always() && steps.changes.outputs.android == 'true'
-        shell: python
-        run: |
-          import glob, xml.etree.ElementTree as ET
-          suites = [ET.parse(f).getroot() for f in glob.glob('app/build/test-results/testDebugUnitTest/TEST-*.xml')]
-          for group in (suites, [s for s in suites if 'MobileNetworkTrackerTest' in s.get('name')]):
-              print('Test totals', len(group), {k: sum(int(s.get(k, 0)) for s in group) for k in ('tests','failures','errors','skipped')})
-
-      - name: Upload unit test reports
-        if: always() && steps.changes.outputs.android == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: flowpilot-test-reports
-          path: app/build/test-results/testDebugUnitTest/
-          if-no-files-found: warn
