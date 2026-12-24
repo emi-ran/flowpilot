@@ -882,7 +882,7 @@ class BackupManagerTest {
         )
 
         val tooFirm = BackupManager.parseImport(
-            BackupManager.exportToString(listOf(shakeRule.copy(shakeThreshold = 60f))),
+            BackupManager.exportToString(listOf(shakeRule.copy(shakeThreshold = 61f))),
         )
         assertThat(tooFirm.isFailure).isTrue()
         assertThat(tooFirm.exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)

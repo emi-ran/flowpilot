@@ -62,6 +62,7 @@ val TriggerEvent.labelRes: Int
         TriggerEvent.DEVICE_FLIPPED_DOWN -> R.string.trigger_device_flipped_down
         TriggerEvent.DEVICE_FLIPPED_UP -> R.string.trigger_device_flipped_up
         TriggerEvent.DEVICE_SHAKE -> R.string.trigger_device_shake
+        TriggerEvent.BACK_DOUBLE_TAP -> R.string.trigger_back_double_tap
         TriggerEvent.DEVICE_UNLOCKED -> R.string.trigger_device_unlocked
         TriggerEvent.LIGHT_BELOW -> R.string.trigger_light_below
         TriggerEvent.LIGHT_ABOVE -> R.string.trigger_light_above
@@ -366,6 +367,7 @@ val TriggerEvent.descriptionRes: Int
         TriggerEvent.DEVICE_FLIPPED_DOWN -> R.string.trigger_device_flipped_down_desc
         TriggerEvent.DEVICE_FLIPPED_UP -> R.string.trigger_device_flipped_up_desc
         TriggerEvent.DEVICE_SHAKE -> R.string.trigger_device_shake_desc
+        TriggerEvent.BACK_DOUBLE_TAP -> R.string.trigger_back_double_tap_desc
         TriggerEvent.DEVICE_UNLOCKED -> R.string.trigger_device_unlocked_desc
         TriggerEvent.LIGHT_BELOW -> R.string.trigger_light_below_desc
         TriggerEvent.LIGHT_ABOVE -> R.string.trigger_light_above_desc

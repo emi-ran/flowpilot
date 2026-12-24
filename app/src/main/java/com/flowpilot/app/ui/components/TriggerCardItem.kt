@@ -102,6 +102,7 @@ fun triggerIcon(event: TriggerEvent): ImageVector = when (event) {
     TriggerEvent.CALL_RINGING, TriggerEvent.CALL_ANSWERED, TriggerEvent.CALL_OUTGOING, TriggerEvent.CALL_ENDED -> Icons.Default.Phone
     TriggerEvent.DEVICE_FLIPPED_DOWN, TriggerEvent.DEVICE_FLIPPED_UP -> Icons.Default.ScreenRotation
     TriggerEvent.DEVICE_SHAKE -> Icons.Default.Vibration
+    TriggerEvent.BACK_DOUBLE_TAP -> Icons.Default.TouchApp
     TriggerEvent.DEVICE_UNLOCKED -> Icons.Default.LockOpen
     TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> Icons.Default.LightMode
     TriggerEvent.SMS_RECEIVED -> Icons.Default.Sms
@@ -177,6 +178,7 @@ fun triggerAccent(event: TriggerEvent): Color = when (event) {
     TriggerEvent.DEVICE_FLIPPED_DOWN -> Color(0xFFFF8A65)
     TriggerEvent.DEVICE_FLIPPED_UP -> Color(0xFFFFAB91)
     TriggerEvent.DEVICE_SHAKE -> Color(0xFFFF7043)
+    TriggerEvent.BACK_DOUBLE_TAP -> Color(0xFFF4511E)
     TriggerEvent.DEVICE_UNLOCKED -> Color(0xFFFFD54F)
     TriggerEvent.LIGHT_BELOW -> Color(0xFFFFD54F)
     TriggerEvent.LIGHT_ABOVE -> Color(0xFFFFB74D)
@@ -264,6 +266,8 @@ fun TriggerCardItem(
     // Shake
     shakeThreshold: Float = com.flowpilot.app.data.model.Automation.DEFAULT_SHAKE_THRESHOLD,
     onShakeThresholdChange: (Float) -> Unit = {},
+    tapStrength: Float = com.flowpilot.app.data.model.Automation.DEFAULT_TAP_STRENGTH,
+    onTapStrengthChange: (Float) -> Unit = {},
     // SMS
     smsSenderFilter: String = "",
     onSmsSenderFilterChange: (String) -> Unit = {},
@@ -388,6 +392,7 @@ fun TriggerCardItem(
                         TriggerEvent.NOTIFICATION_RECEIVED -> if (notificationAppPackage.isBlank()) stringResource(R.string.notification_choose_app) else notificationAppName.ifBlank { notificationAppPackage }
                         TriggerEvent.MEDIA_PLAYING, TriggerEvent.MEDIA_PAUSED, TriggerEvent.MEDIA_TRACK_CHANGED -> mediaTriggerPackage.ifBlank { stringResource(R.string.media_trigger_any) }
                         TriggerEvent.DEVICE_SHAKE -> shakeStrengthLabel(shakeThreshold)
+                        TriggerEvent.BACK_DOUBLE_TAP -> tapStrengthLabel(tapStrength)
                         TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> stringResource(R.string.detail_threshold_light, lightLux)
                         TriggerEvent.SMS_RECEIVED -> {
                             val filterDesc = when (if (smsKeyword.isBlank()) SmsMatchMode.ANY else smsMatchMode) {
@@ -1035,34 +1040,20 @@ fun TriggerCardItem(
                 }
                 TriggerEvent.DEVICE_SHAKE -> {
                     Spacer(Modifier.height(12.dp))
-                    Text(
-                        stringResource(R.string.shake_strength),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            shakeStrengthLabel(shakeThreshold),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.width(96.dp),
-                        )
-                        Slider(
-                            value = shakeThreshold.coerceIn(
-                                com.flowpilot.app.data.model.Automation.MIN_SHAKE_THRESHOLD,
-                                com.flowpilot.app.data.model.Automation.MAX_SHAKE_THRESHOLD,
-                            ),
-                            onValueChange = { onShakeThresholdChange(it.roundToInt().toFloat()) },
-                            valueRange = com.flowpilot.app.data.model.Automation.MIN_SHAKE_THRESHOLD..
-                                com.flowpilot.app.data.model.Automation.MAX_SHAKE_THRESHOLD,
-                            steps = 0,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
+                    ShakeStrengthEditor(shakeThreshold, shakeStrengthLabel(shakeThreshold), onShakeThresholdChange)
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         stringResource(R.string.shake_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TriggerEvent.BACK_DOUBLE_TAP -> {
+                    Spacer(Modifier.height(12.dp))
+                    TapStrengthEditor(tapStrength, tapStrengthLabel(tapStrength), onTapStrengthChange)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(R.string.tap_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1371,6 +1362,7 @@ internal fun TriggerEvent.hasSettings(): Boolean = supportsHold() || name in lev
     TriggerEvent.DEVICE_FLIPPED_DOWN, TriggerEvent.DEVICE_FLIPPED_UP,
     TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE,
     TriggerEvent.DEVICE_SHAKE,
+    TriggerEvent.BACK_DOUBLE_TAP,
     TriggerEvent.SMS_RECEIVED,
     TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> true
     else -> false
@@ -1404,12 +1396,21 @@ private fun ScheduleDayOfWeekChips(
     }
 }
 
+@Composable
+private fun tapStrengthLabel(strength: Float): String = stringResource(
+    when {
+        strength < 1.4f -> R.string.tap_level_light
+        strength < 2.8f -> R.string.tap_level_medium
+        else -> R.string.tap_level_firm
+    },
+)
+
 /** Readable name for the required shake force, mirroring the slider position. */
 @Composable
 private fun shakeStrengthLabel(threshold: Float): String = when {
     threshold < 12f -> stringResource(R.string.shake_level_light)
     threshold < 20f -> stringResource(R.string.shake_level_medium)
-    threshold < 27f -> stringResource(R.string.shake_level_firm)
+    threshold < 35f -> stringResource(R.string.shake_level_firm)
     else -> stringResource(R.string.shake_level_strong)
 }
 

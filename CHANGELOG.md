@@ -5,12 +5,14 @@ All notable FlowPilot changes are documented here.
 ## [Unreleased]
 
 ### Added
+- **Double tap on back** trigger (Motion): tap the back of the phone twice while the screen is on. Adjustable strength with a **Test** button; needs an accelerometer and a gyroscope.
+- A **Test** button under the shake strength slider: shake the phone to see the live strength and whether it would trigger, before saving. The slider now names its gentle and hard ends and goes up to 60 m/s² (was 32), limited to what the phone's sensor can measure.
 - Add the Mobile network type changed trigger (Android 12+) with independent From/To filters for 2G, 3G, LTE, 5G NSA and SA, active data SIM tracking and settled-transition deduplication.
 - Add toggle actions for Wi-Fi, Bluetooth, NFC, mobile data, airplane mode, hotspot, location, dark theme, auto-rotate, auto-brightness, battery saver and Do Not Disturb. The current state is read when the action runs; an unreadable state fails without changing anything.
 - Add an **Either** option to two-sided events in the trigger picker (plugged in/unplugged, on/off, connected/disconnected and so on). It adds both triggers to the rule and needs two free trigger slots. A network, Bluetooth device, app or area picked for the first is copied to the second until the second is changed.
 
 ### Changed
-- The ready-made presets are reworked into 15 everyday ones, named after what they do and ordered by usefulness. Silent at Night, Flip to Silence, Quiet During Work Hours, Play Music with Headphones and Rotate Screen for Videos also undo what they turn on. New: Play Music in the Car, Rotate Screen for Videos, Turn Off Forgotten Flashlight and Turn Off Forgotten Hotspot. Bedtime, Night Quiet, Night dimming, Morning Wake Up, Morning Commute and Cinema mode are removed. Saved rules do not change.
+- The ready-made presets are reworked into 16 everyday ones, named after what they do and ordered by usefulness. Silent at Night, Flip to Silence, Quiet During Work Hours, Play Music with Headphones and Rotate Screen for Videos also undo what they turn on. New: Double Tap Back for Screenshot, Play Music in the Car, Rotate Screen for Videos, Turn Off Forgotten Flashlight and Turn Off Forgotten Hotspot. Bedtime, Night Quiet, Night dimming, Morning Wake Up, Morning Commute and Cinema mode are removed. Saved rules do not change.
 - Presets that need your home Wi-Fi, a trusted SMS sender, an app or a Bluetooth device no longer fill in a placeholder: the editor opens that field and Save waits until you choose.
 - The presets sheet has one scrolling row of categories and compact cards with full descriptions.
 - The trigger, condition and action pickers show variants of one subject (Wi-Fi on/off/toggle, device connected/disconnected, ringer modes, screen timeout durations and so on) as one row that expands into its options; Wi-Fi and Bluetooth each hold their switch and connection events in one row. Search opens straight on a single variant when the query names it, such as `wifi off`. Stored rules are unchanged.

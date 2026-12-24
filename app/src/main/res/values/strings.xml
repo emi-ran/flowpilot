@@ -207,6 +207,8 @@
     <string name="preset_forgotten_flashlight_desc">If the flashlight stays on for 10 minutes, turns it off.</string>
     <string name="preset_shake_torch_title">Shake for Flashlight</string>
     <string name="preset_shake_torch_desc">Shake the phone to turn the flashlight on. Shake again to turn it off.</string>
+    <string name="preset_back_tap_screenshot_title">Double Tap Back for Screenshot</string>
+    <string name="preset_back_tap_screenshot_desc">Tap the back of the phone twice to take a screenshot. Requires Shizuku.</string>
     <string name="preset_battery_emergency_title">Save Power on Low Battery</string>
     <string name="preset_battery_emergency_desc" formatted="false">Below 15% and not charging, turns on Battery Saver and dark theme, dims the screen and turns off Bluetooth. You turn them back yourself.</string>
     <string name="preset_full_battery_title" formatted="false">Full Battery Alert</string>
@@ -643,6 +645,27 @@
     <string name="shake_level_medium">Medium shake</string>
     <string name="shake_level_firm">Firm shake</string>
     <string name="shake_level_strong">Vigorous shake</string>
+    <string name="shake_end_gentle">Gentle shake</string>
+    <string name="shake_end_hard">Hard shake</string>
+    <string name="shake_test">Test</string>
+    <string name="shake_test_stop">Stop</string>
+    <string name="shake_test_waiting">Shake the phone</string>
+    <string name="shake_test_detected">Detected</string>
+    <string name="shake_test_weak">Not strong enough</string>
+    <string name="shake_test_meter">Live shake strength with the chosen strength marked</string>
+    <string name="trigger_back_double_tap">Double tap on back</string>
+    <string name="trigger_back_double_tap_desc">Tap the back of the phone twice</string>
+    <string name="detail_back_tap">Tap the back twice</string>
+    <string name="tap_strength">Tap strength</string>
+    <string name="tap_level_light">Light tap</string>
+    <string name="tap_level_medium">Medium tap</string>
+    <string name="tap_level_firm">Firm tap</string>
+    <string name="tap_end_gentle">Gentle tap</string>
+    <string name="tap_end_hard">Hard tap</string>
+    <string name="tap_test_waiting">Tap the back twice</string>
+    <string name="tap_test_meter">Strength of the last double tap with the chosen strength marked</string>
+    <string name="tap_unavailable">This phone lacks an accelerometer or gyroscope, so this trigger will not run.</string>
+    <string name="tap_hint">Works while the screen is on and the phone is in your hand.</string>
     <string name="sms_sender_filter_label">Sender filter (optional)</string>
     <string name="sms_sender_filter_placeholder">e.g. +90555... or leave blank for any</string>
     <string name="sms_match_mode_label">Message Match Mode</string>

@@ -52,12 +52,12 @@ class AutomationPresetsTest {
         assertEquals(
             listOf(
                 "night_mode", "flip_silence", "headphones", "in_car", "focus_mode", "leaving_home", "welcome_home",
-                "rotate_video", "forgotten_flashlight", "shake_torch", "battery_emergency", "full_battery",
+                "rotate_video", "forgotten_flashlight", "shake_torch", "back_tap_screenshot", "battery_emergency", "full_battery",
                 "forgotten_hotspot", "find_phone", "sms_location_responder",
             ),
             AutomationPresets.all.map { it.id.removePrefix("preset_") },
         )
-        assertEquals(15, AutomationPresets.all.map { it.iconName }.toSet().size)
+        assertEquals(16, AutomationPresets.all.map { it.iconName }.toSet().size)
         assertEquals(PresetCategory.entries.toSet(), AutomationPresets.all.map { it.category }.toSet())
     }
 

@@ -237,6 +237,7 @@ private fun DetailEditor(
     }
     var lightLux by remember(initialRule.id) { mutableIntStateOf(initialRule.lightLux) }
     var shakeThreshold by remember(initialRule.id) { mutableFloatStateOf(initialRule.shakeThreshold) }
+    var tapStrength by remember(initialRule.id) { mutableFloatStateOf(initialRule.tapStrength) }
     var screenBrightnessPercent by remember(initialRule.id) { mutableIntStateOf(initialRule.screenBrightnessPercent) }
     var forceStopPackage by remember(initialRule.id) { mutableStateOf(initialRule.forceStopPackage) }
     var forceStopAppName by remember(initialRule.id) { mutableStateOf(initialRule.forceStopAppName) }
@@ -414,6 +415,7 @@ private fun DetailEditor(
         clipboardText = clipboardText,
         lightLux = lightLux,
         shakeThreshold = shakeThreshold,
+        tapStrength = tapStrength,
         screenBrightnessPercent = screenBrightnessPercent,
         forceStopPackage = forceStopPackage,
         forceStopAppName = forceStopAppName,
@@ -761,6 +763,7 @@ private fun DetailEditor(
                     mediaTriggerPackage = first.mediaTriggerPackage
                     flipScreenOffDetection = first.flipScreenOffDetection
                     shakeThreshold = first.shakeThreshold
+                    tapStrength = first.tapStrength
                     lightLux = first.lightLux
                     smsSenderFilter = first.smsSenderFilter
                     smsMatchMode = first.smsMatchMode

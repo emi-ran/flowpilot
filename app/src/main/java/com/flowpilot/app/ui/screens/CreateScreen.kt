@@ -235,6 +235,7 @@ fun CreateScreen(
     }
     var lightLux by remember { mutableIntStateOf(50) }
     var shakeThreshold by remember { mutableFloatStateOf(com.flowpilot.app.data.model.Automation.DEFAULT_SHAKE_THRESHOLD) }
+    var tapStrength by remember { mutableFloatStateOf(com.flowpilot.app.data.model.Automation.DEFAULT_TAP_STRENGTH) }
     var screenBrightnessPercent by remember { mutableIntStateOf(50) }
     var forceStopPackage by remember { mutableStateOf("") }
     var forceStopAppName by remember { mutableStateOf("") }
@@ -354,6 +355,7 @@ fun CreateScreen(
         flipScreenOffDetection = t.flipScreenOffDetection
         lightLux = t.lightLux
         shakeThreshold = t.shakeThreshold
+        tapStrength = t.tapStrength
         smsSenderFilter = t.smsSenderFilter
         smsMatchMode = t.smsMatchMode
         smsKeyword = t.smsKeyword
@@ -661,6 +663,7 @@ fun CreateScreen(
                         clipboardText = clipboardText,
                         lightLux = lightLux,
                         shakeThreshold = shakeThreshold,
+                        tapStrength = tapStrength,
                         screenBrightnessPercent = screenBrightnessPercent,
                         forceStopPackage = forceStopPackage,
                         forceStopAppName = forceStopAppName,
@@ -864,6 +867,7 @@ fun CreateScreen(
                             conditionTree = conditionTree,
                             lightLux = lightLux,
                             shakeThreshold = shakeThreshold,
+                            tapStrength = tapStrength,
                             smsSenderFilter = smsSenderFilter.trim(),
                             smsMatchMode = smsMatchMode,
                             smsKeyword = smsKeyword.trim(),
@@ -955,6 +959,7 @@ fun CreateScreen(
                                 clipboardText = clipboardText,
                                 lightLux = lightLux,
                                 shakeThreshold = shakeThreshold,
+                                tapStrength = tapStrength,
                                 screenBrightnessPercent = screenBrightnessPercent,
                                 forceStopPackage = forceStopPackage,
                                 forceStopAppName = forceStopAppName,
@@ -1111,6 +1116,7 @@ fun CreateScreen(
                     mediaTriggerPackage = first.mediaTriggerPackage
                     flipScreenOffDetection = first.flipScreenOffDetection
                     shakeThreshold = first.shakeThreshold
+                    tapStrength = first.tapStrength
                     lightLux = first.lightLux
                     smsSenderFilter = first.smsSenderFilter
                     smsMatchMode = first.smsMatchMode

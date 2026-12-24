@@ -131,6 +131,7 @@ Start automating instantly with built-in recipes designed for everyday life:
 | 🔄 **Rotate Screen for Videos** | Chosen app opened or closed | Auto-rotate on in the app, off outside it |
 | 🔦 **Turn Off Forgotten Flashlight** | Flashlight on for 10 minutes | Turns the flashlight off |
 | 🔦 **Shake for Flashlight** | Firm phone shake | Toggles the flashlight with a double tap buzz |
+| 📸 **Double Tap Back for Screenshot** | Two taps on the back of the phone | Takes a screenshot (Shizuku) |
 | ⚡ **Save Power on Low Battery** | Battery below 15% while unplugged | Battery Saver and Dark Theme on, brightness 15%, Bluetooth off |
 | 🔋 **Full Battery Alert** | Battery reaches 100% while charging | Shows a notification and plays a sound |
 | 📶 **Turn Off Forgotten Hotspot** | Hotspot on for 60 minutes | Turns the hotspot off (Shizuku) |
@@ -160,7 +161,8 @@ A rule can combine up to five independently configured triggers with OR semantic
 - 🎧 **Headset:** Headset connected/disconnected for wired, USB and Bluetooth audio outputs. Fires when the first headset output appears and when the last one is removed (extra devices and the built-in speaker are ignored); no permission needed and nothing is replayed at startup.
 - 🔄 **Sensors & Motion:**
   - **Device Flip:** Face-down on table or turned face-up (Proximity + Gravity Z-axis with 500ms debounce).
-  - **Shake:** Shake detection with a per-rule strength slider (6–32 m/s²) under the trigger settings; one shake produces one trigger.
+  - **Double tap on back:** Two quick taps on the back of the phone, with a strength slider and a **Test** button; listens only while the screen is on and needs a gyroscope.
+  - **Shake:** Shake detection with a per-rule strength slider (6–60 m/s²) under the trigger settings, and a **Test** button that shows live whether your shake is strong enough before saving; one shake produces one trigger.
   - **Ambient Light:** Lux drops below or rises above target threshold.
 - 📍 **Hardware Geofencing:** Enter or exit defined geographical zones using Google Play Services `GeofencingClient`. Uses no idle CPU wake-lock, keeps up to 50 queued events across engine restarts, and reuses recent transition coordinates for location template variables. Older coordinates trigger a fresh lookup or leave location values empty.
   - Tap **Find a place** to search by address, prioritize nearby results, or paste a Google Maps pin. For a shared link, choose FlowPilot in the Android share sheet, open an entry or exit trigger and tap **Use shared Maps link**. Select a result before saving. Manual coordinates still work.

@@ -335,6 +335,7 @@ private fun TriggerDefinitionEditor(
         flipScreenOffDetection = view.flipScreenOffDetection, onFlipScreenOffChange = { onUpdate(view.copy(flipScreenOffDetection = it)) },
         lightLux = view.lightLux, onLightLuxChange = { onUpdate(view.copy(lightLux = it)) },
         shakeThreshold = view.shakeThreshold, onShakeThresholdChange = { onUpdate(view.copy(shakeThreshold = it)) },
+        tapStrength = view.tapStrength, onTapStrengthChange = { onUpdate(view.copy(tapStrength = it)) },
         smsSenderFilter = view.smsSenderFilter, onSmsSenderFilterChange = { onUpdate(view.copy(smsSenderFilter = it)) },
         smsMatchMode = view.smsMatchMode, onSmsMatchModeChange = { onUpdate(view.copy(smsMatchMode = it)) },
         smsKeyword = view.smsKeyword, onSmsKeywordChange = { onUpdate(view.copy(smsKeyword = it)) },

@@ -264,6 +264,7 @@ private fun presetIcon(name: String): ImageVector = when (name) {
     "ScreenRotation" -> Icons.Default.ScreenRotation
     "FlashlightOff" -> Icons.Default.FlashlightOff
     "FlashlightOn" -> Icons.Default.FlashlightOn
+    "Screenshot" -> Icons.Default.Screenshot
     "BatteryAlert" -> Icons.Default.BatteryAlert
     "BatteryFull" -> Icons.Default.BatteryFull
     "WifiTetheringOff" -> Icons.Default.WifiTetheringOff

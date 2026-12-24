@@ -207,6 +207,8 @@
     <string name="preset_forgotten_flashlight_desc">Fener 10 dakika açık kalırsa kapatır.</string>
     <string name="preset_shake_torch_title">Sallayınca feneri aç/kapat</string>
     <string name="preset_shake_torch_desc">Telefonu sallayınca fener açılır, tekrar sallayınca kapanır.</string>
+    <string name="preset_back_tap_screenshot_title">Arkaya çift dokununca ekran görüntüsü al</string>
+    <string name="preset_back_tap_screenshot_desc">Telefonun arkasına iki kez vurunca ekran görüntüsü alır. Shizuku gerekir.</string>
     <string name="preset_battery_emergency_title">Pil azalınca tasarrufa geç</string>
     <string name="preset_battery_emergency_desc" formatted="false">Şarjda değilken pil %15 altına inince tasarrufu ve koyu temayı açar, ekranı kısar, Bluetooth\'u kapatır. Eski haline siz döndürürsünüz.</string>
     <string name="preset_full_battery_title" formatted="false">Pil dolunca haber ver</string>
@@ -643,6 +645,27 @@
     <string name="shake_level_medium">Orta sallama</string>
     <string name="shake_level_firm">Sert sallama</string>
     <string name="shake_level_strong">Güçlü sallama</string>
+    <string name="shake_end_gentle">Hafif sallama</string>
+    <string name="shake_end_hard">Sert sallama</string>
+    <string name="shake_test">Dene</string>
+    <string name="shake_test_stop">Durdur</string>
+    <string name="shake_test_waiting">Telefonu salla</string>
+    <string name="shake_test_detected">Algılandı</string>
+    <string name="shake_test_weak">Yeterince güçlü değil</string>
+    <string name="shake_test_meter">Anlık sallama gücü ve seçilen güç işareti</string>
+    <string name="trigger_back_double_tap">Arkaya çift dokunma</string>
+    <string name="trigger_back_double_tap_desc">Telefonun arkasına iki kez dokunun</string>
+    <string name="detail_back_tap">Arkaya iki kez dokun</string>
+    <string name="tap_strength">Dokunma gücü</string>
+    <string name="tap_level_light">Hafif dokunuş</string>
+    <string name="tap_level_medium">Orta dokunuş</string>
+    <string name="tap_level_firm">Sert dokunuş</string>
+    <string name="tap_end_gentle">Hafif dokunuş</string>
+    <string name="tap_end_hard">Sert dokunuş</string>
+    <string name="tap_test_waiting">Arkaya iki kez dokun</string>
+    <string name="tap_test_meter">Son çift dokunuşun gücü ve seçilen güç işareti</string>
+    <string name="tap_unavailable">Bu telefonda ivmeölçer veya jiroskop yok, bu tetikleyici çalışmaz.</string>
+    <string name="tap_hint">Ekran açıkken ve telefon elinizdeyken çalışır.</string>
     <string name="sms_sender_filter_label">Gönderici filtresi (isteğe bağlı)</string>
     <string name="sms_sender_filter_placeholder">örn. +90555... veya tümü için boş bırakın</string>
     <string name="sms_match_mode_label">Mesaj Eşleşme Modu</string>

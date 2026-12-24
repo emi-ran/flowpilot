@@ -130,7 +130,7 @@ Single-trigger rules use `triggerEvent` plus event-specific top-level fields. Mu
 | `NOTIFICATION` | `NOTIFICATION_RECEIVED` (`notificationAppPackage` blank or package regex, `notificationAppName`, `notificationKeyword`, `notificationTitleFilter`, `notificationTitleMatchMode` `CONTAINS|EXACT`, `notificationMessageFilter`, `notificationMessageMatchMode` `CONTAINS|EXACT`) |
 | `PHONE` | `CALL_RINGING`, `CALL_ANSWERED`, `CALL_OUTGOING`, `CALL_ENDED` |
 | `SMS` | `SMS_RECEIVED` (`smsSenderFilter`, `smsMatchMode` `CONTAINS|EQUALS|STARTS_WITH|REGEX|ANY`, `smsKeyword`) |
-| `MOTION` | `DEVICE_FLIPPED_DOWN`, `DEVICE_FLIPPED_UP` (`flipScreenOffDetection` boolean, default `false`), `DEVICE_SHAKE` (`shakeThreshold` `6.0..32.0`, default `20.0`) |
+| `MOTION` | `DEVICE_FLIPPED_DOWN`, `DEVICE_FLIPPED_UP` (`flipScreenOffDetection` boolean, default `false`), `BACK_DOUBLE_TAP` (`tapStrength` `0.8..6.0`, default `1.0`, m/s^2 of the softer tap; needs a gyroscope, screen on), `DEVICE_SHAKE` (`shakeThreshold` `6.0..60.0`, default `20.0`) |
 | `LOCATION` | `LOCATION_ON`, `LOCATION_OFF`, `GEOFENCE_ENTER`, `GEOFENCE_EXIT` (`geofenceName`, `geofenceLatitude` `-90..90`, `geofenceLongitude` `-180..180`, `geofenceRadiusMeters` `50..1000`, default `150`) |
 | `MEDIA` | `MEDIA_PLAYING`, `MEDIA_PAUSED`, `MEDIA_TRACK_CHANGED` (`mediaTriggerPackage` blank or package regex) |
 | `SOUND` | `RINGER_NORMAL`, `RINGER_VIBRATE`, `RINGER_SILENT`, `DND_ENABLED`, `DND_DISABLED`, `NOTIFICATION_VOLUME` (`stateValue` `0..100`), `ALARM_VOLUME` (`stateValue` `0..100`) |

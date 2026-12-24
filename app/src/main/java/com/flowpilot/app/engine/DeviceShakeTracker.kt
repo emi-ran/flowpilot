@@ -16,6 +16,8 @@ class DeviceShakeTracker(
     context: Context,
     initialThreshold: Float = ShakeReducer.DEFAULT_THRESHOLD_ACCEL,
     private val debounceMs: Long = ShakeReducer.DEFAULT_DEBOUNCE_MS,
+    /** Set by the editor's shake test, which evaluates the raw samples itself and queues no events. */
+    private val onSample: ((netAccel: Float, nowMs: Long) -> Unit)? = null,
 ) {
     private val appContext = context.applicationContext
     private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -41,6 +43,10 @@ class DeviceShakeTracker(
             val now = System.currentTimeMillis()
 
             val netAccel = ShakeReducer.calculateNetAcceleration(x, y, z)
+            onSample?.let {
+                it(netAccel, now)
+                return
+            }
             val didShake = synchronized(stateLock) {
                 val (nextState, triggered) = ShakeReducer.evaluateNet(
                     state = state,

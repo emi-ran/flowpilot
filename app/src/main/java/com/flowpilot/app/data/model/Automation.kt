@@ -418,6 +418,7 @@ enum class TriggerEvent(val label: String, val category: TriggerCategory) {
     DEVICE_FLIPPED_DOWN("Device flipped face down", TriggerCategory.MOTION),
     DEVICE_FLIPPED_UP("Device flipped face up", TriggerCategory.MOTION),
     DEVICE_SHAKE("Device shaken", TriggerCategory.MOTION),
+    BACK_DOUBLE_TAP("Double tap on back", TriggerCategory.MOTION),
     DEVICE_UNLOCKED("Device unlocked", TriggerCategory.DISPLAY),
     LIGHT_BELOW("Ambient light below level", TriggerCategory.DISPLAY),
     LIGHT_ABOVE("Ambient light above level", TriggerCategory.DISPLAY),
@@ -626,6 +627,8 @@ data class Automation(
      * Each rule keeps its own value, so a gentle shake can drive one automation while another needs a firm shake.
      */
     val shakeThreshold: Float = DEFAULT_SHAKE_THRESHOLD,
+    /** Required force of the softer tap (m/s^2) for the BACK_DOUBLE_TAP trigger. */
+    val tapStrength: Float = DEFAULT_TAP_STRENGTH,
     /** Screen brightness percent (0..100) for SET_SCREEN_BRIGHTNESS action. */
     val screenBrightnessPercent: Int = 50,
     /** Target package for FORCE_STOP_APP action. */
@@ -751,10 +754,14 @@ data class Automation(
 
         /** Softest usable shake force handed to the detector. */
         const val MIN_SHAKE_THRESHOLD = 6f
-        /** Firmest shake force; higher values are unreachable by hand. */
-        const val MAX_SHAKE_THRESHOLD = 32f
+        /** Firmest shake force; about what an 8 g accelerometer can report. */
+        const val MAX_SHAKE_THRESHOLD = 60f
         /** Default required shake force (firm shake). */
         const val DEFAULT_SHAKE_THRESHOLD = 20f
+
+        const val MIN_TAP_STRENGTH = 0.8f
+        const val MAX_TAP_STRENGTH = 6f
+        const val DEFAULT_TAP_STRENGTH = 1f
 
         val LEGACY_SMS_GENERATED_NAME = Regex("SMS from (?=[+0-9 ()./-]*[0-9][+0-9 ()./-]*[0-9][+0-9 ()./-]*[0-9][+0-9 ()./-]* · )[+0-9 ()./-]* · .+")
     }

@@ -670,6 +670,7 @@ private fun RuleCard(
                     TriggerEvent.DEVICE_FLIPPED_DOWN,
                     TriggerEvent.DEVICE_FLIPPED_UP -> if (item.rule.flipScreenOffDetection) stringResource(R.string.detail_screen_on_off) else stringResource(R.string.detail_screen_on_only)
                     TriggerEvent.DEVICE_SHAKE -> stringResource(R.string.detail_shake_device)
+                    TriggerEvent.BACK_DOUBLE_TAP -> stringResource(R.string.detail_back_tap)
                     TriggerEvent.DEVICE_UNLOCKED -> stringResource(R.string.detail_unlock_screen)
                     TriggerEvent.LIGHT_BELOW,
                     TriggerEvent.LIGHT_ABOVE -> stringResource(R.string.detail_threshold_light, item.rule.lightLux)

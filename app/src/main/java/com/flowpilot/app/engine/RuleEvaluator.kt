@@ -419,6 +419,22 @@ object RuleEvaluator {
         }
     }
 
+    fun evaluateBackTap(
+        rules: List<Automation>,
+        liveState: LiveSystemState = LiveSystemState(),
+        nowMs: Long = System.currentTimeMillis(),
+        /** Force of the detected double tap; rules needing more are skipped. */
+        strength: Float = Float.MAX_VALUE,
+    ): List<Automation> {
+        return rules.matchingTriggerViews { rule ->
+            rule.enabled &&
+                rule.triggerEvent == TriggerEvent.BACK_DOUBLE_TAP &&
+                strength >= DoubleTapDetector.clampThreshold(rule.tapStrength) &&
+                !rule.isCoolingDown(nowMs) &&
+                matchesRuleConditions(rule, liveState, nowMs)
+        }
+    }
+
     fun evaluateLight(
         rules: List<Automation>,
         transition: LightTransition,

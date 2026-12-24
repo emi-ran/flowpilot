@@ -55,7 +55,7 @@ class ShakeReducerTest {
         assertThat(ShakeReducer.minimumThreshold(listOf(28f, 12f, 20f))).isEqualTo(12f)
         // Out-of-range and unset values are clamped instead of disabling detection.
         assertThat(ShakeReducer.minimumThreshold(listOf(0.5f))).isEqualTo(6f)
-        assertThat(ShakeReducer.minimumThreshold(listOf(99f))).isEqualTo(32f)
+        assertThat(ShakeReducer.minimumThreshold(listOf(99f))).isEqualTo(60f)
         assertThat(ShakeReducer.minimumThreshold(listOf(Float.NaN))).isEqualTo(20f)
     }
 

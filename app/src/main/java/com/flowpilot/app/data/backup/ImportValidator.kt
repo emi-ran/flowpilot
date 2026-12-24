@@ -212,6 +212,12 @@ internal object ImportValidator {
                         com.flowpilot.app.data.model.Automation.MIN_SHAKE_THRESHOLD..
                         com.flowpilot.app.data.model.Automation.MAX_SHAKE_THRESHOLD,
                 ) { "Invalid shake threshold" }
+                TriggerEvent.BACK_DOUBLE_TAP -> require(
+                    r.tapStrength.isFinite() &&
+                        r.tapStrength in
+                        com.flowpilot.app.data.model.Automation.MIN_TAP_STRENGTH..
+                        com.flowpilot.app.data.model.Automation.MAX_TAP_STRENGTH,
+                ) { "Invalid tap strength" }
                 TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> require(r.geofenceLatitude.isFinite() && r.geofenceLatitude in -90.0..90.0 && r.geofenceLongitude.isFinite() && r.geofenceLongitude in -180.0..180.0 && r.geofenceRadiusMeters in 50..1000) { "Invalid location range" }
                 else -> Unit
             }

@@ -555,6 +555,14 @@ internal fun triggerPickerGroups(context: Context): List<PickerCategoryGroup<Tri
                     iconTint = Color(0xFFFF7043),
                     keywords = listOf("shake", "motion", "accelerometer", "gesture", "movement", "vibrate"),
                 ),
+                PickerItem(
+                    value = TriggerEvent.BACK_DOUBLE_TAP,
+                    title = TriggerEvent.BACK_DOUBLE_TAP.label,
+                    subtitle = context.getString(TriggerEvent.BACK_DOUBLE_TAP.descriptionRes),
+                    icon = Icons.Default.TouchApp,
+                    iconTint = Color(0xFFF4511E),
+                    keywords = listOf("tap", "double tap", "back", "knock", "motion", "gesture"),
+                ),
             ),
         ),
         PickerCategoryGroup(
@@ -1634,7 +1642,13 @@ fun TriggerPicker(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val groups = remember(context) { triggerPickerGroups(context) }
+    val groups = remember(context) {
+        val all = triggerPickerGroups(context)
+        // Needs a gyroscope as well as an accelerometer, which not every phone has.
+        if (com.flowpilot.app.engine.DoubleTapTracker.isAvailable(context)) all else all.map { group ->
+            group.copy(items = group.items.filter { it.value != TriggerEvent.BACK_DOUBLE_TAP })
+        }
+    }
 
     ModernChoiceDialog(
         title = stringResource(R.string.choose_trigger),

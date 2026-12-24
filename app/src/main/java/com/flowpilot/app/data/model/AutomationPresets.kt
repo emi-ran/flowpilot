@@ -247,6 +247,18 @@ object AutomationPresets {
             ).copy(vibrationPattern = VibrationPattern.DOUBLE_TAP, vibrationDurationMs = 180),
         ),
         AutomationPreset(
+            id = "preset_back_tap_screenshot",
+            titleRes = R.string.preset_back_tap_screenshot_title,
+            descriptionRes = R.string.preset_back_tap_screenshot_desc,
+            category = PresetCategory.GESTURES,
+            iconName = "Screenshot",
+            template = template(
+                "Back tap screenshot",
+                listOf(TriggerDefinition.BackDoubleTap()),
+                listOf(ActionType.TAKE_SCREENSHOT),
+            ),
+        ),
+        AutomationPreset(
             id = "preset_battery_emergency",
             titleRes = R.string.preset_battery_emergency_title,
             descriptionRes = R.string.preset_battery_emergency_desc,

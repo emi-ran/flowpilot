@@ -164,6 +164,13 @@ internal object EventTemplateContext {
             values = mapOf("shake.magnitude" to String.format(Locale.US, "%.1f", event.magnitude)),
         )
 
+    fun backTap(timestampMs: Long, liveState: LiveSystemState): TemplateContext =
+        base(
+            trigger = TriggerEvent.BACK_DOUBLE_TAP.name,
+            timestamp = timestampMs,
+            liveState = liveState,
+        )
+
     fun light(
         transition: LightTransition,
         trigger: TriggerEvent,
@@ -375,6 +382,8 @@ class AutomationEngine(
     private val deviceReader = DeviceSettingsReader(appContext)
     private val deviceTransitions = DeviceTransitions()
     private val radioTracker = WifiRadioTracker(appContext)
+    private val backTaps = Channel<DoubleTap>(capacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val tapTracker = DoubleTapTracker(appContext) { if (it.strongEnough) backTaps.trySend(it) }
     private val mobileNetworkTracker = MobileNetworkTracker(appContext)
     private val repository = AutomationRepository(appContext)
     private val dispatcher = ActionDispatcher.get(appContext)
@@ -442,6 +451,7 @@ class AutomationEngine(
                     reconcileListeners(rules)
                     updateFlipListeningPolicy(rules, liveState)
                     updateShakeListeningPolicy(rules, liveState)
+                    updateTapListeningPolicy(rules, liveState)
                     updateLightListeningPolicy(rules, liveState)
                     geofenceTracker.updateListeningPolicy(rules)
                     // Geofence request IDs identify both parent rule and definition.
@@ -450,6 +460,17 @@ class AutomationEngine(
             }
         }
         executionScope = this
+        // Taps are handled as they arrive instead of waiting for the next poll.
+        while (backTaps.tryReceive().isSuccess) Unit
+        launch {
+            for (tap in backTaps) {
+                runIsolatedPolls(
+                    polls = listOf(pollStep("backTap") { handleBackTap(tap) }),
+                    failures = pollFailures,
+                    onFailure = ::handlePollFailure,
+                )
+            }
+        }
         try {
             while (isActive) {
                 val liveState = try {
@@ -519,7 +540,7 @@ class AutomationEngine(
         listOf<() -> Unit>(
             chargerTracker::stop, batteryTracker::stop, screenTracker::stop,
             radioTracker::stop, mobileNetworkTracker::stop, wifiTracker::stop, bluetoothTracker::stop, headsetTracker::stop, callTracker::stop,
-            flipTracker::stop, shakeTracker::stop, lightTracker::stop,
+            flipTracker::stop, shakeTracker::stop, tapTracker::stop, lightTracker::stop,
             mediaTracker::stop, ringerTracker::stop, dndTracker::stop,
         ).forEach { stop ->
             try { stop() } catch (e: Exception) {
@@ -918,6 +939,36 @@ class AutomationEngine(
             hasActiveRules = minThreshold != null,
             isScreenOn = liveState.isScreenOn != false,
         )
+    }
+
+    private fun updateTapListeningPolicy(
+        rules: List<com.flowpilot.app.data.model.Automation>,
+        liveState: LiveSystemState,
+    ) {
+        val softest = rules.triggerViews()
+            .filter { it.enabled && it.triggerEvent == TriggerEvent.BACK_DOUBLE_TAP }
+            .minOfOrNull { DoubleTapDetector.clampThreshold(it.tapStrength) }
+        if (softest != null) tapTracker.updateThreshold(softest)
+        tapTracker.updateListeningPolicy(
+            hasActiveRules = softest != null,
+            isScreenOn = liveState.isScreenOn != false,
+        )
+    }
+
+    private suspend fun handleBackTap(tap: DoubleTap) {
+        val liveState = getLiveSystemState()
+        if (liveState.isScreenOn == false) return
+        val now = System.currentTimeMillis()
+        val matches = RuleEvaluator.evaluateBackTap(repository.automations.first(), liveState, now, tap.strength)
+        if (matches.isNotEmpty()) {
+            Log.i(TAG, "Executing double tap rules (${matches.size} rule(s))")
+            executeAll(
+                matches,
+                liveState = liveState,
+                eventContext = EventTemplateContext.backTap(now, liveState),
+                eventId = tap.timeNs.toString(),
+            )
+        }
     }
 
     private fun updateLightListeningPolicy(

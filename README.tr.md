@@ -131,6 +131,7 @@ Günlük yaşamınızı anında kolaylaştıracak yerleşik şablonlarla hemen b
 | 🔄 **Video izlerken ekranı döndür** | Seçilen uygulama açılınca veya kapanınca | Uygulamadayken otomatik döndürme açık, dışında kapalı |
 | 🔦 **Açık kalan feneri kapat** | Fener 10 dakika açık kalınca | Feneri kapatır |
 | 🔦 **Sallayınca feneri aç/kapat** | Cihaz sağlam sallanınca | Feneri çift titreşimle açar veya kapatır |
+| 📸 **Arkaya çift dokununca ekran görüntüsü al** | Telefonun arkasına iki kez vurunca | Ekran görüntüsü alır (Shizuku) |
 | ⚡ **Pil azalınca tasarrufa geç** | Pil şarjda değilken %15 altına inince | Pil Tasarrufu ve koyu tema açılır, parlaklık %15, Bluetooth kapanır |
 | 🔋 **Pil dolunca haber ver** | Şarjdayken pil %100 olunca | Bildirim gösterir ve ses çalar |
 | 📶 **Açık kalan hotspot'u kapat** | Erişim noktası 60 dakika açık kalınca | Erişim noktasını kapatır (Shizuku) |
@@ -160,7 +161,8 @@ Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştire
 - 🎧 **Kulaklık takınca müziği başlat:** Kablolu, USB ve Bluetooth ses çıkışları için kulaklık bağlandı / çıkarıldı. İlk kulaklık çıkışı göründüğünde ve sonuncusu kaldırıldığında tetiklenir (ek cihazlar ve dahili hoparlör yok sayılır); izin gerekmez ve açılışta eski durum tekrar işlenmez.
 - 🔄 **Sensörler & Hareket:**
   - **Cihazı Çevirme:** Yüzüstü masaya konma veya tekrar çevrilme (Yakınlık + Yerçekimi Z-ekseni, 500ms kararlılık filtresi).
-  - **Sallama:** Tetik ayarlarındaki kural bazlı güç kaydırıcısı (6–32 m/s²); tek sallama tek tetik üretir.
+  - **Arkaya çift dokunma:** Telefonun arkasına hızlıca iki dokunuş; güç kaydırıcısı ve **Dene** düğmesi vardır. Yalnız ekran açıkken dinler ve jiroskop gerektirir.
+  - **Sallama:** Tetik ayarlarındaki kural bazlı güç kaydırıcısı (6–60 m/s²) ve kaydetmeden önce sallamanın yeterli olup olmadığını canlı gösteren **Dene** düğmesi; tek sallama tek tetik üretir.
   - **Ortam Işığı:** Lüks değerinin belirlenen sınırın altına düşmesi veya üstüne çıkması.
 - 📍 **Donanım Coğrafi Çit (Geofence):** Google Play Services `GeofencingClient` ile belirlenen alana giriş/çıkış. Boşta CPU wake-lock kullanmaz; yeniden başlatmada kaybolmayan 50 olaylık kalıcı kuyruk kullanır. Güncel geçiş koordinatları konum şablonlarında kullanılır; eski koordinatlar yerine yeni konum alınır veya değerler boş bırakılır.
   - **Yer bul** ile adres arayın, yakındaki sonuçlara öncelik verin veya bir Google Haritalar işaretçisi yapıştırın. Android paylaşım menüsünden FlowPilot’u seçtikten sonra giriş veya çıkış tetikleyicisinde **Paylaşılan Haritalar bağlantısını kullan** seçeneğine dokunun. Kaydetmeden önce bir sonuç seçin. Elle koordinat girişi de kullanılabilir.
