@@ -145,7 +145,7 @@ Günlük yaşamınızı anında kolaylaştıracak yerleşik şablonlarla hemen b
 ### 1. Tetikleyiciler (Olaylar)
 FlowPilot zengin bir donanım, radyo ve sistem olayı yelpazesini dinler:
 
-Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştirebilir (örneğin Uygulama açıldı VEYA Wi-Fi bağlandı). Oluştur/Düzenle ekranında tetikleyici ekleyebilir, kaldırabilir ve sıralayabilirsiniz. Tüm kaynaklar ortak kural bekleme süresini ve aynı sıralı eylemleri kullanır; geçmiş eşleşen kaynağı gösterir. Eski tek tetikleyicili kurallar ve JSON biçimi korunur.
+Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştirebilir (örneğin Uygulama açıldı VEYA Wi-Fi bağlandı). Oluştur/Düzenle ekranında tetikleyici ekleyip kaldırabilirsiniz. Tüm kaynaklar ortak kural bekleme süresini ve aynı sıralı eylemleri kullanır; geçmiş eşleşen kaynağı gösterir. Eski tek tetikleyicili kurallar ve JSON biçimi korunur.
 
 - 📱 **Uygulama Döngüsü:** Seçilen uygulamanın açılması veya kapanması (düşük maliyetli `UsageStatsManager` geçişleri).
 - 🔌 **Güç & Pil:** Şarja takılma / çıkarılma, pil seviyesinin belirlenen yüzdenin üstüne çıkması veya altına inmesi.
@@ -396,6 +396,6 @@ FlowPilot, **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** kapsamında 
   <b>Android Güç Kullanıcıları için ❤️ ile Geliştirildi</b>
 </div>
 
-Akış seçenekleri devam etmeden önce bekleyebilir, eğer/değilse koşulunu değerlendirebilir ve yeni tetiklemenin bekleyen akışı yeniden başlatmasını seçebilir. Hotspot ve el feneri durumlarında sürme süresi ayarlanabilir. Bekleyen akışlar geçmişten iptal edilebilir. Değilse eylemleri kuralın eylem ayarlarını paylaşır; tetikleyici değişiklikleri sürme sürelerini sıfırlar.
+Düzenleyicinin **Yap** bölümünde **Bekle** devam etmeden önce dakika ve saniye kadar duraklatır ve tetikleyici tekrar olursa süreyi baştan başlatabilir; **Eğer / değilse** o anda koşulları kontrol edip **O zaman** ya da **Değilse** eylemlerini çalıştırır. İki tarafta da kullanılan bir eylem tek ayar kümesini paylaşır. Hotspot ve el feneri tetikleyicilerinin sürme süresi kendi kartındadır; tetikleyici değişiklikleri bu süreleri sıfırlar. Bekleyen akışlar geçmişten iptal edilebilir.
 
 Mevcut kuralların JSON içeriği kural ayrıntılarından incelenip düzenlenebilir. Eylem gecikmeleri önceki eylem tamamlandıktan sonra başlar ve birbirine eklenir. Değişken seçici kullanılabilir yer tutucuları kaynaklarına göre gruplar.

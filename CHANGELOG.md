@@ -11,7 +11,19 @@ All notable FlowPilot changes are documented here.
 
 ### Changed
 - The trigger, condition and action pickers show variants of one subject (Wi-Fi on/off/toggle, device connected/disconnected, ringer modes, screen timeout durations and so on) as one row that expands into its options; Wi-Fi and Bluetooth each hold their switch and connection events in one row. Search opens straight on a single variant when the query names it, such as `wifi off`. Stored rules are unchanged.
-- Flow options is a collapsible card; else actions are listed under the Do actions so a rule reads top to bottom, and editor switches match the home screen.
+- The Create and Edit screens are simpler: Presets and Import JSON moved to a three-dot menu (Create), the order is name, When, Only if, Do, then one **Advanced** section with cooldown, label, shortcut and tile, every Add button and the collapsible row share one style, Add buttons sit under their cards, Save stays fixed at the bottom and Cancel is gone. Editor switches match the home screen.
+- The **Do** section reads top to bottom: an optional Wait card, then If / Then / Otherwise. Sustained hotspot and flashlight times moved into their trigger card. Otherwise accepts every action, with its settings on its card (an action used on both sides has one set of settings).
+- Waits can be set in minutes and seconds (new optional `flow.waitSeconds`; existing rules are unchanged). "Restart when triggered again" is now "Start the wait over if it happens again".
+- **If / else** and **Wait** are small outlined buttons, the Add buttons are slightly lower, and the **Only if** label matches When and Do.
+- Cooldown is a 3x2 segmented control with a **Custom** value of 1 to 1440 minutes; the description line under it is gone and the Advanced summary reads "1 hour" or "30 min".
+- Conditions join with a tappable **and** / **or** between cards. A nested group is one card with a readable sentence that opens on its own screen; **Not** and **Add group** are in the card menu.
+- Grouped picker options are now one full-width segmented control with equal cells (four options form a 2x2 grid) instead of loose chips.
+- The trigger list shows one card per trigger with its name, a short summary and a remove button; tapping it opens its settings in place (one at a time), with "or" between cards. "Trigger 1/2" numbers, the shared-cooldown line and trigger reordering are gone: order never changed whether a rule ran, only the number `${trigger.index}` reports.
+- Import JSON on the Create screen also accepts a rule copied from the editor's JSON dialog, not only a `CREATE_RULE` command. It arrives turned off with a new ID; a copy that still contains `[REDACTED]` values is refused. External commands are unchanged. The dialog text is shorter and "Copy AI prompt" is an outlined button.
+- Leaving the rule editor with unsaved changes (Back gesture or button, top-left arrow) now asks whether to discard them or keep editing.
+
+### Fixed
+- Pressing a trigger or action card in the rule editor highlights the card area up to its edges instead of a smaller inner rectangle.
 
 ## [2.6.0] - 2026-12-22
 

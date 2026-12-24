@@ -470,7 +470,21 @@ data class RuleFlow(
     val elseActions: List<ActionType> = emptyList(),
     val holdMinutes: List<Int> = emptyList(),
     val restart: Boolean = false,
-)
+    /** Seconds on top of [waitMinutes]. Omitted when 0, so minute-only rules serialize as before. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val waitSeconds: Int = 0,
+) {
+    /** The one definition of "how long this rule waits"; 0 means it does not wait. */
+    val totalWaitSeconds: Long get() = waitMinutes * 60L + waitSeconds
+
+    /** When a rule triggered at [now] (epoch millis) continues, or null when it runs at once. */
+    fun waitDueAt(now: Long): Long? = totalWaitSeconds.takeIf { it > 0 }?.let { now + it * 1000 }
+
+    companion object {
+        const val MAX_WAIT_SECONDS = 1440 * 60L
+    }
+}
 
 @Serializable
 data class Automation(

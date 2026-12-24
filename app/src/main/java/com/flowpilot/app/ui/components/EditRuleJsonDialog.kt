@@ -82,10 +82,36 @@ private fun restoreRedactions(full: JsonElement, safe: JsonElement, edited: Json
     return full
 }
 
+/** The redacted JSON the dialog copies out. */
+internal fun exportForEditing(draft: Automation): String =
+    BackupManager.exportSingleToString(draft.copy(executionLeaseToken = "", executionLeaseExpiresAt = 0L))
+
+/** Turns pasted JSON back into [draft]'s rule; throws when it is invalid or touches protected values. */
+internal fun applyEditedRuleJson(draft: Automation, input: String): Automation {
+    validateEditDocument(input)
+    val full = editJson.encodeToJsonElement(Automation.serializer(), draft)
+    val safeTree = editJson.parseToJsonElement(exportForEditing(draft))
+    val edited = editJson.parseToJsonElement(input)
+    require(edited is JsonObject && safeTree is JsonObject)
+    require(protectedKeys.all { it in edited && edited[it] == safeTree[it] })
+    requireSmsFilterFields(edited)
+    val candidate = editJson.decodeFromJsonElement(Automation.serializer(), edited)
+    require(BackupManager.sanitizeForPlainExport(candidate) == candidate)
+    require(candidate.executionLeaseToken.isEmpty() && candidate.executionLeaseExpiresAt == 0L)
+    val merged = restoreRedactions(full, safeTree, edited)
+    val parsed = editJson.decodeFromJsonElement(Automation.serializer(), merged).copy(
+        id = draft.id, enabled = draft.enabled, executionRevision = draft.executionRevision,
+        createdAt = draft.createdAt, lastTriggeredAt = draft.lastTriggeredAt,
+        executionLeaseToken = draft.executionLeaseToken, executionLeaseExpiresAt = draft.executionLeaseExpiresAt,
+    )
+    ImportValidator.validate(listOf(parsed))
+    return parsed
+}
+
 @Composable
 fun EditRuleJsonDialog(draft: Automation, onApply: (Automation) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val safe = remember(draft) { BackupManager.exportSingleToString(draft.copy(executionLeaseToken = "", executionLeaseExpiresAt = 0L)) }
+    val safe = remember(draft) { exportForEditing(draft) }
     val placeholder = stringResource(R.string.import_json_ai_prompt_placeholder)
     var input by remember { mutableStateOf("") }
     var error by remember { mutableStateOf(false) }
@@ -109,26 +135,7 @@ fun EditRuleJsonDialog(draft: Automation, onApply: (Automation) -> Unit, onDismi
         },
         confirmButton = {
             TextButton(onClick = {
-                val result = runCatching {
-                    validateEditDocument(input)
-                    val full = editJson.encodeToJsonElement(Automation.serializer(), draft)
-                    val safeTree = editJson.parseToJsonElement(safe)
-                    val edited = editJson.parseToJsonElement(input)
-                    require(edited is JsonObject && safeTree is JsonObject)
-                    require(protectedKeys.all { it in edited && edited[it] == safeTree[it] })
-                    requireSmsFilterFields(edited)
-                    val candidate = editJson.decodeFromJsonElement(Automation.serializer(), edited)
-                    require(BackupManager.sanitizeForPlainExport(candidate) == candidate)
-                    require(candidate.executionLeaseToken.isEmpty() && candidate.executionLeaseExpiresAt == 0L)
-                    val merged = restoreRedactions(full, safeTree, edited)
-                    val parsed = editJson.decodeFromJsonElement(Automation.serializer(), merged).copy(
-                        id = draft.id, enabled = draft.enabled, executionRevision = draft.executionRevision,
-                        createdAt = draft.createdAt, lastTriggeredAt = draft.lastTriggeredAt,
-                        executionLeaseToken = draft.executionLeaseToken, executionLeaseExpiresAt = draft.executionLeaseExpiresAt,
-                    )
-                    ImportValidator.validate(listOf(parsed))
-                    parsed
-                }
+                val result = runCatching { applyEditedRuleJson(draft, input) }
                 result.onSuccess(onApply).onFailure { error = true }
             }, enabled = input.isNotBlank()) { Text(stringResource(R.string.edit_json_apply)) }
         },

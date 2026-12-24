@@ -18,11 +18,12 @@
     <string name="validation_action_phone">Enter a phone number.</string>
     <string name="validation_action_sms">Enter the required SMS recipient and message.</string>
     <string name="validation_action_clipboard">Enter the text to copy (up to 4000 characters).</string>
-    <string name="triggers_any_summary">Match ANY trigger · one shared cooldown</string>
-    <string name="trigger_add">Add trigger (up to 5)</string>
+    <string name="trigger_or">or</string>
+    <string name="trigger_change">Change trigger</string>
+    <string name="trigger_show_settings">Show trigger settings</string>
+    <string name="trigger_hide_settings">Hide trigger settings</string>
+    <string name="trigger_add">Add trigger</string>
     <string name="trigger_remove">Remove trigger</string>
-    <string name="trigger_move_up">Move trigger up</string>
-    <string name="trigger_move_down">Move trigger down</string>
     <string name="trigger_source_index">Trigger %1$d</string>
     <string name="app_name">FlowPilot</string>
     <string name="notif_channel_engine">Automation engine (silent)</string>
@@ -147,21 +148,21 @@
     <string name="create_title">Create automation</string>
     <string name="edit_title">Edit</string>
     <string name="presets_banner_title">Presets</string>
-    <string name="presets_banner_desc">Ready-to-use rules</string>
     <string name="automation_name_label">Automation name</string>
     <string name="section_when">WHEN</string>
     <string name="section_do">DO (%1$d actions)</string>
-    <string name="section_conditions_title">CONDITIONS</string>
+    <string name="section_conditions_title">ONLY IF</string>
     <string name="section_conditions_hint">optional</string>
     <string name="section_do_single">DO (1 action)</string>
     <string name="hold_to_reorder">Hold to reorder</string>
     <string name="advanced_options">Advanced options</string>
     <string name="cooldown_prefix">Cooldown: %1$s</string>
     <string name="cooldown_none">None</string>
-    <string name="cooldown_1m">1 minute</string>
-    <string name="cooldown_5m">5 minutes</string>
-    <string name="cooldown_15m">15 minutes</string>
     <string name="cooldown_60m">1 hour</string>
+    <string name="cooldown_custom">Custom</string>
+    <string name="cooldown_custom_label">Minutes</string>
+    <string name="cooldown_custom_limit">Up to 24 hours (1440 min)</string>
+    <string name="cooldown_invalid">Enter a cooldown of 1–1440 minutes under Advanced options.</string>
     <string name="screen_off_detection">Detect when screen is off</string>
     <string name="screen_off_detection_desc">Keeps sensors active while screen is off (may use slightly more battery)</string>
     <string name="preset_applied_snackbar">\'%1$s\' preset applied.</string>
@@ -508,7 +509,6 @@
     <string name="search_triggers_hint">Search triggers (e.g. battery, call, sms, screen, time)...</string>
     <string name="search_actions_hint">Search actions (e.g. bluetooth, wifi, volume, notification)...</string>
     <string name="search_conditions_hint">Search conditions...</string>
-    <string name="execution_cooldown">Execution cooldown</string>
 
     <!-- Trigger Descriptions -->
     <string name="trigger_app_opened_desc">When selected foreground app starts</string>
@@ -664,7 +664,6 @@
     <string name="shake_level_medium">Medium shake</string>
     <string name="shake_level_firm">Firm shake</string>
     <string name="shake_level_strong">Vigorous shake</string>
-    <string name="unlock_hint">Triggers each time the phone is unlocked with fingerprint, face, or PIN.</string>
     <string name="sms_sender_filter_label">Sender filter (optional)</string>
     <string name="sms_sender_filter_placeholder">e.g. +90555... or leave blank for any</string>
     <string name="sms_match_mode_label">Message Match Mode</string>
@@ -752,29 +751,16 @@
     <string name="time_end">End time</string>
     <string name="time_overnight_window">🌙 Overnight window (crosses midnight)</string>
     <string name="btn_remove_condition">Remove condition</string>
-    <string name="condition_match_label">Match</string>
-    <string name="condition_combinator_and">AND</string>
-    <string name="condition_combinator_or">OR</string>
-    <string name="condition_not">NOT</string>
-    <string name="condition_all_of">All of</string>
-    <string name="condition_any_of">Any of</string>
-    <string name="condition_nested_groups">Nested groups</string>
+    <string name="condition_not">Not</string>
+    <string name="condition_not_sentence">Not %1$s</string>
+    <string name="condition_and">and</string>
+    <string name="condition_or">or</string>
+    <string name="condition_switch_join">Switch between and / or</string>
+    <string name="condition_more">Condition options</string>
+    <string name="condition_group_title">Group</string>
     <string name="btn_add_condition_group">Add group</string>
     <string name="btn_remove_condition_group">Remove group</string>
-    <string name="btn_collapse_condition_group">Collapse group</string>
-    <string name="btn_expand_condition_group">Expand group</string>
     <string name="condition_group_empty">Empty group</string>
-    <string name="condition_group_empty_negated">NOT · empty group</string>
-    <plurals name="condition_group_summary">
-        <item quantity="one">%1$s · %2$d item</item>
-        <item quantity="other">%1$s · %2$d items</item>
-    </plurals>
-    <plurals name="condition_group_summary_negated">
-        <item quantity="one">NOT %1$s · %2$d item</item>
-        <item quantity="other">NOT %1$s · %2$d items</item>
-    </plurals>
-    <string name="cooldown_rule_description_none">Rule triggers on every matching event.</string>
-    <string name="cooldown_rule_description_minutes">Rule will wait %1$d minute(s) after a successful run before triggering automatically again.</string>
 
     <!-- Capabilities & Status -->
     <string name="capability_available">Available</string>
@@ -1146,7 +1132,6 @@
     <string name="trigger_ringer_silent_desc">When the ringer changes to silent</string>
     <string name="trigger_dnd_enabled_desc">When Do Not Disturb is turned on (any mode)</string>
     <string name="trigger_dnd_disabled_desc">When Do Not Disturb is turned off</string>
-    <string name="sound_trigger_hint">Fires only when the state really changes. Changes made by FlowPilot\'s own sound or Do Not Disturb actions are ignored for a few seconds so rules cannot loop.</string>
     <string name="trigger_headset_connected">Headset connected</string>
     <string name="trigger_headset_disconnected">Headset disconnected</string>
     <string name="trigger_headset_connected_desc">When a wired, USB or Bluetooth audio output becomes available (not for each extra device)</string>
@@ -1296,9 +1281,7 @@
     <string name="create_play_for">Play for  %1$ds</string>
     <string name="create_stop_preview">Stop preview</string>
     <string name="create_cooldown">Cooldown</string>
-    <string name="create_cooldown_minutes">%1$dm</string>
-    <string name="create_cooldown_none_desc">Rule triggers on every matching event.</string>
-    <string name="create_cooldown_wait_desc">Rule will wait %1$d minute(s) after a successful run before triggering automatically again.</string>
+    <string name="create_cooldown_minutes">%1$d min</string>
     <string name="create_time_label">Time</string>
     <string name="bt_picker_default_name">Bluetooth device</string>
     <string name="bt_picker_choose_paired">Choose paired device</string>
@@ -1473,7 +1456,7 @@
     <string name="state_inside_area_desc">Requires a recent, accurate location fix</string>
     <string name="state_outside_area_desc">Requires a recent, accurate location fix</string>
     <string name="condition_light_lux">Light level (lux)</string>
-    <string name="condition_incomplete">Choose the missing place, light level or app in Conditions.</string>
+    <string name="condition_incomplete">Choose the missing place, light level or app in the conditions.</string>
     <string name="place_link_unverified">This link did not identify a single place. Try the place name and city or paste coordinates.</string>
     <string name="when_hotspot_on">Hotspot turned on</string>
     <string name="watch_hotspot_on">When Wi-Fi sharing starts on Android 16 or later</string>
@@ -1578,9 +1561,8 @@
     <string name="places_by_name">Search by name</string>
     <string name="places_android_source">Android results</string>
     <string name="import_json_entry_title">Import JSON</string>
-    <string name="import_json_entry_desc">JSON or AI prompt</string>
     <string name="import_json_dialog_title">Import from JSON</string>
-    <string name="import_json_dialog_desc">The rule will be created disabled so you can review its permissions before enabling it.</string>
+    <string name="import_json_dialog_desc">The rule is created turned off.</string>
     <string name="import_json_copy_prompt_btn">Copy AI prompt</string>
     <string name="import_json_prompt_copied">Prompt copied</string>
     <string name="import_json_ai_prompt_placeholder">&lt;describe what you want&gt;</string>
@@ -1592,7 +1574,8 @@
     <string name="import_json_error_invalid_schema">JSON does not match the FlowPilot command schema.</string>
     <string name="import_json_error_unsupported_version">Unsupported schema version.</string>
     <string name="import_json_error_unsupported_action">Unsupported action type in this JSON.</string>
-    <string name="import_json_error_not_create_rule">Only CREATE_RULE commands can be imported here.</string>
+    <string name="import_json_error_not_create_rule">Paste a rule or a CREATE_RULE command.</string>
+    <string name="import_json_error_redacted">Replace the [REDACTED] values with real ones first.</string>
     <string name="import_json_error_invalid_parameters">One or more rule parameters are missing or invalid.</string>
     <string name="import_json_error_max_rules">You have reached the maximum number of rules.</string>
     <string name="import_json_error_unknown">Could not import rule from this JSON.</string>
@@ -1684,4 +1667,8 @@
     <string name="pick_opt_active">Active</string>
     <string name="pick_opt_idle">No call</string>
     <string name="pick_opt_either">Either</string>
+    <string name="discard_changes_title">Discard unsaved changes?</string>
+    <string name="btn_discard">Discard</string>
+    <string name="btn_keep_editing">Keep editing</string>
+    <string name="content_desc_more_options">More options</string>
 </resources>

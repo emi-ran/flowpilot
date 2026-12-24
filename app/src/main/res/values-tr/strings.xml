@@ -18,11 +18,12 @@
     <string name="validation_action_phone">Bir telefon numarası girin.</string>
     <string name="validation_action_sms">Gerekli SMS alıcısını ve mesajı girin.</string>
     <string name="validation_action_clipboard">Kopyalanacak metni girin (en fazla 4000 karakter).</string>
-    <string name="triggers_any_summary">HERHANGİ bir tetikleyici eşleşsin · ortak bekleme süresi</string>
-    <string name="trigger_add">Tetikleyici ekle (en fazla 5)</string>
+    <string name="trigger_or">veya</string>
+    <string name="trigger_change">Tetikleyiciyi değiştir</string>
+    <string name="trigger_show_settings">Tetikleyici ayarlarını göster</string>
+    <string name="trigger_hide_settings">Tetikleyici ayarlarını gizle</string>
+    <string name="trigger_add">Tetikleyici ekle</string>
     <string name="trigger_remove">Tetikleyiciyi kaldır</string>
-    <string name="trigger_move_up">Tetikleyiciyi yukarı taşı</string>
-    <string name="trigger_move_down">Tetikleyiciyi aşağı taşı</string>
     <string name="trigger_source_index">Tetikleyici %1$d</string>
     <string name="app_name">FlowPilot</string>
     <string name="notif_channel_engine">Otomasyon motoru (sessiz)</string>
@@ -147,21 +148,21 @@
     <string name="create_title">Otomasyon oluştur</string>
     <string name="edit_title">Düzenle</string>
     <string name="presets_banner_title">Hazır Şablonlar</string>
-    <string name="presets_banner_desc">Tek tıkla hazır kurallar</string>
     <string name="automation_name_label">Otomasyon adı</string>
     <string name="section_when">TETİKLEYİCİ</string>
     <string name="section_do">EYLEMLER (%1$d eylem)</string>
-    <string name="section_conditions_title">KOŞULLAR</string>
+    <string name="section_conditions_title">YALNIZ ŞU DURUMDA</string>
     <string name="section_conditions_hint">isteğe bağlı</string>
     <string name="section_do_single">EYLEMLER (1 eylem)</string>
     <string name="hold_to_reorder">Sıralamak için basılı tutun</string>
     <string name="advanced_options">Gelişmiş seçenekler</string>
     <string name="cooldown_prefix">Bekleme süresi: %1$s</string>
     <string name="cooldown_none">Yok</string>
-    <string name="cooldown_1m">1 dakika</string>
-    <string name="cooldown_5m">5 dakika</string>
-    <string name="cooldown_15m">15 dakika</string>
     <string name="cooldown_60m">1 saat</string>
+    <string name="cooldown_custom">Özel</string>
+    <string name="cooldown_custom_label">Dakika</string>
+    <string name="cooldown_custom_limit">En fazla 24 saat (1440 dk)</string>
+    <string name="cooldown_invalid">Gelişmiş bölümündeki bekleme süresine 1–1440 dakika gir.</string>
     <string name="screen_off_detection">Ekran kapalıyken algıla</string>
     <string name="screen_off_detection_desc">Ekran kapalıyken sensörleri aktif tutar (biraz daha fazla pil tüketebilir)</string>
     <string name="preset_applied_snackbar">\'%1$s\' şablonu uygulandı.</string>
@@ -508,7 +509,6 @@
     <string name="search_triggers_hint">Tetikleyici ara (örn. pil, arama, sms, ekran, zaman)...</string>
     <string name="search_actions_hint">Eylem ara (örn. bluetooth, wifi, ses, bildirim)...</string>
     <string name="search_conditions_hint">Koşul ara...</string>
-    <string name="execution_cooldown">Yürütme bekleme süresi</string>
 
     <!-- Trigger Descriptions -->
     <string name="trigger_app_opened_desc">Seçilen uygulama ön planda başladığında</string>
@@ -664,7 +664,6 @@
     <string name="shake_level_medium">Orta sallama</string>
     <string name="shake_level_firm">Sert sallama</string>
     <string name="shake_level_strong">Güçlü sallama</string>
-    <string name="unlock_hint">Telefon parmak izi, yüz veya PIN ile her açıldığında tetiklenir.</string>
     <string name="sms_sender_filter_label">Gönderici filtresi (isteğe bağlı)</string>
     <string name="sms_sender_filter_placeholder">örn. +90555... veya tümü için boş bırakın</string>
     <string name="sms_match_mode_label">Mesaj Eşleşme Modu</string>
@@ -752,29 +751,16 @@
     <string name="time_end">Bitiş saati</string>
     <string name="time_overnight_window">🌙 Gece yarısını geçen zaman aralığı</string>
     <string name="btn_remove_condition">Koşulu kaldır</string>
-    <string name="condition_match_label">Eşleşme</string>
-    <string name="condition_combinator_and">VE</string>
-    <string name="condition_combinator_or">VEYA</string>
-    <string name="condition_not">DEĞİL</string>
-    <string name="condition_all_of">Tümü</string>
-    <string name="condition_any_of">Herhangi biri</string>
-    <string name="condition_nested_groups">İç içe gruplar</string>
+    <string name="condition_not">Değil</string>
+    <string name="condition_not_sentence">Değil %1$s</string>
+    <string name="condition_and">ve</string>
+    <string name="condition_or">veya</string>
+    <string name="condition_switch_join">ve / veya değiştir</string>
+    <string name="condition_more">Koşul seçenekleri</string>
+    <string name="condition_group_title">Grup</string>
     <string name="btn_add_condition_group">Grup ekle</string>
     <string name="btn_remove_condition_group">Grubu kaldır</string>
-    <string name="btn_collapse_condition_group">Grubu daralt</string>
-    <string name="btn_expand_condition_group">Grubu genişlet</string>
     <string name="condition_group_empty">Boş grup</string>
-    <string name="condition_group_empty_negated">DEĞİL · boş grup</string>
-    <plurals name="condition_group_summary">
-        <item quantity="one">%1$s · %2$d öğe</item>
-        <item quantity="other">%1$s · %2$d öğe</item>
-    </plurals>
-    <plurals name="condition_group_summary_negated">
-        <item quantity="one">DEĞİL %1$s · %2$d öğe</item>
-        <item quantity="other">DEĞİL %1$s · %2$d öğe</item>
-    </plurals>
-    <string name="cooldown_rule_description_none">Kural eşleşen her olayda hemen tetiklenir.</string>
-    <string name="cooldown_rule_description_minutes">Kural başarılı bir çalışmadan sonra tekrar otomatik tetiklenmek için %1$d dakika bekler.</string>
 
     <!-- Capabilities & Status -->
     <string name="capability_available">Kullanılabilir</string>
@@ -1146,7 +1132,6 @@
     <string name="trigger_ringer_silent_desc">Zil sessize geçtiğinde</string>
     <string name="trigger_dnd_enabled_desc">Rahatsız Etme açıldığında (herhangi bir mod)</string>
     <string name="trigger_dnd_disabled_desc">Rahatsız Etme kapandığında</string>
-    <string name="sound_trigger_hint">Yalnızca durum gerçekten değiştiğinde çalışır. FlowPilot\'un kendi ses veya Rahatsız Etme eylemlerinin yaptığı değişiklikler, kuralların döngüye girmemesi için birkaç saniye yok sayılır.</string>
     <string name="trigger_headset_connected">Kulaklık bağlandı</string>
     <string name="trigger_headset_disconnected">Kulaklık çıkarıldı</string>
     <string name="trigger_headset_connected_desc">Kablolu, USB veya Bluetooth ses çıkışı kullanılabilir olduğunda (her ek cihaz için değil)</string>
@@ -1297,8 +1282,6 @@
     <string name="create_stop_preview">Önizlemeyi durdur</string>
     <string name="create_cooldown">Bekleme süresi</string>
     <string name="create_cooldown_minutes">%1$d dk</string>
-    <string name="create_cooldown_none_desc">Kural, eşleşen her olayda tetiklenir.</string>
-    <string name="create_cooldown_wait_desc">Kural, başarılı bir çalışmadan sonra %1$d dakika bekler ve ardından yeniden otomatik olarak tetiklenir.</string>
     <string name="create_time_label">Saat</string>
     <string name="bt_picker_default_name">Bluetooth cihazı</string>
     <string name="bt_picker_choose_paired">Eşleşmiş cihaz seç</string>
@@ -1473,7 +1456,7 @@
     <string name="state_inside_area_desc">Yakın zamanda alınan hassas bir konum gerekir</string>
     <string name="state_outside_area_desc">Yakın zamanda alınan hassas bir konum gerekir</string>
     <string name="condition_light_lux">Işık düzeyi (lüks)</string>
-    <string name="condition_incomplete">Koşullarda eksik olan yeri, ışık düzeyini veya uygulamayı seçin.</string>
+    <string name="condition_incomplete">Koşullarda eksik konumu, ışık seviyesini veya uygulamayı seç.</string>
     <string name="place_link_unverified">Bu bağlantı tek bir yer belirtmedi. Yer adı ve şehirle arayın veya koordinatları yapıştırın.</string>
     <string name="when_hotspot_on">Erişim noktası açıldı</string>
     <string name="watch_hotspot_on">Android 16 ve üzeri cihazlarda Wi-Fi paylaşımı başladığında</string>
@@ -1578,9 +1561,8 @@
     <string name="places_by_name">Ada göre ara</string>
     <string name="places_android_source">Android sonuçları</string>
     <string name="import_json_entry_title">JSON İçe Aktar</string>
-    <string name="import_json_entry_desc">JSON veya AI prompt</string>
     <string name="import_json_dialog_title">JSON\'dan içe aktar</string>
-    <string name="import_json_dialog_desc">Kural, etkinleştirmeden önce izinlerini gözden geçirebilmeniz için kapalı olarak oluşturulur.</string>
+    <string name="import_json_dialog_desc">Kural kapalı olarak oluşturulur.</string>
     <string name="import_json_copy_prompt_btn">Yapay zeka prompt\'u kopyala</string>
     <string name="import_json_prompt_copied">Prompt kopyalandı</string>
     <string name="import_json_ai_prompt_placeholder">&lt;ne istediğinizi yazın&gt;</string>
@@ -1592,7 +1574,8 @@
     <string name="import_json_error_invalid_schema">JSON, FlowPilot komut şemasıyla uyuşmuyor.</string>
     <string name="import_json_error_unsupported_version">Desteklenmeyen şema sürümü.</string>
     <string name="import_json_error_unsupported_action">Bu JSON\'da desteklenmeyen bir eylem türü var.</string>
-    <string name="import_json_error_not_create_rule">Burada yalnızca CREATE_RULE komutları içe aktarılabilir.</string>
+    <string name="import_json_error_not_create_rule">Bir kural veya CREATE_RULE komutu yapıştırın.</string>
+    <string name="import_json_error_redacted">Önce [REDACTED] yazan değerleri gerçekleriyle değiştirin.</string>
     <string name="import_json_error_invalid_parameters">Bir veya daha fazla kural parametresi eksik veya geçersiz.</string>
     <string name="import_json_error_max_rules">Maksimum kural sayısına ulaştınız.</string>
     <string name="import_json_error_unknown">Bu JSON\'dan kural içe aktarılamadı.</string>
@@ -1684,4 +1667,8 @@
     <string name="pick_opt_active">Görüşmede</string>
     <string name="pick_opt_idle">Arama yok</string>
     <string name="pick_opt_either">İkisinde de</string>
+    <string name="discard_changes_title">Kaydedilmemiş değişiklikler silinsin mi?</string>
+    <string name="btn_discard">Sil</string>
+    <string name="btn_keep_editing">Düzenlemeye devam et</string>
+    <string name="content_desc_more_options">Diğer seçenekler</string>
 </resources>

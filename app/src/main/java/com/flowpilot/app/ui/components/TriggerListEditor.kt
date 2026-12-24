@@ -43,8 +43,16 @@ import kotlinx.coroutines.flow.first
 
 /** Each selected entry owns its picker state and isolated payload. */
 @Composable
-fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0, onChange: (List<TriggerDefinition>) -> Unit) {
+fun TriggerListEditor(
+    items: List<TriggerDefinition>,
+    validationRequest: Int = 0,
+    holdMinutes: List<Int> = emptyList(),
+    onHoldChange: (Int, Int) -> Unit = { _, _ -> },
+    onChange: (List<TriggerDefinition>) -> Unit,
+) {
     var selected by remember { mutableIntStateOf(0) }
+    // Only the selected card can show its settings, so at most one is open.
+    var open by remember { mutableStateOf(false) }
     var pickingType by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var pendingRemoval by remember { mutableStateOf<Int?>(null) }
@@ -56,6 +64,7 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
         val (updated, position) = insertTriggerPair(items, replaceAt, first, second)
         linkedPair = first to second
         selected = position
+        open = true
         onChange(updated)
         pickingType = false
     }
@@ -64,6 +73,7 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
             val invalid = items.indexOfFirst { !it.isValidTriggerDefinition() }
             if (invalid >= 0) {
                 selected = invalid
+                open = true
                 showValidation = true
                 pendingValidation = validationRequest to invalid
             } else {
@@ -76,6 +86,7 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
             selected = null,
             select = { event ->
                 selected = 0
+                open = true
                 onChange(listOf(Automation(id = "", name = "", createdAt = 0, triggerEvent = event).legacyTriggerDefinition()))
                 pickingType = false
             },
@@ -83,12 +94,7 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
             selectEither = { first, second -> addEither(first, second, null) },
         ) { pickingType = false }
         val target = remember { BringIntoViewRequester() }
-        OutlinedButton(onClick = { pickingType = true }, modifier = Modifier.fillMaxWidth().bringIntoViewRequester(target),
-            shape = RoundedCornerShape(16.dp)) {
-            Icon(Icons.Default.Add, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.trigger_add))
-        }
+        AddButton(stringResource(R.string.trigger_add), { pickingType = true }, Modifier.bringIntoViewRequester(target))
         if (validationRequest > 0) {
             val message = stringResource(R.string.trigger_required)
             val view = LocalView.current
@@ -109,16 +115,13 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
         }
     }
     val base = Automation(id = "", name = "", createdAt = 0)
-    val view = base.withTrigger(items[index])
-    fun update(updated: Automation) {
-        onChange(replaceTrigger(items, index, updated.legacyTriggerDefinition(), linkedPair))
-    }
     if (pickingType) TriggerPicker(
-        selected = if (adding) null else view.triggerEvent,
+        selected = if (adding) null else items[index].event,
         select = { event ->
             val definition = base.copy(triggerEvent = event).legacyTriggerDefinition()
             if (adding) { onChange(items + definition); selected = items.size }
             else onChange(items.mapIndexed { i, old -> if (i == index) definition else old })
+            open = true
             pickingType = false
         },
         // Replacing also frees the slot of the trigger being replaced.
@@ -126,82 +129,42 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
         selectEither = { first, second -> addEither(first, second, if (adding) null else index) },
     ) { pickingType = false }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (items.size > 1) {
-            Text(stringResource(R.string.triggers_any_summary), style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (items.size > 1) items.forEachIndexed { i, definition ->
-                TriggerSummaryCard(
-                    index = i,
-                    definition = definition,
-                    selected = i == index,
-                    canMoveUp = i > 0,
-                    canMoveDown = i < items.lastIndex,
-                    canRemove = items.size > 1,
-                    onSelect = { selected = i },
-                    onMoveUp = {
-                        val moved = items.toMutableList(); moved.add(i - 1, moved.removeAt(i)); onChange(moved); selected = i - 1
-                    },
-                    onMoveDown = {
-                        val moved = items.toMutableList(); moved.add(i + 1, moved.removeAt(i)); onChange(moved); selected = i + 1
-                    },
-                    onRemove = { pendingRemoval = i },
+        items.forEachIndexed { i, definition ->
+            if (i > 0) {
+                Text(
+                    stringResource(R.string.trigger_or),
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        OutlinedButton(
-            enabled = items.size < TriggerDefinitions.MAX_TRIGGERS,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            onClick = { adding = true; pickingType = true },
-        ) {
-            Icon(Icons.Default.Add, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.trigger_add))
-        }
-        if (showValidation && !items[index].isValidTriggerDefinition()) {
-            val message = when (items[index].event) {
-                TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED -> R.string.validation_trigger_bluetooth
-                TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> R.string.validation_trigger_app
-                TriggerEvent.NFC_TAG_SCANNED -> R.string.validation_trigger_nfc
-                TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> R.string.validation_trigger_geofence
-                TriggerEvent.TIME_SCHEDULE -> R.string.validation_trigger_schedule
-                else -> R.string.validation_trigger_generic
-            }
-            val requester = remember { BringIntoViewRequester() }
-            val accessibilityView = LocalView.current
-            val validationMessage = stringResource(message)
-            var positioned by remember(index, message) { mutableStateOf(false) }
-            val request = pendingValidation
-            LaunchedEffect(request, index, message) {
-                if (request != null && request.second == index) {
-                    snapshotFlow { positioned }.first { it }
-                    withFrameNanos { }
-                    accessibilityView.announceForAccessibility(validationMessage)
-                    requester.bringIntoView()
-                    if (pendingValidation == request) pendingValidation = null
-                } else if (request != null) {
-                    pendingValidation = null
+            val invalid = showValidation && i == index && !definition.isValidTriggerDefinition()
+            key(i, definition.event) {
+                Column(
+                    modifier = if (invalid) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.error, RoundedCornerShape(20.dp)).padding(4.dp)
+                    } else Modifier,
+                ) {
+                    TriggerDefinitionEditor(
+                        view = base.withTrigger(definition),
+                        expanded = open && i == index,
+                        onExpandedChange = { selected = i; open = it },
+                        onChangeType = { selected = i; adding = false; pickingType = true },
+                        onUpdate = { updated ->
+                            onChange(replaceTrigger(items, i, updated.legacyTriggerDefinition(), linkedPair))
+                        },
+                        onRemove = { pendingRemoval = i },
+                        holdMinutes = holdMinutes.getOrElse(i) { 0 },
+                        onHoldMinutesChange = { onHoldChange(i, it) },
+                    )
                 }
             }
-            Text(
-                stringResource(message),
-                modifier = Modifier.bringIntoViewRequester(requester)
-                    .onGloballyPositioned { positioned = true },
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        key(index) {
-            Column(
-                modifier = if (showValidation && !items[index].isValidTriggerDefinition()) {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.error, RoundedCornerShape(16.dp)).padding(4.dp)
-                } else Modifier,
-            ) {
-                TriggerDefinitionEditor(view, onChangeType = { adding = false; pickingType = true }, onUpdate = ::update,
-                    onRemove = if (items.size == 1) ({ pendingRemoval = 0 }) else null)
+            if (invalid) {
+                TriggerValidationMessage(definition.event, index, pendingValidation) { pendingValidation = null }
             }
+        }
+        if (items.size < TriggerDefinitions.MAX_TRIGGERS) {
+            AddButton(stringResource(R.string.trigger_add), { adding = true; pickingType = true })
         }
     }
     pendingRemoval?.let { removeIndex ->
@@ -215,6 +178,7 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
                     TextButton(onClick = {
                         onChange(items.filterIndexed { n, _ -> n != removeIndex })
                         selected = (removeIndex - 1).coerceAtLeast(0)
+                        open = false
                         pendingRemoval = null
                     }) { Text(stringResource(R.string.btn_delete)) }
                 },
@@ -228,143 +192,57 @@ fun TriggerListEditor(items: List<TriggerDefinition>, validationRequest: Int = 0
     }
 }
 
-/** Selectable summary of one trigger; destructive removal asks for confirmation. */
+/** Why [event] cannot be saved yet; scrolls to itself once per requested validation. */
 @Composable
-private fun TriggerSummaryCard(
+private fun TriggerValidationMessage(
+    event: TriggerEvent,
     index: Int,
-    definition: TriggerDefinition,
-    selected: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
-    canRemove: Boolean,
-    onSelect: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onRemove: () -> Unit,
+    request: Pair<Int, Int>?,
+    onShown: () -> Unit,
 ) {
-    val accent = triggerAccent(definition.event)
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(
-            1.dp,
-            if (selected) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
-            } else {
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-            },
-        ),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-        ),
-    ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(accent.copy(alpha = 0.16f), RoundedCornerShape(10.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        triggerIcon(definition.event),
-                        contentDescription = null,
-                        tint = accent,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.trigger_source_index, index + 1),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    // The selected trigger's title is shown once, by the editor card below.
-                    if (!selected) {
-                        Text(
-                            definition.event.localizedLabel(),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (selected) {
-                    Icon(
-                        Icons.Default.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-            AnimatedVisibility(
-                visible = selected,
-                enter = expandVertically(
-                    animationSpec = tween(durationMillis = 220, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
-                ) + fadeIn(animationSpec = tween(140)),
-                exit = shrinkVertically(
-                    animationSpec = tween(durationMillis = 180, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
-                ) + fadeOut(animationSpec = tween(100)),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, bottom = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    TriggerSummaryAction(Icons.Default.ArrowUpward, stringResource(R.string.trigger_move_up), canMoveUp, onMoveUp)
-                    TriggerSummaryAction(Icons.Default.ArrowDownward, stringResource(R.string.trigger_move_down), canMoveDown, onMoveDown)
-                    TriggerSummaryAction(
-                        Icons.Default.Delete,
-                        stringResource(R.string.trigger_remove),
-                        canRemove,
-                        onRemove,
-                        isDestructive = true,
-                    )
-                }
-            }
+    val message = stringResource(when (event) {
+        TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED -> R.string.validation_trigger_bluetooth
+        TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> R.string.validation_trigger_app
+        TriggerEvent.NFC_TAG_SCANNED -> R.string.validation_trigger_nfc
+        TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> R.string.validation_trigger_geofence
+        TriggerEvent.TIME_SCHEDULE -> R.string.validation_trigger_schedule
+        else -> R.string.validation_trigger_generic
+    })
+    val requester = remember { BringIntoViewRequester() }
+    val accessibilityView = LocalView.current
+    var positioned by remember(index, message) { mutableStateOf(false) }
+    LaunchedEffect(request, index, message) {
+        if (request != null && request.second == index) {
+            snapshotFlow { positioned }.first { it }
+            withFrameNanos { }
+            accessibilityView.announceForAccessibility(message)
+            requester.bringIntoView()
+            onShown()
+        } else if (request != null) {
+            onShown()
         }
     }
-}
-
-@Composable
-private fun TriggerSummaryAction(
-    icon: ImageVector,
-    label: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    isDestructive: Boolean = false,
-) {
-    IconButton(onClick = onClick, enabled = enabled) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = if (!enabled) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                else if (isDestructive) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.primary,
-        )
-    }
+    Text(
+        message,
+        modifier = Modifier.bringIntoViewRequester(requester).onGloballyPositioned { positioned = true },
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 private enum class ScheduleTimeTarget { FIXED, WINDOW_START, WINDOW_END }
 
 @Composable
-private fun TriggerDefinitionEditor(view: Automation, onChangeType: () -> Unit, onUpdate: (Automation) -> Unit, onRemove: (() -> Unit)?) {
+private fun TriggerDefinitionEditor(
+    view: Automation,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onChangeType: () -> Unit,
+    onUpdate: (Automation) -> Unit,
+    onRemove: () -> Unit,
+    holdMinutes: Int = 0,
+    onHoldMinutesChange: (Int) -> Unit = {},
+) {
     val context = LocalContext.current
     var appPicker by remember { mutableStateOf(false) }
     var notificationPicker by remember { mutableStateOf(false) }
@@ -397,23 +275,26 @@ private fun TriggerDefinitionEditor(view: Automation, onChangeType: () -> Unit, 
             onDispose { dialog.dismiss() }
         }
     }
-    DisposableEffect(view.triggerEvent) {
-        if (view.triggerEvent == TriggerEvent.NFC_TAG_SCANNED) NfcTagHandoff.clearLatestScannedTagId()
-        NfcTagHandoff.requestCapture(view.triggerEvent == TriggerEvent.NFC_TAG_SCANNED)
-        onDispose {
-            NfcTagHandoff.clearLatestScannedTagId()
-            NfcTagHandoff.requestCapture(false)
-        }
-    }
     val latestUpdate by rememberUpdatedState(onUpdate)
     val latestView by rememberUpdatedState(view)
-    LaunchedEffect(view.triggerEvent) {
-        if (view.triggerEvent == TriggerEvent.NFC_TAG_SCANNED) {
+    // Only the open NFC card captures tags; other cards must not touch the shared handoff.
+    if (expanded && view.triggerEvent == TriggerEvent.NFC_TAG_SCANNED) {
+        DisposableEffect(Unit) {
+            NfcTagHandoff.clearLatestScannedTagId()
+            NfcTagHandoff.requestCapture(true)
+            onDispose {
+                NfcTagHandoff.clearLatestScannedTagId()
+                NfcTagHandoff.requestCapture(false)
+            }
+        }
+        LaunchedEffect(Unit) {
             NfcTagHandoff.latestScannedTagId.collect { id -> id?.let { latestUpdate(latestView.copy(nfcTagId = it)) } }
         }
     }
     TriggerCardItem(
         event = view.triggerEvent, onChangeTrigger = onChangeType, onRemove = onRemove,
+        holdMinutes = holdMinutes, onHoldMinutesChange = onHoldMinutesChange,
+        expanded = expanded, onExpandedChange = onExpandedChange,
         stateValue = view.stateValue, onStateValue = { onUpdate(view.copy(stateValue = it)) },
         pkg = view.appPackage, appName = view.appName, onOpenAppPicker = { appPicker = true },
         scheduledMinute = view.scheduledMinute, scheduledDays = view.scheduledDays,

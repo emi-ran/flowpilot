@@ -1129,8 +1129,9 @@ class AutomationEngine(
         for (candidate in rules.distinctBy { it.id }) {
             if (!triggerDeduplicator.accept(candidate.id, candidate.executionRevision, candidate.triggerEvent, candidate.matchedTriggerIndex, eventId)) continue
             val flow = candidate.flow
-            if (flow != null && flow.waitMinutes > 0) {
-                suspend fun enqueue() = repository.enqueueFlow(candidate.id, candidate.executionRevision, System.currentTimeMillis() + flow.waitMinutes * 60_000L, flow.restart, candidate.matchedTriggerIndex)
+            val dueAt = flow?.waitDueAt(System.currentTimeMillis())
+            if (flow != null && dueAt != null) {
+                suspend fun enqueue() = repository.enqueueFlow(candidate.id, candidate.executionRevision, dueAt, flow.restart, candidate.matchedTriggerIndex)
                 if (eventAuthorization != null) AutomationService.executeIfEventAuthorized(eventAuthorization) { enqueue() }
                 else enqueue()
                 continue

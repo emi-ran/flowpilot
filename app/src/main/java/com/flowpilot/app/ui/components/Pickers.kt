@@ -1959,8 +1959,7 @@ private fun CategorySectionHeader(
     }
 }
 
-/** One row for every variant of a subject; tapping it shows the variants as chips. */
-@OptIn(ExperimentalLayoutApi::class)
+/** One row for every variant of a subject; tapping it shows the variants as a segmented control. */
 @Composable
 private fun <T> PickerSubjectCard(
     subject: PickerSubject,
@@ -2056,44 +2055,31 @@ private fun <T> PickerSubjectCard(
             )
         }
         AnimatedVisibility(visible = expanded) {
-            Column(Modifier.fillMaxWidth().padding(start = 64.dp, end = 14.dp, bottom = 8.dp)) {
-                // One chip line per pair, so "turned on/off" and "connected/disconnected" read apart.
+            Column(
+                Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                // One control per pair, so "turned on/off" and "connected/disconnected" read apart.
+                val eitherLabel = stringResource(R.string.pick_opt_either)
                 subject.segments.forEach { segment ->
                     val members = segment.variants.mapNotNull { variant -> items.firstOrNull { it.value == variant.value } }
                     if (members.isEmpty()) return@forEach
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        members.forEach { item ->
-                            val label = subject.optionLabel(context, item.value as Any)
-                            val chosen = isSelected(item.value)
-                            FilterChip(
-                                selected = chosen,
-                                onClick = { onSelect(item.value) },
-                                label = { Text(if (!allNeedShizuku && needsShizuku(item)) "$label · Shizuku" else label) },
-                                leadingIcon = {
-                                    Icon(
-                                        if (chosen) Icons.Default.Check else item.icon,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                    )
-                                },
-                            )
-                        }
-                        if (segment.either && either != null && members.size == 2) {
-                            FilterChip(
-                                selected = false,
-                                enabled = either.enabled,
-                                onClick = { either.onSelect(members[0].value, members[1].value) },
-                                label = { Text(stringResource(R.string.pick_opt_either)) },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Default.SwapHoriz,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(FilterChipDefaults.IconSize),
-                                    )
-                                },
-                            )
-                        }
+                    val cells = members.map { item ->
+                        val label = subject.optionLabel(context, item.value as Any)
+                        OptionCell(
+                            label = if (!allNeedShizuku && needsShizuku(item)) "$label · Shizuku" else label,
+                            selected = isSelected(item.value),
+                            onClick = { onSelect(item.value) },
+                        )
                     }
+                    val pairCell = if (segment.either && either != null && members.size == 2) {
+                        OptionCell(eitherLabel, enabled = either.enabled, action = true) {
+                            either.onSelect(members[0].value, members[1].value)
+                        }
+                    } else {
+                        null
+                    }
+                    OptionSegments(cells + listOfNotNull(pairCell))
                 }
             }
         }

@@ -12,7 +12,7 @@ import java.util.Locale
 /** A variant inside a subject row. A null [labelRes] uses the part after ':' in the value's own label. */
 internal data class PickerVariant(val value: Any, @StringRes val labelRes: Int?)
 
-/** One line of chips. [either] offers both of its two triggers at once. */
+/** One segmented control. [either] offers both of its two triggers at once. */
 internal data class PickerSegment(val variants: List<PickerVariant>, val either: Boolean = false)
 
 /** Picker entries that are variants of one thing and therefore share a row. */

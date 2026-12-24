@@ -1,5 +1,6 @@
 package com.flowpilot.app.ui
 
+import com.flowpilot.app.data.backup.BackupManager
 import com.flowpilot.app.data.model.hasTrigger
 import com.flowpilot.app.data.model.flattenConditions
 
@@ -75,12 +76,19 @@ sealed class JsonRuleImportOutcome {
         NOT_CREATE_RULE,
         INVALID_PARAMETERS,
         MAX_RULES_REACHED,
+        REDACTED_VALUES,
         UNKNOWN,
     }
 }
 
-internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, JsonRuleImportOutcome.Reason?> =
-    when (val parsed = JsonCommandParser.parse(rawJson.trim())) {
+/** Accepts a CREATE_RULE command or a bare rule object; either way the rule arrives turned off. */
+internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, JsonRuleImportOutcome.Reason?> {
+    val bare = JsonCommandParser.parseBareRule(rawJson.trim())
+    // A placeholder stands for a value the export removed, so it must not be stored as one.
+    if (bare is JsonCommandParser.Result.CreateRule && BackupManager.REDACTED_PLACEHOLDER in rawJson) {
+        return null to JsonRuleImportOutcome.Reason.REDACTED_VALUES
+    }
+    return when (val parsed = bare ?: JsonCommandParser.parse(rawJson.trim())) {
         is JsonCommandParser.Result.CreateRule -> parsed.rule.copy(enabled = false) to null
         is JsonCommandParser.Result.Success -> null to JsonRuleImportOutcome.Reason.NOT_CREATE_RULE
         is JsonCommandParser.Result.Error -> null to when (parsed.reason) {
@@ -92,6 +100,7 @@ internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, Js
             JsonCommandParser.ErrorReason.INVALID_PARAMETERS -> JsonRuleImportOutcome.Reason.INVALID_PARAMETERS
         }
     }
+}
 
 /** The command reader rejects arrays and nesting, so well-formed JSON of another shape is not a syntax error. */
 private fun unreadableImportReason(rawJson: String): JsonRuleImportOutcome.Reason {

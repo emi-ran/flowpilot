@@ -1,6 +1,8 @@
 # FlowPilot — Implementation Plan
 
-Rule flows persist delayed continuations in DataStore using rule ID, execution revision, trigger index and deadline; transient event payloads are not persisted. Due entries are consumed before dispatch, and authorization and cooldown are checked again. Branches use current readings; unavailable readings prevent either branch from dispatching. Hotspot and torch holds reset after a lost reading or intervening callback change and do not survive an engine restart. Manual runs bypass waits and require sufficient state to evaluate a branch.
+Rule flows wait `RuleFlow.totalWaitSeconds` (`waitMinutes` plus the optional `waitSeconds`) and persist delayed continuations in DataStore using rule ID, execution revision, trigger index and deadline; transient event payloads are not persisted. Due entries are consumed before dispatch, and authorization and cooldown are checked again. Branches use current readings; unavailable readings prevent either branch from dispatching. Hotspot and torch holds reset after a lost reading or intervening callback change and do not survive an engine restart. Manual runs bypass waits and require sufficient state to evaluate a branch.
+
+The editor mirrors the engine order: trigger (and hold), rule conditions, wait, branch, then `effectiveActions` or `elseActions`. `ConditionTree.kt` holds the pure list/sentence helpers and `ConditionList.kt` the single editor used for rule conditions, the branch and nested groups; stored condition structure is rewritten only when the user edits it. `AutomationConflictAnalyzer` looks at `effectiveActions` only.
 
 Real native Android automation app. Kotlin, Jetpack Compose, Material 3, Gradle Kotlin DSL.
 Builds on a proven toolchain: Gradle 9.5.0, AGP 9.3.2, Kotlin 2.2.10, compileSdk 36 (Android 16),
@@ -138,6 +140,7 @@ app/src/main/java/com/flowpilot/app/
       HomeScreen.kt                  list + FAB
       CreateScreen.kt                WHEN -> DO flow, app picker, and IME-safe form scrolling
       DetailScreen.kt                rule detail, manual run test action, delete, and IME-safe form scrolling
+      ConditionTree.kt / ConditionList.kt  condition sentences, list edits and the condition editor
       PermissionsScreen.kt           setup wizard and background location guide
       SettingsScreen.kt
       HistoryScreen.kt               execution history, status/rule filters, single-cause failure grouping, action/template diagnostics

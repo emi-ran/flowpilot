@@ -20,11 +20,16 @@ internal fun DeviceValueEditor(name: String, value: Int, change: (Int) -> Unit) 
             Slider(value.toFloat(), { change(it.roundToInt()) }, Modifier.weight(1f), valueRange = 0f..100f)
         }
     } else if (name == "SCREEN_TIMEOUT") {
-        val labels = listOf(R.string.action_screen_timeout_15s, R.string.action_screen_timeout_30s,
-            R.string.action_screen_timeout_1m, R.string.action_screen_timeout_5m, R.string.action_screen_timeout_10m)
-        timeoutSeconds.forEachIndexed { index, seconds ->
+        timeoutSeconds.forEach { seconds ->
             FilterChip(selected = seconds == value, onClick = { change(seconds) },
-                label = { Text(stringResource(labels[index])) })
+                label = { Text(timeoutLabel(seconds).orEmpty()) })
         }
     }
+}
+
+@Composable
+internal fun timeoutLabel(seconds: Int): String? {
+    val labels = listOf(R.string.action_screen_timeout_15s, R.string.action_screen_timeout_30s,
+        R.string.action_screen_timeout_1m, R.string.action_screen_timeout_5m, R.string.action_screen_timeout_10m)
+    return labels.getOrNull(timeoutSeconds.indexOf(seconds))?.let { stringResource(it) }
 }

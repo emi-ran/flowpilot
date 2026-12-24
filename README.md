@@ -145,7 +145,7 @@ Start automating instantly with built-in recipes designed for everyday life:
 ### 1. Triggers (Events)
 FlowPilot listens to a rich spectrum of hardware, radio, and system events:
 
-A rule can combine up to five independently configured triggers with OR semantics (for example App opened OR Wi-Fi connected). Add, remove and reorder them in Create/Edit. All sources share one rule cooldown and execute the same ordered actions; history identifies the matched source. Existing single-trigger rules and JSON stay compatible.
+A rule can combine up to five independently configured triggers with OR semantics (for example App opened OR Wi-Fi connected). Add and remove them in Create/Edit. All sources share one rule cooldown and execute the same ordered actions; history identifies the matched source. Existing single-trigger rules and JSON stay compatible.
 
 - 📱 **App Lifecycle:** App launched or closed (lightweight `UsageStatsManager` transitions).
 - 🔌 **Power & Battery:** Charger plugged in / unplugged, battery level rises above or drops below custom percentage.
@@ -396,6 +396,6 @@ FlowPilot is free and open-source software licensed under the **[GNU General Pub
   <b>Made with ❤️ for Android Power Users</b>
 </div>
 
-Flow options can wait before continuing, evaluate an if/else condition, and choose whether a new trigger restarts a pending flow. Sustained trigger durations are available for hotspot and flashlight states. Pending flows can be cancelled from history. Else actions share the rule’s action settings; trigger changes reset sustained durations.
+In the editor’s **Do** section, **Wait** pauses for minutes and seconds before continuing and can start over if the trigger happens again, and **If / else** checks conditions then and runs the **Then** or **Otherwise** actions. An action used on both sides shares one set of settings. Hotspot and flashlight triggers have a sustained duration on their own card; changing triggers resets it. Pending flows can be cancelled from history.
 
 Existing rules can be reviewed and edited as JSON from the rule details. Action delays are measured after the preceding action finishes and accumulate. The variable picker groups available placeholders by source.

@@ -14,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /** Parses one bounded command without retaining input in failure results. */
 object JsonCommandParser {
     const val MAX_INPUT_LENGTH = 16_384
+    private const val MAX_RULE_DEPTH = 64
     private const val MAX_FIELD_LENGTH = 4_096
     private const val MAX_ID_LENGTH = 128
 
@@ -93,15 +94,51 @@ object JsonCommandParser {
         val params = root["params"] as? JsonObject ?: return bad(ErrorReason.INVALID_SCHEMA)
         if (params.keys != setOf("rule")) return bad(ErrorReason.INVALID_PARAMETERS)
         val ruleElement = params["rule"] as? JsonObject ?: return bad(ErrorReason.INVALID_PARAMETERS)
-        val rule = try {
-            // Stored identity and runtime state are never taken from the command.
-            val cleaned = JsonObject(ruleElement - setOf("id", "createdAt", "lastTriggeredAt", "enabled", "executionRevision", "executionLeaseToken", "executionLeaseExpiresAt"))
-            val withDefaults = JsonObject(cleaned + mapOf("id" to JsonPrimitive("pending"), "createdAt" to JsonPrimitive(0)))
-            ruleJson.decodeFromJsonElement(Automation.serializer(), withDefaults)
-        } catch (_: Exception) {
-            return bad(ErrorReason.INVALID_PARAMETERS)
-        }
+        val rule = decodeRule(ruleElement) ?: return bad(ErrorReason.INVALID_PARAMETERS)
         return Result.CreateRule(rule, id, token)
+    }
+
+    /** Stored identity and runtime state are never taken from imported JSON. */
+    private fun decodeRule(ruleElement: JsonObject): Automation? = try {
+        val cleaned = JsonObject(ruleElement - setOf("id", "createdAt", "lastTriggeredAt", "enabled", "executionRevision", "executionLeaseToken", "executionLeaseExpiresAt"))
+        val withDefaults = JsonObject(cleaned + mapOf("id" to JsonPrimitive("pending"), "createdAt" to JsonPrimitive(0)))
+        ruleJson.decodeFromJsonElement(Automation.serializer(), withDefaults)
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
+     * A rule object on its own, as the rule editor's JSON copy exports it. Only the in-app import
+     * dialog reads this; [parse], used by external entry points, still requires a command.
+     * Returns null when the input is not a rule object.
+     */
+    internal fun parseBareRule(input: String): Result? {
+        if (input.length > MAX_INPUT_LENGTH) return Result.Error(ErrorReason.INPUT_TOO_LARGE)
+        if (nestingDepth(input) > MAX_RULE_DEPTH) return Result.Error(ErrorReason.INVALID_SCHEMA)
+        val root = try { Json.parseToJsonElement(input.trim()) as? JsonObject } catch (_: Exception) { null } ?: return null
+        if ("triggerEvent" !in root || "params" in root || "version" in root) return null
+        val rule = decodeRule(root) ?: return Result.Error(ErrorReason.INVALID_PARAMETERS)
+        return Result.CreateRule(rule, null, null)
+    }
+
+    /** Deepest bracket nesting, counted before the recursive parser runs; brackets in strings do not count. */
+    private fun nestingDepth(input: String): Int {
+        var depth = 0
+        var deepest = 0
+        var quoted = false
+        var escaped = false
+        for (char in input) {
+            if (quoted) {
+                if (escaped) escaped = false
+                else if (char == '\\') escaped = true
+                else if (char == '"') quoted = false
+            } else when (char) {
+                '"' -> quoted = true
+                '{', '[' -> deepest = maxOf(deepest, ++depth)
+                '}', ']' -> depth--
+            }
+        }
+        return deepest
     }
 
     private fun calendar(params: Map<String, Value>): ActionParameters? {

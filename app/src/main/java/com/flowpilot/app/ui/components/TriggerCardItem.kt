@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
+import com.flowpilot.app.data.model.levelSettings
 import com.flowpilot.app.data.model.MobileNetworkType
 import com.flowpilot.app.data.model.SmsMatchMode
 import com.flowpilot.app.data.model.NotificationMatchMode
@@ -196,7 +197,11 @@ fun triggerAccent(event: TriggerEvent): Color = when (event) {
 fun TriggerCardItem(
     event: TriggerEvent,
     onChangeTrigger: () -> Unit,
-    onRemove: (() -> Unit)? = null,
+    onRemove: () -> Unit,
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    holdMinutes: Int = 0,
+    onHoldMinutesChange: (Int) -> Unit = {},
     stateValue: Int = 50,
     onStateValue: (Int) -> Unit = {},
     // App
@@ -281,7 +286,7 @@ fun TriggerCardItem(
     val accent = triggerAccent(event)
     var liveAmbientLux by remember { mutableStateOf<Float?>(null) }
 
-    val isLightTrigger = event == TriggerEvent.LIGHT_BELOW || event == TriggerEvent.LIGHT_ABOVE
+    val isLightTrigger = expanded && (event == TriggerEvent.LIGHT_BELOW || event == TriggerEvent.LIGHT_ABOVE)
     DisposableEffect(isLightTrigger) {
         if (!isLightTrigger) return@DisposableEffect onDispose {}
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -304,19 +309,25 @@ fun TriggerCardItem(
         }
     }
 
+    val expandable = event.hasSettings()
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            // Main Trigger Header
+        val open = expandable && expanded
+        Column {
+            // Header: tap opens the settings, or the type picker when there is nothing to set.
+            // The padding sits inside the click area so the press highlight fills the card.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onChangeTrigger),
+                    .clickable(
+                        onClickLabel = if (expandable) null else stringResource(R.string.trigger_change),
+                        onClick = { if (expandable) onExpandedChange(!expanded) else onChangeTrigger() },
+                    )
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (open) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -353,7 +364,7 @@ fun TriggerCardItem(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    val subtitle = when (event) {
+                    val subtitle: String? = when (event) {
                         TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> if (pkg.isEmpty()) stringResource(R.string.tap_to_choose_app) else appName.ifBlank { pkg }
                         TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED -> mobileNetworkSummary(mobileNetworkFrom, mobileNetworkTo)
                         TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED -> if (wifiSsid.isBlank()) stringResource(R.string.trigger_wifi_any) else wifiSsid
@@ -368,59 +379,16 @@ fun TriggerCardItem(
                             "%02d:%02d".format(scheduledMinute / 60, scheduledMinute % 60)
                         }
                         TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> stringResource(R.string.detail_threshold_battery, batteryLevel)
-                        TriggerEvent.CHARGER_CONNECTED -> stringResource(R.string.trigger_charger_connected_desc)
-                        TriggerEvent.CHARGER_DISCONNECTED -> stringResource(R.string.trigger_charger_disconnected_desc)
-                        TriggerEvent.HOTSPOT_ON,
-                        TriggerEvent.HOTSPOT_OFF,
-                        TriggerEvent.BLUETOOTH_ON,
-                        TriggerEvent.BLUETOOTH_OFF,
-                        TriggerEvent.NFC_ON,
-                        TriggerEvent.NFC_OFF,
-                        TriggerEvent.BATTERY_SAVER_ON,
-                        TriggerEvent.BATTERY_SAVER_OFF,
-                        TriggerEvent.DARK_THEME_ON,
-                        TriggerEvent.DARK_THEME_OFF,
-                        TriggerEvent.AUTO_ROTATE_ON,
-                        TriggerEvent.AUTO_ROTATE_OFF,
-                        TriggerEvent.AUTO_BRIGHTNESS_ON,
-                        TriggerEvent.AUTO_BRIGHTNESS_OFF,
-                        TriggerEvent.TORCH_ON,
-                        TriggerEvent.TORCH_OFF,
-                        TriggerEvent.AIRPLANE_MODE_ON,
-                        TriggerEvent.AIRPLANE_MODE_OFF,
-                        TriggerEvent.MOBILE_DATA_ON,
-                        TriggerEvent.MOBILE_DATA_OFF,
-                        TriggerEvent.LOCATION_ON,
-                        TriggerEvent.LOCATION_OFF,
-                        TriggerEvent.DEVICE_LOCKED,
                         TriggerEvent.MEDIA_VOLUME,
                         TriggerEvent.NOTIFICATION_VOLUME,
                         TriggerEvent.ALARM_VOLUME,
-                        TriggerEvent.SCREEN_BRIGHTNESS,
-                        TriggerEvent.SCREEN_TIMEOUT -> event.localizedDescription()
-                        TriggerEvent.WIFI_ENABLED -> stringResource(R.string.trigger_wifi_enabled_desc)
-                        TriggerEvent.WIFI_DISABLED -> stringResource(R.string.trigger_wifi_disabled_desc)
-                        TriggerEvent.HEADSET_CONNECTED -> stringResource(R.string.trigger_headset_connected_desc)
-                        TriggerEvent.HEADSET_DISCONNECTED -> stringResource(R.string.trigger_headset_disconnected_desc)
-                        TriggerEvent.SCREEN_ON -> stringResource(R.string.trigger_screen_on_desc)
-                        TriggerEvent.SCREEN_OFF -> stringResource(R.string.trigger_screen_off_desc)
-                        TriggerEvent.DEVICE_FLIPPED_DOWN -> stringResource(R.string.trigger_device_flipped_down_desc)
-                        TriggerEvent.DEVICE_FLIPPED_UP -> stringResource(R.string.trigger_device_flipped_up_desc)
-                        TriggerEvent.NFC_TAG_SCANNED -> if (nfcTagId.isBlank()) stringResource(R.string.detail_tag_id, "—") else nfcTagId
+                        TriggerEvent.SCREEN_BRIGHTNESS -> "$stateValue%"
+                        TriggerEvent.SCREEN_TIMEOUT -> timeoutLabel(stateValue)
+                        TriggerEvent.NFC_TAG_SCANNED -> nfcTagId.ifBlank { null }
                         TriggerEvent.NOTIFICATION_RECEIVED -> if (notificationAppPackage.isBlank()) stringResource(R.string.notification_choose_app) else notificationAppName.ifBlank { notificationAppPackage }
                         TriggerEvent.MEDIA_PLAYING, TriggerEvent.MEDIA_PAUSED, TriggerEvent.MEDIA_TRACK_CHANGED -> mediaTriggerPackage.ifBlank { stringResource(R.string.media_trigger_any) }
-                        TriggerEvent.CALL_RINGING -> stringResource(R.string.trigger_call_ringing_desc)
-                        TriggerEvent.CALL_ANSWERED -> stringResource(R.string.trigger_call_answered_desc)
-                        TriggerEvent.CALL_OUTGOING -> stringResource(R.string.trigger_call_outgoing_desc)
-                        TriggerEvent.CALL_ENDED -> stringResource(R.string.trigger_call_ended_desc)
-                        TriggerEvent.DEVICE_SHAKE -> stringResource(R.string.trigger_device_shake_desc) + " · " + shakeStrengthLabel(shakeThreshold)
-                        TriggerEvent.DEVICE_UNLOCKED -> stringResource(R.string.trigger_device_unlocked_desc)
+                        TriggerEvent.DEVICE_SHAKE -> shakeStrengthLabel(shakeThreshold)
                         TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> stringResource(R.string.detail_threshold_light, lightLux)
-                        TriggerEvent.RINGER_NORMAL -> stringResource(R.string.trigger_ringer_normal_desc)
-                        TriggerEvent.RINGER_VIBRATE -> stringResource(R.string.trigger_ringer_vibrate_desc)
-                        TriggerEvent.RINGER_SILENT -> stringResource(R.string.trigger_ringer_silent_desc)
-                        TriggerEvent.DND_ENABLED -> stringResource(R.string.trigger_dnd_enabled_desc)
-                        TriggerEvent.DND_DISABLED -> stringResource(R.string.trigger_dnd_disabled_desc)
                         TriggerEvent.SMS_RECEIVED -> {
                             val filterDesc = when (if (smsKeyword.isBlank()) SmsMatchMode.ANY else smsMatchMode) {
                                 SmsMatchMode.ANY -> stringResource(R.string.sms_any_sms)
@@ -431,48 +399,52 @@ fun TriggerCardItem(
                             }
                             filterDesc
                         }
-                        TriggerEvent.GEOFENCE_ENTER -> {
+                        TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> {
                             val name = geofenceName.ifBlank {
                                 if (geofenceLatitude != 0.0 || geofenceLongitude != 0.0) {
                                     "$geofenceLatitude, $geofenceLongitude"
-                                } else stringResource(R.string.trigger_geofence_enter_desc)
+                                } else null
                             }
-                            stringResource(R.string.detail_geofence_area, name, geofenceRadiusMeters)
+                            name?.let { stringResource(R.string.detail_geofence_area, it, geofenceRadiusMeters) }
                         }
-                        TriggerEvent.GEOFENCE_EXIT -> {
-                            val name = geofenceName.ifBlank {
-                                if (geofenceLatitude != 0.0 || geofenceLongitude != 0.0) {
-                                    "$geofenceLatitude, $geofenceLongitude"
-                                } else stringResource(R.string.trigger_geofence_exit_desc)
-                            }
-                            stringResource(R.string.detail_geofence_area, name, geofenceRadiusMeters)
-                        }
+                        TriggerEvent.HOTSPOT_ON, TriggerEvent.HOTSPOT_OFF, TriggerEvent.TORCH_ON, TriggerEvent.TORCH_OFF ->
+                            if (holdMinutes > 0) stringResource(R.string.flow_hold_summary, holdMinutes) else null
+                        else -> null
                     }
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (onRemove != null) {
-                    IconButton(onClick = onRemove) {
-                        Icon(Icons.Default.DeleteOutline, stringResource(R.string.trigger_remove),
-                            tint = MaterialTheme.colorScheme.error)
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 Icon(
-                    Icons.Default.ChevronRight,
-                    contentDescription = stringResource(R.string.choose_trigger),
+                    when {
+                        !expandable -> Icons.Default.SwapHoriz
+                        expanded -> Icons.Default.ExpandLess
+                        else -> Icons.Default.ExpandMore
+                    },
+                    contentDescription = if (expandable) {
+                        stringResource(if (expanded) R.string.trigger_hide_settings else R.string.trigger_show_settings)
+                    } else null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                IconButton(onClick = onRemove) {
+                    Icon(Icons.Default.Close, stringResource(R.string.trigger_remove),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
 
+            if (!open) return@Column
+            Column(Modifier.pullUp(8.dp).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             DeviceValueEditor(event.name, stateValue, onStateValue)
+            if (event.supportsHold()) HoldMinutesField(holdMinutes, onHoldMinutesChange)
             // Embedded specific controls if needed
             when (event) {
                 TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> {
                     Spacer(Modifier.height(10.dp))
-                    OutlinedCard(
+                    InsetCard(
                         onClick = onOpenAppPicker,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -521,7 +493,7 @@ fun TriggerCardItem(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            OutlinedCard(
+                            InsetCard(
                                 onClick = onOpenTimePicker,
                                 shape = RoundedCornerShape(12.dp),
                             ) {
@@ -675,14 +647,14 @@ fun TriggerCardItem(
                             val cardBorder = if (windowInvalid) {
                                 BorderStroke(1.dp, MaterialTheme.colorScheme.error)
                             } else {
-                                CardDefaults.outlinedCardBorder()
+                                null
                             }
                             Spacer(Modifier.height(8.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                OutlinedCard(
+                                InsetCard(
                                     onClick = onOpenWindowStartPicker,
                                     shape = RoundedCornerShape(12.dp),
                                     border = cardBorder,
@@ -707,7 +679,7 @@ fun TriggerCardItem(
                                         }
                                     }
                                 }
-                                OutlinedCard(
+                                InsetCard(
                                     onClick = onOpenWindowEndPicker,
                                     shape = RoundedCornerShape(12.dp),
                                     border = cardBorder,
@@ -849,7 +821,7 @@ fun TriggerCardItem(
                 }
                 TriggerEvent.MEDIA_PLAYING, TriggerEvent.MEDIA_PAUSED, TriggerEvent.MEDIA_TRACK_CHANGED -> {
                     Spacer(Modifier.height(10.dp))
-                    OutlinedCard(onClick = onOpenMediaAppPicker, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                    InsetCard(onClick = onOpenMediaAppPicker, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             AppIconImage(packageName = mediaTriggerPackage, modifier = Modifier.size(28.dp), fallbackIcon = Icons.Default.MusicNote)
                             Spacer(Modifier.width(10.dp))
@@ -864,7 +836,7 @@ fun TriggerCardItem(
                 }
                 TriggerEvent.NOTIFICATION_RECEIVED -> {
                     Spacer(Modifier.height(10.dp))
-                    OutlinedCard(
+                    InsetCard(
                         onClick = onOpenNotificationAppPicker,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -1091,14 +1063,6 @@ fun TriggerCardItem(
                     }
                     Text(
                         stringResource(R.string.shake_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TriggerEvent.DEVICE_UNLOCKED -> {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.unlock_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1352,24 +1316,64 @@ fun TriggerCardItem(
                         }
                     }
                 }
-                TriggerEvent.RINGER_NORMAL,
-                TriggerEvent.RINGER_VIBRATE,
-                TriggerEvent.RINGER_SILENT,
-                TriggerEvent.DND_ENABLED,
-                TriggerEvent.DND_DISABLED -> {
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.sound_trigger_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 else -> {
                     // Triggers with no extra configuration
                 }
             }
+            TextButton(onClick = onChangeTrigger, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(R.string.trigger_change))
+            }
+            }
         }
     }
+}
+
+/** Whether the card has anything to set; the rest only offer a type change. */
+/** Triggers that can require their state to last some minutes before the rule runs. */
+internal fun TriggerEvent.supportsHold(): Boolean = this == TriggerEvent.HOTSPOT_ON || this == TriggerEvent.HOTSPOT_OFF ||
+    this == TriggerEvent.TORCH_ON || this == TriggerEvent.TORCH_OFF
+
+@Composable
+private fun HoldMinutesField(minutes: Int, onChange: (Int) -> Unit) {
+    var input by remember { mutableStateOf(minutes.toString()) }
+    LaunchedEffect(minutes) {
+        if ((input.toIntOrNull() ?: 0) != minutes) input = minutes.toString()
+    }
+    OutlinedTextField(
+        value = input,
+        onValueChange = { value ->
+            if (value.isEmpty() || value.toIntOrNull()?.let { it in 0..1440 } == true) {
+                input = value
+                onChange(value.toIntOrNull() ?: 0)
+            }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+        shape = RoundedCornerShape(12.dp),
+        label = { Text(stringResource(R.string.flow_hold_minutes)) },
+        singleLine = true,
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+        ),
+    )
+}
+
+internal fun TriggerEvent.hasSettings(): Boolean = supportsHold() || name in levelSettings || when (this) {
+    TriggerEvent.SCREEN_TIMEOUT,
+    TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED,
+    TriggerEvent.TIME_SCHEDULE,
+    TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE,
+    TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED,
+    TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED,
+    TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED,
+    TriggerEvent.NFC_TAG_SCANNED,
+    TriggerEvent.MEDIA_PLAYING, TriggerEvent.MEDIA_PAUSED, TriggerEvent.MEDIA_TRACK_CHANGED,
+    TriggerEvent.NOTIFICATION_RECEIVED,
+    TriggerEvent.DEVICE_FLIPPED_DOWN, TriggerEvent.DEVICE_FLIPPED_UP,
+    TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE,
+    TriggerEvent.DEVICE_SHAKE,
+    TriggerEvent.SMS_RECEIVED,
+    TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> true
+    else -> false
 }
 
 @Composable
