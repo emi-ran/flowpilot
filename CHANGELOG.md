@@ -26,6 +26,7 @@ All notable FlowPilot changes are documented here.
 - Grouped picker options are now one full-width segmented control with equal cells (four options form a 2x2 grid) instead of loose chips.
 - The trigger list shows one card per trigger with its name, a short summary and a remove button; tapping it opens its settings in place (one at a time), with "or" between cards. "Trigger 1/2" numbers, the shared-cooldown line and trigger reordering are gone: order never changed whether a rule ran, only the number `${trigger.index}` reports.
 - Import JSON on the Create screen also accepts a rule copied from the editor's JSON dialog, not only a `CREATE_RULE` command. It arrives turned off with a new ID; a copy that still contains `[REDACTED]` values is refused. External commands are unchanged. The dialog text is shorter and "Copy AI prompt" is an outlined button.
+- While the engine is paused, every rule on the home screen looks dimmed; each switch still shows and changes the rule's own state.
 - Leaving the rule editor with unsaved changes (Back gesture or button, top-left arrow) now asks whether to discard them or keep editing.
 
 ### Fixed

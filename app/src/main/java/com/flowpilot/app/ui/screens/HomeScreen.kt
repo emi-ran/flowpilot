@@ -7,11 +7,13 @@ package com.flowpilot.app.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -408,6 +410,7 @@ fun HomeScreen(
                         val copyName = stringResource(R.string.rule_copy_name, item.rule.name)
                         RuleCard(
                             item = item,
+                            engineEnabled = engineEnabled,
                             isSelected = isSelected,
                             isSelectionMode = isSelectionMode,
                             onClick = {
@@ -528,6 +531,7 @@ private fun EmptyState(
 @Composable
 private fun RuleCard(
     item: AutomationUI,
+    engineEnabled: Boolean,
     isSelected: Boolean,
     isSelectionMode: Boolean,
     onClick: () -> Unit,
@@ -538,12 +542,15 @@ private fun RuleCard(
 ) {
     val context = LocalContext.current
     val isRuleEnabled = item.rule.enabled
+    // A paused engine runs nothing, so its rules look off; the switch keeps showing each rule's own state.
+    val looksActive = isRuleEnabled && engineEnabled
+    val switchAlpha by animateFloatAsState(if (engineEnabled) 1f else 0.5f, tween(150), label = "switchAlpha")
     val accent = triggerAccent(item.rule.triggerEvent)
     var showOverflow by remember { mutableStateOf(false) }
     val containerColor by animateColorAsState(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.surfaceContainerHigh
-            isRuleEnabled -> MaterialTheme.colorScheme.surfaceContainer
+            looksActive -> MaterialTheme.colorScheme.surfaceContainer
             else -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.65f)
         },
         animationSpec = tween(150),
@@ -552,11 +559,24 @@ private fun RuleCard(
     val borderColor by animateColorAsState(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)
-            isRuleEnabled -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            looksActive -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             else -> Color.Transparent
         },
         animationSpec = tween(150),
         label = "cardBorder",
+    )
+
+    val titleColor by animateColorAsState(
+        targetValue = if (looksActive) MaterialTheme.colorScheme.onSurface
+        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+        animationSpec = tween(150),
+        label = "cardTitle",
+    )
+    val iconColor by animateColorAsState(
+        targetValue = if (looksActive) accent
+        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+        animationSpec = tween(150),
+        label = "cardIcon",
     )
 
     Card(
@@ -592,7 +612,7 @@ private fun RuleCard(
                 modifier = Modifier
                     .size(44.dp)
                     .background(
-                        color = accent.copy(alpha = if (isRuleEnabled) 0.16f else 0.08f),
+                        color = accent.copy(alpha = if (looksActive) 0.16f else 0.08f),
                         shape = RoundedCornerShape(14.dp),
                     ),
                 contentAlignment = Alignment.Center,
@@ -613,8 +633,7 @@ private fun RuleCard(
                     Icon(
                         imageVector = triggerIcon(item.rule.triggerEvent),
                         contentDescription = null,
-                        tint = if (isRuleEnabled) accent
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        tint = iconColor,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -627,8 +646,7 @@ private fun RuleCard(
                     text = item.rule.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isRuleEnabled) MaterialTheme.colorScheme.onSurface
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    color = titleColor,
                 )
                 Spacer(Modifier.height(2.dp))
                 Text(
@@ -765,7 +783,7 @@ private fun RuleCard(
                 FollowSwitch(
                     checked = isRuleEnabled,
                     onCheckedChange = enabled,
-                    modifier = Modifier.testTag("rule-enabled-${item.rule.id}"),
+                    modifier = Modifier.alpha(switchAlpha).testTag("rule-enabled-${item.rule.id}"),
                 )
             }
         }
