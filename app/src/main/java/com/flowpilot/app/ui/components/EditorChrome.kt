@@ -1,5 +1,16 @@
 package com.flowpilot.app.ui.components
 
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.runtime.SideEffect
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import android.view.Window
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -52,6 +63,45 @@ private val EditorRowHeight = 52.dp
 
 @Composable
 private fun editorRowBorder() = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+
+/** The icon square at the start of every trigger, condition, action and wait card. */
+@Composable
+internal fun CardIconTile(icon: ImageVector, accent: Color, appPackage: String = "") {
+    Box(
+        Modifier.size(42.dp).background(accent.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (appPackage.isNotEmpty()) {
+            AppIconImage(packageName = appPackage, modifier = Modifier.size(28.dp), fallbackIcon = icon)
+        } else {
+            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/** The one remove button of editor cards. Red is kept for deleting whole rules. */
+@Composable
+internal fun CardRemoveButton(description: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Default.Close, description, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Dark or light status and navigation bar icons to match the app theme, not the system one. */
+@Composable
+internal fun SystemBarIcons(window: Window?) {
+    val lightBackground = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    SideEffect {
+        if (window != null) WindowCompat.getInsetsController(window, window.decorView).run {
+            isAppearanceLightStatusBars = lightBackground
+            isAppearanceLightNavigationBars = lightBackground
+        }
+    }
+}
+
+/** [SystemBarIcons] for a full-screen dialog, which has a window of its own. */
+@Composable
+internal fun DialogSystemBarIcons() = SystemBarIcons((LocalView.current.parent as? DialogWindowProvider)?.window)
 
 /** The one "Add ..." button of the rule editor. */
 @Composable

@@ -5,6 +5,9 @@
 
 package com.flowpilot.app.ui.screens
 
+import com.flowpilot.app.ui.components.conditionLook
+import com.flowpilot.app.ui.components.CardRemoveButton
+import com.flowpilot.app.ui.components.CardIconTile
 import com.flowpilot.app.ui.components.AddButton
 import com.flowpilot.app.ui.components.CollapsibleSection
 import com.flowpilot.app.ui.components.EditorBottomBar
@@ -23,7 +26,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -39,7 +41,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.ui.draw.rotate
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DataObject
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -1196,7 +1197,6 @@ fun CreateScreen(
                             index = index,
                             showDelay = !otherwise,
                             reorderable = !otherwise && actions.size > 1,
-                            removable = otherwise || actions.size > 1,
                             settingsNote = if (otherwise && act in actions && act.hasSettingsCard()) stringResource(R.string.flow_same_settings) else null,
                             action = act,
                             delaySeconds = if (otherwise) 0 else actionDelays.getOrElse(index) { 0 },
@@ -1768,14 +1768,17 @@ internal fun ConditionEditorCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)) {
-                    if (negated) NotLabel()
+        Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(cond.type.localizedLabel(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        menu()
-                        IconButton(onClick = { onRemove() }) {
-                            Icon(Icons.Default.Close, stringResource(R.string.btn_remove_condition), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+                        val (icon, accent) = conditionLook(cond.type)
+                        CardIconTile(icon, accent, appPackage = cond.appPackage)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            if (negated) NotLabel()
+                            Text(cond.type.localizedLabel(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         }
+                        menu()
+                        CardRemoveButton(stringResource(R.string.btn_remove_condition)) { onRemove() }
                     }
                     if (cond.type == ConditionType.INSIDE_AREA || cond.type == ConditionType.OUTSIDE_AREA) {
                         val point = cond.areaLatitude.toString() + ", " + cond.areaLongitude

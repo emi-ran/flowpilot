@@ -4,6 +4,13 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Changed
+- Trigger, condition, action and wait cards in the rule editor share one header: the same icon square, title size and grey remove button. A single action can now be removed too; order numbers appear only with two or more actions.
+
+### Fixed
+- Status bar icons were invisible in the full-screen pickers with the light theme, and could mismatch when the app theme differs from the system theme.
+- An unsaved rule was lost when the phone switched between light and dark theme or was rotated; the editor now stays open with everything in it.
+
 ## [2.7.0] - 2026-12-24
 
 ### Added

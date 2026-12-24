@@ -834,7 +834,6 @@ private fun DetailEditor(
                             index = index,
                             showDelay = !otherwise,
                             reorderable = !otherwise && actions.size > 1,
-                            removable = otherwise || actions.size > 1,
                             settingsNote = if (otherwise && act in actions && act.hasSettingsCard()) stringResource(R.string.flow_same_settings) else null,
                             action = act,
                             delaySeconds = if (otherwise) 0 else actionDelays.getOrElse(index) { 0 },
