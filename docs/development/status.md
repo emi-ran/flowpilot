@@ -1,13 +1,14 @@
 # FlowPilot Status
 
-Last updated: 2026-12-22
+Last updated: 2026-12-24
 
 ## Build state
+- `2.7.0` (version code 13) release prepared on `2026-12-24`: simpler rule editor, double tap on back, take photo, toggle actions, mobile network type trigger and lower idle CPU use (PRs #121-#123); see `CHANGELOG.md`. Screen-off waiting, photo results and most presets were not verified on a device.
 - `2.6.0` (version code 12) release prepared on `2026-12-22`: rule tiles, wait/if-else flows and fixes (PRs #114-#119); see `CHANGELOG.md`.
 - Keyless place search keeps provider names and coordinates together. Unit coverage includes address-only results, duplicate matches, preview feature IDs and existing rule persistence. Physical upgrade testing requires an APK signed by the original publisher.
 - `v2.5.0` (version code 11) was tagged on `2026-12-20`: PR #107 (`soundStopOnUnlock` and `ALARM` preset on `AudioAttributes.USAGE_ALARM`), PR #111 (keyless place search, Maps link parsing, and device-state triggers/conditions) and Import JSON; see `CHANGELOG.md`.
 - `v2.4.0` (version code 10) was tagged on `2026-12-16`; see `CHANGELOG.md` for contents. Most additions since `2.3.0` are covered by unit tests only.
-- Unreleased editor cleanup: Presets/Import JSON in a three-dot menu, one Advanced section (cooldown, label, shortcut, tile), Save fixed at the bottom without a Cancel button, and a discard confirmation when leaving with unsaved changes. Not yet checked on a device.
+- Editor cleanup (`2.7.0`): Presets/Import JSON in a three-dot menu, one Advanced section (cooldown, label, shortcut, tile), Save fixed at the bottom without a Cancel button, and a discard confirmation when leaving with unsaved changes. Not yet checked on a device.
 - Notification and alarm volume actions (shipped in `v2.4.0`) use separate saved percentages per rule. Requests below the device-specific minimum or with mismatched system readback fail; volume steps can round percentages, and notification and ring volume may be linked. Device validation of these actions is pending.
 - 2.3.0 release preparation includes editor save guidance, JSON commands, notification filters and media automation. Signed release publication and APK availability are not established by this status document.
 - Editor save guidance selects the first invalid trigger or highlights an invalid action and explains its configuration. On 2026-11-15, limited invalid-trigger and action feedback was observed on an emulator and Xiaomi phone; TalkBack announcements, multiple triggers and rule changes in the detail screen were not checked.
@@ -97,8 +98,8 @@ Last updated: 2026-12-22
 - Clipboard action `COPY_TO_CLIPBOARD` (PR #83): copies rendered text through `ClipboardManager` and marks the clip sensitive for Android 13+ previews; text is never logged or stored in history. JSON and editor support are covered by JVM tests; not verified on a device.
 - Play sound enhancements (PR #107, shipped in `v2.5.0`): optional `soundStopOnUnlock` (JSON command `PLAY_SOUND` param `stopOnUnlock`) stops playback on `ACTION_USER_PRESENT` and cleans up its receiver when playback ends; the `ALARM` preset now plays on `AudioAttributes.USAGE_ALARM` so it follows alarm volume. Covered by JVM tests; device verification is pending.
 - Dismiss notification action `DISMISS_NOTIFICATION` (PR #87, shipped in `v2.4.0`): for notification-triggered runs, cancels the triggering notification (`THIS`) or every active notification from the same app (`ALL_FROM_PACKAGE`) through the connected notification listener. The notification key is transient and never stored; removal is requested but not verified. Editor save and `ImportValidator` require a `NOTIFICATION_RECEIVED` trigger; JSON commands accept optional `scope`. Covered by JVM tests; not verified on a device.
-- Preset rework (unreleased): 16 presets replace the earlier 17; on/off pairs are single rules with Otherwise actions, and five presets require a choice before the first save. Also fixes Flip face up after a tilted rest and foreground detection used by app conditions. Unit tests, `lintDebug` and `assembleDebug` pass; no preset, the sheet or the two engine fixes were verified on a device, and the README preset screenshots predate the new sheet.
-- Take photo action (unreleased): `TAKE_PHOTO` with `photoCamera` and `photoMethod` (Automatic, phone camera via Shizuku, FlowPilot Camera2 screen). JVM tests cover method choice, fallback and permissions; no device test of the implemented action yet. The phone camera and own camera approaches were measured with prototypes on one Xiaomi phone (HyperOS 3, Android 16). `photoMirror` (default off) applies to FlowPilot's front camera only; not checked on a device.
+- Preset rework (`2.7.0`): 16 presets replace the earlier 17; on/off pairs are single rules with Otherwise actions, and five presets require a choice before the first save. Also fixes Flip face up after a tilted rest and foreground detection used by app conditions. Unit tests, `lintDebug` and `assembleDebug` pass; no preset, the sheet or the two engine fixes were verified on a device, and the README preset screenshots predate the new sheet.
+- Take photo action (`2.7.0`): `TAKE_PHOTO` with `photoCamera` and `photoMethod` (Automatic, phone camera via Shizuku, FlowPilot Camera2 screen). JVM tests cover method choice, fallback and permissions; no device test of the implemented action yet. The phone camera and own camera approaches were measured with prototypes on one Xiaomi phone (HyperOS 3, Android 16). `photoMirror` (default off) applies to FlowPilot's front camera only; not checked on a device.
 - Time Window (`TIME_BETWEEN`) and Days of the Week (`DAYS_OF_WEEK`) conditions (unit tests passed; device smoke tests pending):
   - Time interval filtering with overnight span support (e.g. 23:00 - 07:00 crossing midnight).
   - Day of week filtering with Daily, Weekdays, Weekends, and custom day toggles.
@@ -199,7 +200,7 @@ Enabled rules request only their watched settings. The first valid sample seeds 
 
 The editor Do section holds wait (minutes and seconds, `flow.waitSeconds`) and if/else (Then / Otherwise); sustained hotspot/flashlight times sit on the trigger card and pending flows are listed in history. One `ConditionListEditor` serves Only if, If and the full-screen group drill-in. Otherwise offers every action; settings are shared per action type. Trigger edits reset sustained durations. JVM tests only; layout, runtime and device behavior require verification.
 
-### Mobile network type change (unreleased)
+### Mobile network type change (`2.7.0`)
 
 - Android 12+ uses telephony display callbacks for the active data SIM, independent From/To filters and a two-second stability interval. No new polling or wake lock.
 - Uses existing Phone permission and Android 16+ Shizuku hotspot actions. Carrier-reported NSA is not proof of an active NR bearer. The tester confirmed screen-on and screen-off operation on Samsung One UI 9 / Android 17 with development build 18. Dual-SIM changes and extended idle behavior still need device testing.

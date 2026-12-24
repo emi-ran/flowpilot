@@ -1,13 +1,13 @@
-# JSON commands (2.4.0+ / main)
+# JSON commands (2.4.0+)
 
-## Version check: what needs a FlowPilot newer than 2.6.0
+## Version check: what needs FlowPilot 2.7.0
 
-This file follows `main`, but the current release is 2.6.0 and its app links here. Unless the user says they run a newer build, assume or ask for 2.6.0 and do not use any of the following, because 2.6.0 rejects the whole command:
+This file follows `main`; the current release is 2.7.0, but older versions also link here. Ask which version the user runs if it is unclear. On 2.6.0 or older do not use any of the following, because it rejects the whole command:
 
 - Actions: `BLUETOOTH_TOGGLE`, `NFC_TOGGLE`, `BATTERY_SAVER_TOGGLE`, `DARK_THEME_TOGGLE`, `AUTO_ROTATE_TOGGLE`, `DND_TOGGLE`, `MOBILE_DATA_TOGGLE`, `WIFI_TOGGLE`, `AIRPLANE_MODE_TOGGLE`, `HOTSPOT_TOGGLE`, `AUTO_BRIGHTNESS_TOGGLE`, `LOCATION_TOGGLE` and `TAKE_PHOTO` (`TORCH_TOGGLE` and `MEDIA_TOGGLE` already work in 2.6.0).
 - Triggers: `MOBILE_NETWORK_TYPE_CHANGED`, `BACK_DOUBLE_TAP`.
 - Rule fields inside `CREATE_RULE`: `flow.waitSeconds`, `mobileNetworkFrom`, `mobileNetworkTo` (`from`/`to` in `triggerDefinitions`), `tapStrength`, `photoCamera`, `photoMethod`, `photoMirror`.
-- Ranges: `shakeThreshold` above `32` (newer builds allow up to `60`).
+- Ranges: `shakeThreshold` above `32` (2.7.0 allows up to `60`).
 - Import: 2.6.0's **Import JSON** accepts only a `CREATE_RULE` command, not a bare rule object.
 
 

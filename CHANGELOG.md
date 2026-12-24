@@ -4,6 +4,8 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-24
+
 ### Added
 - **Double tap on back** trigger (Motion): tap the back of the phone twice while the screen is on. Adjustable strength with a **Test** button; needs an accelerometer and a gyroscope.
 - **Take photo** action with the back or front camera, through the phone's camera app (Shizuku) or FlowPilot's own always visible camera screen (saved to Pictures/FlowPilot). Automatic picks between them. A Mirror switch for FlowPilot's front camera (off by default) mirrors preview and saved photo together. New Camera permission, requested only for this action.
