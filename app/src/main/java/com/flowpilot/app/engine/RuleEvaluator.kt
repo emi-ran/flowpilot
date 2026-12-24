@@ -91,7 +91,7 @@ object RuleEvaluator {
             ConditionType.CHARGER_TYPE -> state.chargerPlugged != null
             ConditionType.BATTERY_TEMPERATURE_ABOVE -> state.batteryTemperatureC != null
             ConditionType.VARIABLE_EQUALS -> state.variables != null
-            ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> !state.foregroundPackage.isNullOrBlank()
+            ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> state.foregroundPackage != null
             ConditionType.DEVICE_LOCKED, ConditionType.DEVICE_UNLOCKED -> state.locked != null
             ConditionType.LIGHT_BELOW, ConditionType.LIGHT_ABOVE -> state.lux != null
             ConditionType.FACE_UP, ConditionType.FACE_DOWN -> state.orientation != null
@@ -210,7 +210,7 @@ object RuleEvaluator {
         ConditionType.AIRPLANE_MODE_OFF -> state.isAirplaneModeOn == false
         ConditionType.LOCATION_OFF -> state.isLocationOn == false
         ConditionType.APP_NOT_IN_FOREGROUND -> condition.appPackage.isNotBlank() &&
-            !state.foregroundPackage.isNullOrBlank() && state.foregroundPackage != condition.appPackage
+            state.foregroundPackage != null && state.foregroundPackage != condition.appPackage
         ConditionType.DEVICE_LOCKED -> state.locked == true
         ConditionType.DEVICE_UNLOCKED -> state.locked == false
         ConditionType.LIGHT_BELOW -> state.lux != null && state.lux < condition.lightLux

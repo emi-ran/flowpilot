@@ -5,6 +5,8 @@
     <string name="validation_trigger_nfc">Scan or enter a valid NFC tag.</string>
     <string name="validation_trigger_geofence">Choose a valid location and radius.</string>
     <string name="validation_trigger_schedule">Enter a valid schedule interval and time range.</string>
+    <string name="validation_trigger_wifi">Choose your home Wi-Fi network.</string>
+    <string name="validation_trigger_sender">Enter the number you trust to ask for your location.</string>
     <string name="validation_trigger_generic">Complete the trigger configuration before saving.</string>
     <string name="validation_action_generic">Add at least one action before saving.</string>
     <string name="validation_action_calendar">Choose a writable calendar and a valid start and end time.</string>
@@ -178,7 +180,6 @@
 
     <!-- Presets Bottom Sheet -->
     <string name="presets_sheet_title">Ready-to-use Presets</string>
-    <string name="presets_sheet_desc">Pre-configured scenarios to get started quickly</string>
     <string name="preset_cat_routine">Routines</string>
     <string name="preset_cat_battery">Battery &amp; Power</string>
     <string name="preset_cat_gestures">Sensors &amp; Gestures</string>
@@ -186,62 +187,40 @@
     <string name="preset_cat_connectivity">Network &amp; Connectivity</string>
 
     <!-- Preset Items -->
-    <string name="preset_bedtime_title">Bedtime / Night Routine</string>
-    <string name="preset_bedtime_desc" formatted="false">At 23:30, turns on dark theme, Do Not Disturb, silent profile, and lowers screen brightness to 10%.</string>
-
-    <string name="preset_full_battery_title" formatted="false">Full Battery Alert (100%)</string>
-    <string name="preset_full_battery_desc" formatted="false">When charging and battery reaches 100%, shows a notification and plays a notification sound.</string>
-    <string name="preset_full_battery_tts">Battery fully charged, please unplug the charger.</string>
+    <string name="preset_night_mode_title">Silent at Night</string>
+    <string name="preset_night_mode_desc">At 23:00, turns on Do Not Disturb and silent mode. At 07:00, turns both off.</string>
+    <string name="preset_flip_silence_title">Flip to Silence</string>
+    <string name="preset_flip_silence_desc">Face down turns on Do Not Disturb with a short buzz. Turning it face up turns it off.</string>
+    <string name="preset_headphones_title">Play Music with Headphones</string>
+    <string name="preset_headphones_desc">Connecting headphones resumes your music. Disconnecting them pauses it.</string>
+    <string name="preset_in_car_title">Play Music in the Car</string>
+    <string name="preset_in_car_desc" formatted="false">When your car\'s Bluetooth connects, sets media volume to 80% and resumes your music.</string>
+    <string name="preset_focus_title">Quiet During Work Hours</string>
+    <string name="preset_focus_desc">On weekdays at 09:00, turns on Do Not Disturb and vibrate. At 18:00, turns off Do Not Disturb and restores normal sound.</string>
+    <string name="preset_leaving_home_title">Leaving Home</string>
+    <string name="preset_leaving_home_desc" formatted="false">Leaving your home Wi-Fi turns on mobile data, normal sound and 80% media volume.</string>
+    <string name="preset_welcome_home_title">Arriving Home</string>
+    <string name="preset_welcome_home_desc" formatted="false">Joining your home Wi-Fi turns off mobile data and sets brightness to 50%.</string>
+    <string name="preset_rotate_video_title">Rotate Screen for Videos</string>
+    <string name="preset_rotate_video_desc">Auto-rotate turns on while the app you choose is open, and off when you leave it.</string>
+    <string name="preset_forgotten_flashlight_title">Turn Off Forgotten Flashlight</string>
+    <string name="preset_forgotten_flashlight_desc">If the flashlight stays on for 10 minutes, turns it off.</string>
+    <string name="preset_shake_torch_title">Shake for Flashlight</string>
+    <string name="preset_shake_torch_desc">Shake the phone to turn the flashlight on. Shake again to turn it off.</string>
+    <string name="preset_battery_emergency_title">Save Power on Low Battery</string>
+    <string name="preset_battery_emergency_desc" formatted="false">Below 15% and not charging, turns on Battery Saver and dark theme, dims the screen and turns off Bluetooth. You turn them back yourself.</string>
+    <string name="preset_full_battery_title" formatted="false">Full Battery Alert</string>
+    <string name="preset_full_battery_desc" formatted="false">At 100% while charging, shows a notification and plays a sound.</string>
+    <string name="preset_forgotten_hotspot_title">Turn Off Forgotten Hotspot</string>
+    <string name="preset_forgotten_hotspot_desc">If the hotspot stays on for 60 minutes, turns it off. Needs Shizuku.</string>
+    <string name="preset_find_phone_title">Find My Phone by SMS</string>
+    <string name="preset_find_phone_desc">An SMS with FINDMYPHONE sounds the alarm at full volume and turns on the flashlight. Unlocking stops the alarm.</string>
+    <string name="preset_sms_location_title">Send My Location by SMS</string>
+    <string name="preset_sms_location_desc">When a sender you trust texts WHEREAREYOU, replies with your location.</string>
     <string name="preset_full_battery_notif_title">Battery Fully Charged</string>
     <string name="preset_full_battery_notif_body" formatted="false">Battery has reached 100%. You can disconnect your charger.</string>
-
-    <string name="preset_battery_emergency_title">Battery Saver Emergency</string>
-    <string name="preset_battery_emergency_desc" formatted="false">When battery drops below 15% while unplugged, turns on Battery Saver, sets brightness to 15%, turns off Bluetooth, and enables dark theme.</string>
-
-    <string name="preset_flip_silence_title">Flip to Silence</string>
-    <string name="preset_flip_silence_desc">When placed face down on a surface, turns on Do Not Disturb and gives a subtle confirmation pulse.</string>
-
-    <string name="preset_shake_torch_title">Shake for Flashlight</string>
-    <string name="preset_shake_torch_desc">Shaking the phone turns the camera flashlight on or off, with double-tap vibration feedback.</string>
-
-    <string name="preset_cinema_title">Cinema / Night Reading Mode</string>
-    <string name="preset_cinema_desc" formatted="false">When ambient light drops below 5 lux and screen is on, lowers brightness to 5% and enables dark theme.</string>
-
-    <string name="preset_leaving_home_title">Leaving Home Mode</string>
-    <string name="preset_leaving_home_desc" formatted="false">When disconnected from home Wi-Fi, turns on mobile data, sets sound profile to normal, and raises volume to 80%.</string>
-
-    <string name="preset_welcome_home_title">Welcome Home Mode</string>
-    <string name="preset_welcome_home_desc" formatted="false">When connected to home Wi-Fi, turns off mobile data for power saving and sets brightness to 50%.</string>
-
-    <string name="preset_sms_location_title">SMS Emergency Location Responder</string>
-    <string name="preset_sms_location_desc">When incoming SMS matches the keyword, turns on GPS, waits 5 seconds for satellite lock, and replies with live Google Maps coordinates. Add a trusted sender filter before enabling.</string>
     <string name="preset_sms_location_message" formatted="false">My current location: ${location.maps_url} (Battery: %${batteryPercent})</string>
-    <string name="preset_home_wifi_placeholder">Home Wi-Fi</string>
     <string name="preset_sms_location_keyword">WHEREAREYOU</string>
-    <string name="preset_find_phone_title">Find My Phone Alarm</string>
-    <string name="preset_find_phone_desc">When an SMS contains FINDMYPHONE, sets alarm volume to 100%, plays the alarm until unlocked, and turns on the flashlight.</string>
-
-    <string name="preset_wake_up_title">Morning Wake Up</string>
-    <string name="preset_wake_up_desc" formatted="false">On weekdays between 05:00 and 10:00, unplugging the charger or turning the screen on turns off Do Not Disturb, restores normal sound, and sets brightness to 70%.</string>
-
-    <string name="preset_night_quiet_title">Night Quiet</string>
-    <string name="preset_night_quiet_desc" formatted="false">At 23:00 or when the screen turns off at night, turns on Do Not Disturb, silences the sound profile, and drops media volume to 20%.</string>
-
-    <string name="preset_commute_title">Morning Commute</string>
-    <string name="preset_commute_desc" formatted="false">Between 06:00 and 10:00, leaving home Wi-Fi or unplugging the charger turns on mobile data, restores normal sound, and sets media volume to 80%.</string>
-
-    <string name="preset_focus_title">Focus / Work Mode</string>
-    <string name="preset_focus_desc" formatted="false">On weekdays at 09:00, when it is between 09:00 and 18:00 and you are not on home Wi-Fi, turns on Do Not Disturb and switches sound to vibrate.</string>
-
-    <string name="preset_night_dim_title">Night Screen Dimming</string>
-    <string name="preset_night_dim_desc" formatted="false">When the screen turns on between 00:00 and 06:00 and the battery is below 60%, lowers brightness to 10% and enables dark theme.</string>
-    <string name="preset_headset_music_title">Start Music When Headset Connects</string>
-    <string name="preset_headset_music_desc">When a wired, USB or Bluetooth headset connects, starts media playback.</string>
-    <string name="preset_headset_pause_title">Pause Music When Headset Disconnects</string>
-    <string name="preset_headset_pause_desc">When the last wired, USB or Bluetooth headset is removed, pauses media playback.</string>
-
-    <string name="preset_more_triggers">+%1$d</string>
-    <string name="preset_logic_and_or">AND/OR</string>
 
     <!-- TriggerEvent Labels -->
     <string name="trigger_app_opened">App opened</string>

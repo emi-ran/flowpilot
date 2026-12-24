@@ -2,7 +2,6 @@ package com.flowpilot.app.data.model
 
 import androidx.annotation.StringRes
 import com.flowpilot.app.R
-import java.util.UUID
 
 /**
  * Predefined automation preset categories for UI filtering.
@@ -15,93 +14,247 @@ enum class PresetCategory(val label: String) {
     CONNECTIVITY("Network & Connectivity"),
 }
 
+/** Something a preset leaves empty on purpose: the user has to pick it before the first save. */
+enum class PresetChoice { WIFI, SMS_SENDER, APP, BLUETOOTH }
+
+/**
+ * The pending [PresetChoice] of an applied preset, limited to the trigger types the preset added.
+ * Only the editor knows about it: "any" stays valid in hand-made, saved and imported rules.
+ */
+data class PresetRequirement(val choice: PresetChoice, val events: Set<TriggerEvent>) {
+    fun isMissing(definition: TriggerDefinition): Boolean = definition.event in events && when (definition) {
+        is TriggerDefinition.WifiConnected -> definition.wifiSsid.isBlank()
+        is TriggerDefinition.WifiDisconnected -> definition.wifiSsid.isBlank()
+        is TriggerDefinition.Sms -> definition.smsSenderFilter.isBlank()
+        is TriggerDefinition.AppOpened -> definition.appPackage.isBlank()
+        is TriggerDefinition.AppClosed -> definition.appPackage.isBlank()
+        is TriggerDefinition.BluetoothConnected -> definition.bluetoothDeviceAddress.isBlank()
+        else -> false
+    }
+
+    /** False once the user removed or replaced every trigger the requirement was about. */
+    fun appliesTo(triggers: List<TriggerDefinition>): Boolean = triggers.any { it.event in events }
+}
+
+/** The app just picked on one app trigger, as (package, name); null when no app changed. */
+internal fun pickedApp(previous: List<TriggerDefinition>, updated: List<TriggerDefinition>): Pair<String, String>? =
+    updated.filterIndexed { index, definition -> definition != previous.getOrNull(index) }
+        .firstNotNullOfOrNull { definition ->
+            when (definition) {
+                is TriggerDefinition.AppOpened -> definition.appPackage to definition.appName
+                is TriggerDefinition.AppClosed -> definition.appPackage to definition.appName
+                else -> null
+            }?.takeIf { it.first.isNotBlank() }
+        }
+
+internal fun List<TriggerDefinition>.withApp(app: Pair<String, String>): List<TriggerDefinition> = map {
+    when (it) {
+        is TriggerDefinition.AppOpened -> TriggerDefinition.AppOpened(app.first, app.second)
+        is TriggerDefinition.AppClosed -> TriggerDefinition.AppClosed(app.first, app.second)
+        else -> it
+    }
+}
+
+internal fun ConditionNode.Group.withApp(app: Pair<String, String>): ConditionNode.Group = copy(
+    children = children.map { node ->
+        when (node) {
+            is ConditionNode.Group -> node.withApp(app)
+            is ConditionNode.Leaf ->
+                if (node.condition.type != ConditionType.APP_IN_FOREGROUND) node
+                else ConditionNode.Leaf(node.condition.copy(appPackage = app.first, appName = app.second))
+        }
+    },
+)
+
 /**
  * A ready-to-use automation template that can be applied to the creation form with a single tap.
  */
 data class AutomationPreset(
     val id: String,
-    val title: String,
-    val description: String,
     @StringRes val titleRes: Int,
     @StringRes val descriptionRes: Int,
     val category: PresetCategory,
     val iconName: String,
     val template: Automation,
-)
+    val requiredChoice: PresetChoice? = null,
+) {
+    val requirement: PresetRequirement?
+        get() = requiredChoice?.let { choice ->
+            PresetRequirement(choice, template.normalizedTriggers().map { it.event }.toSet())
+        }
+}
 
 object AutomationPresets {
 
+    private val everyDay = setOf(1, 2, 3, 4, 5, 6, 7)
+    private val weekdays = setOf(1, 2, 3, 4, 5)
+
+    private fun template(
+        name: String,
+        triggers: List<TriggerDefinition>,
+        actions: List<ActionType>,
+        delays: List<Int> = actions.map { 0 },
+    ): Automation = Automation(id = "", name = name, createdAt = 0, actions = actions, actionDelays = delays)
+        .withTrigger(triggers.first())
+        .copy(triggerDefinitions = TriggerDefinitions(items = triggers))
+
+    private fun at(hour: Int, days: Set<Int>) = TriggerDefinition.Schedule(scheduledMinute = hour * 60, scheduledDays = days)
+
+    /** Run the rule's actions while [condition] holds, [otherwise] when it does not. */
+    private fun Automation.either(condition: RuleCondition, otherwise: List<ActionType>) = copy(
+        flow = RuleFlow(
+            branch = ConditionNode.Group(children = listOf(ConditionNode.Leaf(condition))),
+            elseActions = otherwise,
+        ),
+    )
+
+    /** [TIME_BETWEEN][ConditionType.TIME_BETWEEN] includes its end minute, so stop one minute early. */
+    private fun between(startHour: Int, endHour: Int) = RuleCondition(
+        type = ConditionType.TIME_BETWEEN,
+        startMinute = startHour * 60,
+        endMinute = endHour * 60 - 1,
+    )
+
+    private fun stillOnFor(event: TriggerEvent, minutes: Int, name: String, off: ActionType) =
+        template(name, listOf(TriggerDefinition.DeviceState(event)), listOf(off))
+            .copy(flow = RuleFlow(holdMinutes = listOf(minutes)))
+
+    /** Ordered by everyday usefulness. */
     val all: List<AutomationPreset> = listOf(
         AutomationPreset(
-            id = "preset_bedtime",
-            title = "Gece / Uyku Rutini",
-            description = "Saat 23:30'da koyu temayı açar, Rahatsız Etmeyin'i ve sessiz profili etkinleştirir, ekran parlaklığını %10'a düşürür.",
-            titleRes = R.string.preset_bedtime_title,
-            descriptionRes = R.string.preset_bedtime_desc,
+            id = "preset_night_mode",
+            titleRes = R.string.preset_night_mode_title,
+            descriptionRes = R.string.preset_night_mode_desc,
             category = PresetCategory.ROUTINE,
             iconName = "Bedtime",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Gece / Uyku Rutini",
-                triggerEvent = TriggerEvent.TIME_SCHEDULE,
-                scheduledMinute = 23 * 60 + 30,
-                scheduledDays = setOf(1, 2, 3, 4, 5, 6, 7),
-                conditions = listOf(
-                    RuleCondition(
-                        type = ConditionType.TIME_BETWEEN,
-                        startMinute = 23 * 60,
-                        endMinute = 7 * 60,
-                    )
-                ),
-                actions = listOf(
-                    ActionType.DARK_THEME_ON,
-                    ActionType.DND_ON,
-                    ActionType.SOUND_PROFILE_SILENT,
-                    ActionType.SET_SCREEN_BRIGHTNESS,
-                ),
-                actionDelays = listOf(0, 0, 0, 0),
-                screenBrightnessPercent = 10,
-                createdAt = System.currentTimeMillis(),
-            ),
+            template = template(
+                "Night mode",
+                listOf(at(23, everyDay), at(7, everyDay)),
+                listOf(ActionType.DND_ON, ActionType.SOUND_PROFILE_SILENT),
+            ).either(between(23, 7), listOf(ActionType.DND_OFF, ActionType.SOUND_PROFILE_NORMAL)),
         ),
         AutomationPreset(
-            id = "preset_full_battery",
-            title = "Pil %100 Doldu Uyarısı",
-            description = "Telefon şarjdayken pil %99 üzerine ulaştığında bildirim gösterir ve uyarı sesi çalar.",
-            titleRes = R.string.preset_full_battery_title,
-            descriptionRes = R.string.preset_full_battery_desc,
+            id = "preset_flip_silence",
+            titleRes = R.string.preset_flip_silence_title,
+            descriptionRes = R.string.preset_flip_silence_desc,
+            category = PresetCategory.GESTURES,
+            iconName = "DoNotDisturb",
+            // Screen-off detection: a phone lying face down has its screen off when it is picked up.
+            template = template(
+                "Flip to silence",
+                listOf(
+                    TriggerDefinition.FlipDown(flipScreenOffDetection = true),
+                    TriggerDefinition.FlipUp(flipScreenOffDetection = true),
+                ),
+                listOf(ActionType.DND_ON, ActionType.VIBRATE),
+            ).copy(vibrationPattern = VibrationPattern.PULSE, vibrationDurationMs = 150)
+                .either(RuleCondition(ConditionType.FACE_DOWN), listOf(ActionType.DND_OFF)),
+        ),
+        AutomationPreset(
+            id = "preset_headphones",
+            titleRes = R.string.preset_headphones_title,
+            descriptionRes = R.string.preset_headphones_desc,
+            category = PresetCategory.CONNECTIVITY,
+            iconName = "Headphones",
+            template = template(
+                "Headphones",
+                listOf(TriggerDefinition.HeadsetConnected, TriggerDefinition.HeadsetDisconnected),
+                listOf(ActionType.MEDIA_PLAY),
+            ).either(RuleCondition(ConditionType.HEADSET_CONNECTED), listOf(ActionType.MEDIA_PAUSE)),
+        ),
+        AutomationPreset(
+            id = "preset_in_car",
+            titleRes = R.string.preset_in_car_title,
+            descriptionRes = R.string.preset_in_car_desc,
+            category = PresetCategory.CONNECTIVITY,
+            iconName = "DirectionsCar",
+            requiredChoice = PresetChoice.BLUETOOTH,
+            template = template(
+                "In the car",
+                listOf(TriggerDefinition.BluetoothConnected()),
+                listOf(ActionType.SET_MEDIA_VOLUME, ActionType.MEDIA_PLAY),
+            ).copy(mediaVolumePercent = 80),
+        ),
+        AutomationPreset(
+            id = "preset_focus_mode",
+            titleRes = R.string.preset_focus_title,
+            descriptionRes = R.string.preset_focus_desc,
+            category = PresetCategory.ROUTINE,
+            iconName = "Work",
+            template = template(
+                "Focus",
+                listOf(at(9, weekdays), at(18, weekdays)),
+                listOf(ActionType.DND_ON, ActionType.SOUND_PROFILE_VIBRATE),
+            ).either(between(9, 18), listOf(ActionType.DND_OFF, ActionType.SOUND_PROFILE_NORMAL)),
+        ),
+        AutomationPreset(
+            id = "preset_leaving_home",
+            titleRes = R.string.preset_leaving_home_title,
+            descriptionRes = R.string.preset_leaving_home_desc,
+            category = PresetCategory.CONNECTIVITY,
+            iconName = "Logout",
+            requiredChoice = PresetChoice.WIFI,
+            template = template(
+                "Leaving home",
+                listOf(TriggerDefinition.WifiDisconnected()),
+                listOf(ActionType.MOBILE_DATA_ON, ActionType.SOUND_PROFILE_NORMAL, ActionType.SET_MEDIA_VOLUME),
+            ).copy(mediaVolumePercent = 80),
+        ),
+        AutomationPreset(
+            id = "preset_welcome_home",
+            titleRes = R.string.preset_welcome_home_title,
+            descriptionRes = R.string.preset_welcome_home_desc,
+            category = PresetCategory.CONNECTIVITY,
+            iconName = "Home",
+            requiredChoice = PresetChoice.WIFI,
+            template = template(
+                "Arriving home",
+                listOf(TriggerDefinition.WifiConnected()),
+                listOf(ActionType.MOBILE_DATA_OFF, ActionType.SET_SCREEN_BRIGHTNESS),
+            ).copy(screenBrightnessPercent = 50),
+        ),
+        AutomationPreset(
+            id = "preset_rotate_video",
+            titleRes = R.string.preset_rotate_video_title,
+            descriptionRes = R.string.preset_rotate_video_desc,
+            category = PresetCategory.ROUTINE,
+            iconName = "ScreenRotation",
+            requiredChoice = PresetChoice.APP,
+            template = template(
+                "Rotate in video app",
+                listOf(TriggerDefinition.AppOpened(), TriggerDefinition.AppClosed()),
+                listOf(ActionType.AUTO_ROTATE_ON),
+            ).either(RuleCondition(ConditionType.APP_IN_FOREGROUND), listOf(ActionType.AUTO_ROTATE_OFF)),
+        ),
+        AutomationPreset(
+            id = "preset_forgotten_flashlight",
+            titleRes = R.string.preset_forgotten_flashlight_title,
+            descriptionRes = R.string.preset_forgotten_flashlight_desc,
             category = PresetCategory.BATTERY,
-            iconName = "BatteryChargingFull",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Pil %100 Doldu Uyarısı",
-                triggerEvent = TriggerEvent.BATTERY_ABOVE,
-                batteryLevel = 99,
-                conditions = listOf(
-                    RuleCondition(type = ConditionType.CHARGER_CONNECTED)
-                ),
-                actions = listOf(
-                    ActionType.SHOW_NOTIFICATION,
-                    ActionType.PLAY_SOUND,
-                ),
-                actionDelays = listOf(0, 0),
-                notificationTitle = "Şarj Tamamlandı",
-                notificationBody = "Pil %100 seviyesine ulaştı. Cihazınızı şarjdan çıkarabilirsiniz.",
-                soundPreset = SoundPreset.NOTIFICATION,
-                createdAt = System.currentTimeMillis(),
-            ),
+            iconName = "FlashlightOff",
+            template = stillOnFor(TriggerEvent.TORCH_ON, 10, "Forgotten flashlight", ActionType.TORCH_OFF),
+        ),
+        AutomationPreset(
+            id = "preset_shake_torch",
+            titleRes = R.string.preset_shake_torch_title,
+            descriptionRes = R.string.preset_shake_torch_desc,
+            category = PresetCategory.GESTURES,
+            iconName = "FlashlightOn",
+            template = template(
+                "Shake for flashlight",
+                listOf(TriggerDefinition.Shake(Automation.DEFAULT_SHAKE_THRESHOLD)),
+                listOf(ActionType.TORCH_TOGGLE, ActionType.VIBRATE),
+            ).copy(vibrationPattern = VibrationPattern.DOUBLE_TAP, vibrationDurationMs = 180),
         ),
         AutomationPreset(
             id = "preset_battery_emergency",
-            title = "Acil Pil Tasarrufu",
-            description = "Pil %15 altına düştüğünde Pil Tasarrufunu açar, ekran parlaklığını %15 yapar, Bluetooth'u kapatır ve koyu temaya geçer.",
             titleRes = R.string.preset_battery_emergency_title,
             descriptionRes = R.string.preset_battery_emergency_desc,
             category = PresetCategory.BATTERY,
             iconName = "BatteryAlert",
             template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Acil Pil Tasarrufu",
+                id = "",
+                name = "Pil azalınca tasarrufa geç",
                 triggerEvent = TriggerEvent.BATTERY_BELOW,
                 batteryLevel = 15,
                 // Below 15% while charging usually recovers on its own, so only act unplugged.
@@ -122,416 +275,64 @@ object AutomationPresets {
                 ),
                 actionDelays = listOf(0, 0, 0, 0),
                 screenBrightnessPercent = 15,
-                createdAt = System.currentTimeMillis(),
+                createdAt = 0,
             ),
         ),
         AutomationPreset(
-            id = "preset_flip_silence",
-            title = "Yüzüstü Sessize Al",
-            description = "Telefon yüzüstü masaya bırakıldığında Rahatsız Etmeyin modunu açar ve hafif bir onay titreşimi verir.",
-            titleRes = R.string.preset_flip_silence_title,
-            descriptionRes = R.string.preset_flip_silence_desc,
-            category = PresetCategory.GESTURES,
-            iconName = "ScreenRotation",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Yüzüstü Sessize Al",
-                triggerEvent = TriggerEvent.DEVICE_FLIPPED_DOWN,
-                actions = listOf(
-                    ActionType.DND_ON,
-                    ActionType.VIBRATE,
-                ),
-                actionDelays = listOf(0, 0),
-                vibrationPattern = VibrationPattern.PULSE,
-                vibrationDurationMs = 150,
-                createdAt = System.currentTimeMillis(),
+            id = "preset_full_battery",
+            titleRes = R.string.preset_full_battery_title,
+            descriptionRes = R.string.preset_full_battery_desc,
+            category = PresetCategory.BATTERY,
+            iconName = "BatteryFull",
+            template = template(
+                "Battery full",
+                listOf(TriggerDefinition.BatteryAbove(100)),
+                listOf(ActionType.SHOW_NOTIFICATION, ActionType.PLAY_SOUND),
+            ).copy(
+                conditions = listOf(RuleCondition(ConditionType.CHARGER_CONNECTED)),
+                soundPreset = SoundPreset.NOTIFICATION,
             ),
         ),
         AutomationPreset(
-            id = "preset_shake_torch",
-            title = "Sallayarak Feneri Aç/Kapat",
-            description = "Telefon sallandığında arka kamera fenerini açar veya kapatır ve çift titreşimle geri bildirim verir.",
-            titleRes = R.string.preset_shake_torch_title,
-            descriptionRes = R.string.preset_shake_torch_desc,
-            category = PresetCategory.GESTURES,
-            iconName = "FlashlightOn",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Sallayarak Feneri Aç/Kapat",
-                triggerEvent = TriggerEvent.DEVICE_SHAKE,
-                actions = listOf(
-                    ActionType.TORCH_TOGGLE,
-                    ActionType.VIBRATE,
-                ),
-                actionDelays = listOf(0, 0),
-                vibrationPattern = VibrationPattern.DOUBLE_TAP,
-                vibrationDurationMs = 180,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_cinema_mode",
-            title = "Sinema / Gece Okuma Modu",
-            description = "Ortam ışığı 5 lüksün altına indiğinde ekran parlaklığını %5'e düşürür ve koyu temayı açar.",
-            titleRes = R.string.preset_cinema_title,
-            descriptionRes = R.string.preset_cinema_desc,
-            category = PresetCategory.ROUTINE,
-            iconName = "Nightlife",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Sinema / Gece Okuma Modu",
-                triggerEvent = TriggerEvent.LIGHT_BELOW,
-                lightLux = 5,
-                conditions = listOf(
-                    RuleCondition(type = ConditionType.SCREEN_ON)
-                ),
-                actions = listOf(
-                    ActionType.SET_SCREEN_BRIGHTNESS,
-                    ActionType.DARK_THEME_ON,
-                ),
-                actionDelays = listOf(0, 0),
-                screenBrightnessPercent = 5,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_leaving_home",
-            title = "Evden Çıkış Modu",
-            description = "Ev Wi-Fi ağından ayrıldığınızda mobil veriyi açar, ses profilini normale alır ve medya sesini %80 yapar.",
-            titleRes = R.string.preset_leaving_home_title,
-            descriptionRes = R.string.preset_leaving_home_desc,
-            category = PresetCategory.CONNECTIVITY,
-            iconName = "ExitToApp",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Evden Çıkış Modu",
-                triggerEvent = TriggerEvent.WIFI_DISCONNECTED,
-                wifiSsid = "Ev Wi-Fi",
-                actions = listOf(
-                    ActionType.MOBILE_DATA_ON,
-                    ActionType.SOUND_PROFILE_NORMAL,
-                    ActionType.SET_MEDIA_VOLUME,
-                ),
-                actionDelays = listOf(0, 0, 0),
-                mediaVolumePercent = 80,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_welcome_home",
-            title = "Eve Varış Modu",
-            description = "Ev Wi-Fi ağına bağlandığınızda mobil veriyi kapatarak pil tasarrufu sağlar ve ekran parlaklığını %50'ye getirir.",
-            titleRes = R.string.preset_welcome_home_title,
-            descriptionRes = R.string.preset_welcome_home_desc,
-            category = PresetCategory.CONNECTIVITY,
-            iconName = "Home",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Eve Varış Modu",
-                triggerEvent = TriggerEvent.WIFI_CONNECTED,
-                wifiSsid = "Ev Wi-Fi",
-                actions = listOf(
-                    ActionType.MOBILE_DATA_OFF,
-                    ActionType.SET_SCREEN_BRIGHTNESS,
-                ),
-                actionDelays = listOf(0, 0),
-                screenBrightnessPercent = 50,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_sms_location_responder",
-            title = "SMS Acil Konum Yanıtı",
-            description = "'NEREDESIN' içerikli SMS geldiğinde önce GPS konumunu açar, 5 saniye uydu kilidini bekler ve anlık Google Haritalar konumunu SMS ile geri yollar.",
-            titleRes = R.string.preset_sms_location_title,
-            descriptionRes = R.string.preset_sms_location_desc,
-            category = PresetCategory.SAFETY_LOCATION,
-            iconName = "LocationOn",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "SMS Acil Konum Yanıtı",
-                triggerEvent = TriggerEvent.SMS_RECEIVED,
-                smsKeyword = "NEREDESIN",
-                smsMatchMode = SmsMatchMode.CONTAINS,
-                actions = listOf(
-                    ActionType.LOCATION_ON,
-                    ActionType.SEND_SMS,
-                ),
-                actionDelays = listOf(0, 5),
-                smsRecipient = "\${sms.sender}",
-                smsMessage = "Şu anki konumum: \${location.maps_url} (Pil: %\${batteryPercent})",
-                createdAt = System.currentTimeMillis(),
-            ),
+            id = "preset_forgotten_hotspot",
+            titleRes = R.string.preset_forgotten_hotspot_title,
+            descriptionRes = R.string.preset_forgotten_hotspot_desc,
+            category = PresetCategory.BATTERY,
+            iconName = "WifiTetheringOff",
+            template = stillOnFor(TriggerEvent.HOTSPOT_ON, 60, "Forgotten hotspot", ActionType.HOTSPOT_OFF),
         ),
         AutomationPreset(
             id = "preset_find_phone",
-            title = "Kayıp Telefon / Bul Beni",
-            description = "Belirtilen SMS geldiğinde alarm sesini %100 yapar, kilit açılana kadar alarm çalar ve feneri açar.",
             titleRes = R.string.preset_find_phone_title,
             descriptionRes = R.string.preset_find_phone_desc,
             category = PresetCategory.SAFETY_LOCATION,
             iconName = "NotificationsActive",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Kayıp Telefon / Bul Beni",
-                triggerEvent = TriggerEvent.SMS_RECEIVED,
-                smsMatchMode = SmsMatchMode.CONTAINS,
-                smsKeyword = "FINDMYPHONE",
-                actions = listOf(
-                    ActionType.SET_ALARM_VOLUME,
-                    ActionType.PLAY_SOUND,
-                    ActionType.TORCH_ON,
-                ),
-                actionDelays = listOf(0, 0, 0),
+            template = template(
+                "Find my phone",
+                listOf(TriggerDefinition.Sms("", SmsMatchMode.CONTAINS, "FINDMYPHONE")),
+                listOf(ActionType.SET_ALARM_VOLUME, ActionType.PLAY_SOUND, ActionType.TORCH_ON),
+            ).copy(
                 alarmVolumePercent = 100,
                 soundPreset = SoundPreset.ALARM,
                 soundDurationMs = 30_000,
                 soundStopOnUnlock = true,
-                createdAt = System.currentTimeMillis(),
             ),
         ),
         AutomationPreset(
-            id = "preset_wake_up",
-            title = "Sabah Uyanışı",
-            description = "Hafta içi 05:00-10:00 arasında şarjdan çekince veya ekranı açınca Rahatsız Etmeyin'i kapatır, sesi normale alır ve parlaklığı %70 yapar.",
-            titleRes = R.string.preset_wake_up_title,
-            descriptionRes = R.string.preset_wake_up_desc,
-            category = PresetCategory.ROUTINE,
-            iconName = "WbSunny",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Sabah Uyanışı",
-                triggerEvent = TriggerEvent.CHARGER_DISCONNECTED,
-                triggerDefinitions = TriggerDefinitions(
-                    items = listOf(
-                        TriggerDefinition.ChargerDisconnected,
-                        TriggerDefinition.ScreenOn,
-                    )
-                ),
-                conditions = listOf(
-                    RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 5 * 60, endMinute = 10 * 60),
-                    RuleCondition(type = ConditionType.DAYS_OF_WEEK, days = setOf(1, 2, 3, 4, 5)),
-                ),
-                conditionTree = ConditionNode.Group(
-                    combinator = ConditionCombinator.AND,
-                    children = listOf(
-                        ConditionNode.Leaf(
-                            RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 5 * 60, endMinute = 10 * 60)
-                        ),
-                        ConditionNode.Leaf(
-                            RuleCondition(type = ConditionType.DAYS_OF_WEEK, days = setOf(1, 2, 3, 4, 5))
-                        ),
-                    ),
-                ),
-                actions = listOf(
-                    ActionType.DND_OFF,
-                    ActionType.SOUND_PROFILE_NORMAL,
-                    ActionType.SET_SCREEN_BRIGHTNESS,
-                ),
-                actionDelays = listOf(0, 0, 0),
-                screenBrightnessPercent = 70,
-                cooldownMinutes = 60,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_night_quiet",
-            title = "Gece Sessizliği",
-            description = "Saat 23:00'te veya gece ekranı kapatınca Rahatsız Etmeyin'i açar, sesi tamamen kısar ve medya sesini %20'ye indirir.",
-            titleRes = R.string.preset_night_quiet_title,
-            descriptionRes = R.string.preset_night_quiet_desc,
-            category = PresetCategory.ROUTINE,
-            iconName = "DoNotDisturbOn",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Gece Sessizliği",
-                triggerEvent = TriggerEvent.TIME_SCHEDULE,
-                triggerDefinitions = TriggerDefinitions(
-                    items = listOf(
-                        TriggerDefinition.Schedule(
-                            scheduledMinute = 23 * 60,
-                            scheduledDays = setOf(1, 2, 3, 4, 5, 6, 7),
-                        ),
-                        TriggerDefinition.ScreenOff,
-                    )
-                ),
-                scheduledMinute = 23 * 60,
-                scheduledDays = setOf(1, 2, 3, 4, 5, 6, 7),
-                conditions = listOf(
-                    RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 22 * 60, endMinute = 8 * 60),
-                ),
-                conditionTree = ConditionNode.Group(
-                    combinator = ConditionCombinator.AND,
-                    children = listOf(
-                        ConditionNode.Leaf(
-                            RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 22 * 60, endMinute = 8 * 60)
-                        ),
-                    ),
-                ),
-                actions = listOf(
-                    ActionType.DND_ON,
-                    ActionType.SOUND_PROFILE_SILENT,
-                    ActionType.SET_MEDIA_VOLUME,
-                ),
-                actionDelays = listOf(0, 0, 0),
-                mediaVolumePercent = 20,
-                cooldownMinutes = 60,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_commute_mode",
-            title = "Sabah Yola Çıkış",
-            description = "Sabah 06:00-10:00 arasında ev Wi-Fi'sinden ayrılınca veya şarjdan çekince mobil veriyi açar, sesi normale alır ve medya sesini %80 yapar.",
-            titleRes = R.string.preset_commute_title,
-            descriptionRes = R.string.preset_commute_desc,
-            category = PresetCategory.CONNECTIVITY,
-            iconName = "DirectionsCar",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Sabah Yola Çıkış",
-                triggerEvent = TriggerEvent.WIFI_DISCONNECTED,
-                triggerDefinitions = TriggerDefinitions(
-                    items = listOf(
-                        TriggerDefinition.WifiDisconnected(wifiSsid = "Ev Wi-Fi"),
-                        TriggerDefinition.ChargerDisconnected,
-                    )
-                ),
-                wifiSsid = "Ev Wi-Fi",
-                conditions = listOf(
-                    RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 6 * 60, endMinute = 10 * 60),
-                ),
-                conditionTree = ConditionNode.Group(
-                    combinator = ConditionCombinator.AND,
-                    children = listOf(
-                        ConditionNode.Leaf(
-                            RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 6 * 60, endMinute = 10 * 60)
-                        ),
-                    ),
-                ),
-                actions = listOf(
-                    ActionType.MOBILE_DATA_ON,
-                    ActionType.SOUND_PROFILE_NORMAL,
-                    ActionType.SET_MEDIA_VOLUME,
-                ),
-                actionDelays = listOf(0, 0, 0),
-                mediaVolumePercent = 80,
-                cooldownMinutes = 15,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_focus_mode",
-            title = "Odak / Çalışma Modu",
-            description = "Hafta içi 09:00'da, 09:00-18:00 aralığındaysanız ve ev Wi-Fi'sinde değilseniz Rahatsız Etmeyin'i açar ve sesi titreşime alır.",
-            titleRes = R.string.preset_focus_title,
-            descriptionRes = R.string.preset_focus_desc,
-            category = PresetCategory.ROUTINE,
-            iconName = "Work",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Odak / Çalışma Modu",
-                triggerEvent = TriggerEvent.TIME_SCHEDULE,
-                scheduledMinute = 9 * 60,
-                scheduledDays = setOf(1, 2, 3, 4, 5),
-                conditions = listOf(
-                    RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 9 * 60, endMinute = 18 * 60),
-                    RuleCondition(type = ConditionType.WIFI_CONNECTED, wifiSsid = "Ev Wi-Fi"),
-                ),
-                conditionTree = ConditionNode.Group(
-                    combinator = ConditionCombinator.AND,
-                    children = listOf(
-                        ConditionNode.Leaf(
-                            RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 9 * 60, endMinute = 18 * 60)
-                        ),
-                        ConditionNode.Group(
-                            combinator = ConditionCombinator.AND,
-                            negate = true,
-                            children = listOf(
-                                ConditionNode.Leaf(
-                                    RuleCondition(type = ConditionType.WIFI_CONNECTED, wifiSsid = "Ev Wi-Fi")
-                                ),
-                            ),
-                        ),
-                    ),
-                ),
-                actions = listOf(
-                    ActionType.DND_ON,
-                    ActionType.SOUND_PROFILE_VIBRATE,
-                ),
-                actionDelays = listOf(0, 0),
-                cooldownMinutes = 30,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_night_dim",
-            title = "Gece Ekran Kısma",
-            description = "Gece 00:00-06:00 arasında ekranı açınca, pil %60'ın altındaysa parlaklığı %10'a düşürür ve koyu temayı açar.",
-            titleRes = R.string.preset_night_dim_title,
-            descriptionRes = R.string.preset_night_dim_desc,
-            category = PresetCategory.ROUTINE,
-            iconName = "Brightness4",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Gece Ekran Kısma",
-                triggerEvent = TriggerEvent.SCREEN_ON,
-                conditions = listOf(
-                    RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 0, endMinute = 6 * 60),
-                    RuleCondition(type = ConditionType.BATTERY_BELOW, batteryLevel = 60),
-                ),
-                conditionTree = ConditionNode.Group(
-                    combinator = ConditionCombinator.AND,
-                    children = listOf(
-                        ConditionNode.Leaf(
-                            RuleCondition(type = ConditionType.TIME_BETWEEN, startMinute = 0, endMinute = 6 * 60)
-                        ),
-                        ConditionNode.Leaf(
-                            RuleCondition(type = ConditionType.BATTERY_BELOW, batteryLevel = 60)
-                        ),
-                    ),
-                ),
-                actions = listOf(
-                    ActionType.SET_SCREEN_BRIGHTNESS,
-                    ActionType.DARK_THEME_ON,
-                ),
-                actionDelays = listOf(0, 0),
-                screenBrightnessPercent = 10,
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_headset_music",
-            title = "Kulaklık Takınca Müziği Başlat",
-            description = "Kablolu, USB veya Bluetooth kulaklık bağlandığında medya oynatmayı başlatır.",
-            titleRes = R.string.preset_headset_music_title,
-            descriptionRes = R.string.preset_headset_music_desc,
-            category = PresetCategory.CONNECTIVITY,
-            iconName = "Headphones",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Kulaklık Takınca Müziği Başlat",
-                triggerEvent = TriggerEvent.HEADSET_CONNECTED,
-                actions = listOf(ActionType.MEDIA_PLAY),
-                actionDelays = listOf(0),
-                createdAt = System.currentTimeMillis(),
-            ),
-        ),
-        AutomationPreset(
-            id = "preset_headset_pause",
-            title = "Kulaklık Çıkınca Müziği Duraklat",
-            description = "Son kablolu, USB veya Bluetooth kulaklık çıkarıldığında medya oynatmayı duraklatır.",
-            titleRes = R.string.preset_headset_pause_title,
-            descriptionRes = R.string.preset_headset_pause_desc,
-            category = PresetCategory.CONNECTIVITY,
-            iconName = "HeadsetOff",
-            template = Automation(
-                id = UUID.randomUUID().toString(),
-                name = "Kulaklık Çıkınca Müziği Duraklat",
-                triggerEvent = TriggerEvent.HEADSET_DISCONNECTED,
-                actions = listOf(ActionType.MEDIA_PAUSE),
-                actionDelays = listOf(0),
-                createdAt = System.currentTimeMillis(),
+            id = "preset_sms_location_responder",
+            titleRes = R.string.preset_sms_location_title,
+            descriptionRes = R.string.preset_sms_location_desc,
+            category = PresetCategory.SAFETY_LOCATION,
+            iconName = "MyLocation",
+            requiredChoice = PresetChoice.SMS_SENDER,
+            template = template(
+                "SMS location reply",
+                listOf(TriggerDefinition.Sms("", SmsMatchMode.CONTAINS, "NEREDESIN")),
+                listOf(ActionType.LOCATION_ON, ActionType.SEND_SMS),
+                delays = listOf(0, 5),
+            ).copy(
+                smsRecipient = "\${sms.sender}",
+                smsMessage = "Şu anki konumum: \${location.maps_url} (Pil: %\${batteryPercent})",
             ),
         ),
     )

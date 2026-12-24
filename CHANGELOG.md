@@ -10,6 +10,9 @@ All notable FlowPilot changes are documented here.
 - Add an **Either** option to two-sided events in the trigger picker (plugged in/unplugged, on/off, connected/disconnected and so on). It adds both triggers to the rule and needs two free trigger slots. A network, Bluetooth device, app or area picked for the first is copied to the second until the second is changed.
 
 ### Changed
+- The ready-made presets are reworked into 15 everyday ones, named after what they do and ordered by usefulness. Silent at Night, Flip to Silence, Quiet During Work Hours, Play Music with Headphones and Rotate Screen for Videos also undo what they turn on. New: Play Music in the Car, Rotate Screen for Videos, Turn Off Forgotten Flashlight and Turn Off Forgotten Hotspot. Bedtime, Night Quiet, Night dimming, Morning Wake Up, Morning Commute and Cinema mode are removed. Saved rules do not change.
+- Presets that need your home Wi-Fi, a trusted SMS sender, an app or a Bluetooth device no longer fill in a placeholder: the editor opens that field and Save waits until you choose.
+- The presets sheet has one scrolling row of categories and compact cards with full descriptions.
 - The trigger, condition and action pickers show variants of one subject (Wi-Fi on/off/toggle, device connected/disconnected, ringer modes, screen timeout durations and so on) as one row that expands into its options; Wi-Fi and Bluetooth each hold their switch and connection events in one row. Search opens straight on a single variant when the query names it, such as `wifi off`. Stored rules are unchanged.
 - The Create and Edit screens are simpler: Presets and Import JSON moved to a three-dot menu (Create), the order is name, When, Only if, Do, then one **Advanced** section with cooldown, label, shortcut and tile, every Add button and the collapsible row share one style, Add buttons sit under their cards, Save stays fixed at the bottom and Cancel is gone. Editor switches match the home screen.
 - The **Do** section reads top to bottom: an optional Wait card, then If / Then / Otherwise. Sustained hotspot and flashlight times moved into their trigger card. Otherwise accepts every action, with its settings on its card (an action used on both sides has one set of settings).
@@ -24,6 +27,8 @@ All notable FlowPilot changes are documented here.
 
 ### Fixed
 - Pressing a trigger or action card in the rule editor highlights the card area up to its edges instead of a smaller inner rectangle.
+- The **Device flipped face up** trigger also fires when the phone rested tilted between face down and face up.
+- App conditions know that no app is in front while the screen is off, and switching screens inside one app no longer counts as closing it.
 
 ## [2.6.0] - 2026-12-22
 

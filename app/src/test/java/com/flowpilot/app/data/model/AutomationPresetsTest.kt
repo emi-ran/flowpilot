@@ -1,187 +1,175 @@
 package com.flowpilot.app.data.model
 
 import com.flowpilot.app.data.backup.ImportValidator
+import com.flowpilot.app.engine.FlipOrientation
+import com.flowpilot.app.engine.LiveSystemState
+import com.flowpilot.app.engine.RuleEvaluator
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import org.junit.Assert.*
 import org.junit.Test
 
 class AutomationPresetsTest {
 
-    @Test
-    fun `all presets have unique ids and valid templates`() {
-        val presets = AutomationPresets.all
-        assertEquals(17, presets.size)
+    private fun preset(id: String) = AutomationPresets.all.first { it.id == "preset_$id" }
 
-        val uniqueIds = presets.map { it.id }.toSet()
-        assertEquals(presets.size, uniqueIds.size)
-
-        for (preset in presets) {
-            val template = preset.template
-            assertTrue("Title should not be blank", preset.title.isNotBlank())
-            assertTrue("Description should not be blank", preset.description.isNotBlank())
-            assertTrue("Title resource should be valid", preset.titleRes != 0)
-            assertTrue("Description resource should be valid", preset.descriptionRes != 0)
-            assertTrue("Name should not be blank", template.name.isNotBlank())
-            assertTrue("Actions should not be empty", template.effectiveActions.isNotEmpty())
-            assertEquals(
-                "Action delays size must match effective actions size for preset ${preset.id}",
-                template.effectiveActions.size,
-                template.effectiveActionDelays.size,
-            )
-            val tree = template.conditionTree
-            // The battery preset intentionally keeps flat conditions empty so readers that
-            // ignore the tree fall back to the old unguarded behaviour instead of requiring a charger.
-            if (tree != null && preset.id != "preset_battery_emergency") {
-                assertEquals(
-                    "Preset ${preset.id} must keep legacy conditions in sync with its tree",
-                    tree.flattenConditions(),
-                    template.conditions,
-                )
+    /** What the user picks in the editor before a preset with a required choice can be saved. */
+    private fun filled(preset: AutomationPreset): Automation {
+        val template = preset.template
+        if (preset.requiredChoice == null) return template
+        val app = "com.example.video" to "Video"
+        val triggers = template.normalizedTriggers().map {
+            when (it) {
+                is TriggerDefinition.WifiConnected -> it.copy(wifiSsid = "Home")
+                is TriggerDefinition.WifiDisconnected -> it.copy(wifiSsid = "Home")
+                is TriggerDefinition.Sms -> it.copy(smsSenderFilter = "+905551112233")
+                is TriggerDefinition.BluetoothConnected -> it.copy(bluetoothDeviceAddress = "00:11:22:33:44:55")
+                else -> it
             }
-            assertTrue(
-                "Preset ${preset.id} exceeds the multi-trigger limit",
-                template.normalizedTriggers().size in 1..TriggerDefinitions.MAX_TRIGGERS,
-            )
+        }.withApp(app)
+        return template.copy(
+            triggerDefinitions = TriggerDefinitions(items = triggers),
+            flow = template.flow?.let { flow -> flow.copy(branch = flow.branch?.withApp(app)) },
+        )
+    }
+
+    private fun at(time: String) = LocalDate.of(2026, 3, 4).atTime(LocalTime.parse(time))
+        .atZone(ZoneId.of("Europe/Istanbul")).toInstant().toEpochMilli()
+
+    private fun thenRuns(id: String, state: LiveSystemState = LiveSystemState(), time: String = "12:00"): Boolean? {
+        val branch = preset(id).template.flow!!.branch!!
+        val condition = branch.flattenConditions().single()
+        return if (condition.type == ConditionType.TIME_BETWEEN) {
+            RuleEvaluator.matchesConditions(listOf(condition), state, at(time), ZoneId.of("Europe/Istanbul"))
+        } else {
+            RuleEvaluator.evaluateFlowBranch(branch, state)
         }
     }
 
     @Test
-    fun `headset presets map connect and disconnect to media actions`() {
-        val music = AutomationPresets.all.first { it.id == "preset_headset_music" }.template
-        assertEquals(TriggerEvent.HEADSET_CONNECTED, music.triggerEvent)
-        assertEquals(listOf(ActionType.MEDIA_PLAY), music.effectiveActions)
-
-        val pause = AutomationPresets.all.first { it.id == "preset_headset_pause" }.template
-        assertEquals(TriggerEvent.HEADSET_DISCONNECTED, pause.triggerEvent)
-        assertEquals(listOf(ActionType.MEDIA_PAUSE), pause.effectiveActions)
+    fun `presets are listed by everyday usefulness with distinct ids and icons`() {
+        assertEquals(
+            listOf(
+                "night_mode", "flip_silence", "headphones", "in_car", "focus_mode", "leaving_home", "welcome_home",
+                "rotate_video", "forgotten_flashlight", "shake_torch", "battery_emergency", "full_battery",
+                "forgotten_hotspot", "find_phone", "sms_location_responder",
+            ),
+            AutomationPresets.all.map { it.id.removePrefix("preset_") },
+        )
+        assertEquals(15, AutomationPresets.all.map { it.iconName }.toSet().size)
+        assertEquals(PresetCategory.entries.toSet(), AutomationPresets.all.map { it.category }.toSet())
     }
 
     @Test
-    fun `every preset passes import validation`() {
-        // Presets feed the same validator as imported backups, so a template it rejects would fail on import.
-        ImportValidator.validate(AutomationPresets.all.map { it.template })
+    fun `every preset is valid once its required choice is filled`() {
+        for (preset in AutomationPresets.all) {
+            val rule = filled(preset)
+            assertTrue(preset.id, rule.normalizedTriggers().all { it.isValidTriggerDefinition() })
+            assertEquals(preset.id, rule.effectiveActions.size, rule.effectiveActionDelays.size)
+            assertEquals(preset.id, 0, rule.cooldownMinutes)
+        }
+        ImportValidator.validate(AutomationPresets.all.mapIndexed { index, preset -> filled(preset).copy(id = "rule$index") })
     }
 
     @Test
-    fun `multi trigger presets combine independent sources`() {
-        val wakeUp = AutomationPresets.all.first { it.id == "preset_wake_up" }.template
+    fun `required choices block until filled and are dropped with their trigger`() {
+        val choices = AutomationPresets.all.filter { it.requiredChoice != null }
         assertEquals(
-            listOf(TriggerEvent.CHARGER_DISCONNECTED, TriggerEvent.SCREEN_ON),
-            wakeUp.normalizedTriggers().map { it.event },
+            listOf("in_car", "leaving_home", "welcome_home", "rotate_video", "sms_location_responder"),
+            choices.map { it.id.removePrefix("preset_") },
         )
-        assertTrue(wakeUp.effectiveActions.contains(ActionType.DND_OFF))
-
-        val nightQuiet = AutomationPresets.all.first { it.id == "preset_night_quiet" }.template
-        assertEquals(
-            listOf(TriggerEvent.TIME_SCHEDULE, TriggerEvent.SCREEN_OFF),
-            nightQuiet.normalizedTriggers().map { it.event },
-        )
-
-        val commute = AutomationPresets.all.first { it.id == "preset_commute_mode" }.template
-        assertEquals(
-            listOf(TriggerEvent.WIFI_DISCONNECTED, TriggerEvent.CHARGER_DISCONNECTED),
-            commute.normalizedTriggers().map { it.event },
-        )
-        assertEquals("Ev Wi-Fi", (commute.normalizedTriggers()[0] as TriggerDefinition.WifiDisconnected).wifiSsid)
+        for (preset in choices) {
+            val requirement = preset.requirement!!
+            val empty = preset.template.normalizedTriggers()
+            assertTrue(preset.id, empty.all(requirement::isMissing))
+            assertFalse(preset.id, filled(preset).normalizedTriggers().any(requirement::isMissing))
+            assertTrue(preset.id, requirement.appliesTo(empty))
+            assertFalse(preset.id, requirement.appliesTo(listOf(TriggerDefinition.ScreenOn)))
+        }
+        assertNull(preset("night_mode").requirement)
+        // Leaving home is about one direction only; replacing it with the other drops the requirement.
+        val leaving = preset("leaving_home").requirement!!
+        assertFalse(leaving.appliesTo(listOf(TriggerDefinition.WifiConnected())))
+        assertFalse(leaving.isMissing(TriggerDefinition.WifiConnected()))
     }
 
     @Test
-    fun `battery emergency preset skips charging and focus preset negates home wifi`() {
-        val emergency = AutomationPresets.all.first { it.id == "preset_battery_emergency" }.template
+    fun `one picked app fills both triggers and the condition`() {
+        val template = preset("rotate_video").template
+        val before = template.normalizedTriggers()
+        val picked = listOf(TriggerDefinition.AppOpened("com.example.video", "Video"), before[1])
+        val app = pickedApp(before, picked)!!
+        assertEquals(
+            listOf(TriggerDefinition.AppOpened(app.first, app.second), TriggerDefinition.AppClosed(app.first, app.second)),
+            picked.withApp(app),
+        )
+        assertEquals(app.first, template.flow!!.branch!!.withApp(app).flattenConditions().single().appPackage)
+        assertNull(pickedApp(before, before))
+    }
+
+    @Test
+    fun `night mode and focus switch over exactly on the hour`() {
+        assertEquals(true, thenRuns("night_mode", time = "23:00"))
+        assertEquals(true, thenRuns("night_mode", time = "00:00"))
+        assertEquals(true, thenRuns("night_mode", time = "06:59"))
+        assertEquals(false, thenRuns("night_mode", time = "07:00"))
+        assertEquals(false, thenRuns("night_mode", time = "22:59"))
+        assertEquals(true, thenRuns("focus_mode", time = "09:00"))
+        assertEquals(true, thenRuns("focus_mode", time = "17:59"))
+        assertEquals(false, thenRuns("focus_mode", time = "18:00"))
+        assertEquals(listOf(23 * 60, 7 * 60), preset("night_mode").template.normalizedTriggers()
+            .map { (it as TriggerDefinition.Schedule).scheduledMinute })
+        assertEquals(listOf(9 * 60, 18 * 60), preset("focus_mode").template.normalizedTriggers()
+            .map { (it as TriggerDefinition.Schedule).scheduledMinute })
+    }
+
+    @Test
+    fun `flip headphones and rotate presets undo through otherwise`() {
+        assertEquals(true, thenRuns("flip_silence", LiveSystemState(orientation = FlipOrientation.FACE_DOWN)))
+        assertEquals(false, thenRuns("flip_silence", LiveSystemState(orientation = FlipOrientation.FACE_UP)))
+        assertEquals(listOf(ActionType.DND_OFF), preset("flip_silence").template.flow!!.elseActions)
+        assertEquals(true, thenRuns("headphones", LiveSystemState(isHeadsetConnected = true)))
+        assertEquals(false, thenRuns("headphones", LiveSystemState(isHeadsetConnected = false)))
+        assertEquals(listOf(ActionType.MEDIA_PAUSE), preset("headphones").template.flow!!.elseActions)
+
+        val app = "com.example.video" to "Video"
+        val branch = preset("rotate_video").template.flow!!.branch!!.withApp(app)
+        fun rotate(foreground: String?) = RuleEvaluator.evaluateFlowBranch(branch, LiveSystemState(foregroundPackage = foreground))
+        assertEquals(true, rotate(app.first))
+        assertEquals(false, rotate("com.example.launcher"))
+        assertEquals("No app in front, e.g. screen off", false, rotate(""))
+        assertNull("Unreadable usage access runs neither side", rotate(null))
+    }
+
+    @Test
+    fun `forgotten switches turn off after their hold time`() {
+        val flashlight = preset("forgotten_flashlight").template
+        assertEquals(TriggerEvent.TORCH_ON, flashlight.triggerEvent)
+        assertEquals(listOf(10), flashlight.flow!!.holdMinutes)
+        assertEquals(listOf(ActionType.TORCH_OFF), flashlight.effectiveActions)
+        val hotspot = preset("forgotten_hotspot").template
+        assertEquals(TriggerEvent.HOTSPOT_ON, hotspot.triggerEvent)
+        assertEquals(listOf(60), hotspot.flow!!.holdMinutes)
+        assertEquals(listOf(ActionType.HOTSPOT_OFF), hotspot.effectiveActions)
+    }
+
+    @Test
+    fun `remaining presets keep their behaviour`() {
+        val emergency = preset("battery_emergency").template
         assertTrue("Flat conditions must stay empty for older readers", emergency.conditions.isEmpty())
-        val guard = emergency.conditionTree as ConditionNode.Group
-        assertTrue(guard.negate)
-        assertEquals(ConditionType.CHARGER_CONNECTED, (guard.children.single() as ConditionNode.Leaf).condition.type)
+        assertTrue((emergency.conditionTree as ConditionNode.Group).negate)
 
-        val focus = AutomationPresets.all.first { it.id == "preset_focus_mode" }.template
-        val root = focus.conditionTree as ConditionNode.Group
-        assertEquals(ConditionCombinator.AND, root.combinator)
-        assertFalse(root.negate)
-        assertEquals(ConditionType.TIME_BETWEEN, (root.children[0] as ConditionNode.Leaf).condition.type)
-        val notHome = root.children[1] as ConditionNode.Group
-        assertTrue(notHome.negate)
-        val homeWifi = (notHome.children.single() as ConditionNode.Leaf).condition
-        assertEquals(ConditionType.WIFI_CONNECTED, homeWifi.type)
-        assertEquals("Ev Wi-Fi", homeWifi.wifiSsid)
-        assertTrue(focus.effectiveActions.contains(ActionType.DND_ON))
-    }
+        assertEquals(100, preset("full_battery").template.batteryLevel)
 
-    @Test
-    fun `sms location responder preset opens gps and delays sms by 5 seconds`() {
-        val preset = AutomationPresets.all.first { it.id == "preset_sms_location_responder" }
-        val template = preset.template
+        val sms = preset("sms_location_responder").template
+        assertEquals(listOf(ActionType.LOCATION_ON, ActionType.SEND_SMS), sms.effectiveActions)
+        assertEquals(listOf(0, 5), sms.effectiveActionDelays)
+        assertTrue(sms.smsRecipient.contains("\${sms.sender}"))
+        assertTrue(sms.smsMessage.contains("\${location.maps_url}"))
 
-        assertEquals(TriggerEvent.SMS_RECEIVED, template.triggerEvent)
-        assertEquals("NEREDESIN", template.smsKeyword)
-        assertEquals(SmsMatchMode.CONTAINS, template.smsMatchMode)
-
-        // Action 1: LOCATION_ON (delay 0)
-        // Action 2: SEND_SMS (delay 5s)
-        assertEquals(2, template.effectiveActions.size)
-        assertEquals(ActionType.LOCATION_ON, template.effectiveActions[0])
-        assertEquals(0, template.effectiveActionDelays[0])
-
-        assertEquals(ActionType.SEND_SMS, template.effectiveActions[1])
-        assertEquals(5, template.effectiveActionDelays[1])
-
-        assertTrue(template.smsRecipient.contains("\${sms.sender}"))
-        assertTrue(template.smsMessage.contains("\${location.maps_url}"))
-        assertTrue(template.smsMessage.contains("\${batteryPercent}"))
-    }
-
-    @Test
-    fun `bedtime routine preset configures night actions and time conditions`() {
-        val preset = AutomationPresets.all.first { it.id == "preset_bedtime" }
-        val template = preset.template
-
-        assertEquals(TriggerEvent.TIME_SCHEDULE, template.triggerEvent)
-        assertEquals(23 * 60 + 30, template.scheduledMinute)
-        assertEquals(1, template.conditions.size)
-        assertEquals(ConditionType.TIME_BETWEEN, template.conditions[0].type)
-        assertTrue(template.effectiveActions.contains(ActionType.DARK_THEME_ON))
-        assertTrue(template.effectiveActions.contains(ActionType.DND_ON))
-        assertTrue(template.effectiveActions.contains(ActionType.SOUND_PROFILE_SILENT))
-        assertTrue(template.effectiveActions.contains(ActionType.SET_SCREEN_BRIGHTNESS))
-        assertEquals(10, template.screenBrightnessPercent)
-    }
-
-    @Test
-    fun `full battery alert preset requires charger connected and notifies`() {
-        val preset = AutomationPresets.all.first { it.id == "preset_full_battery" }
-        val template = preset.template
-
-        assertEquals(TriggerEvent.BATTERY_ABOVE, template.triggerEvent)
-        assertEquals(99, template.batteryLevel)
-        assertEquals(1, template.conditions.size)
-        assertEquals(ConditionType.CHARGER_CONNECTED, template.conditions[0].type)
-        assertEquals(listOf(ActionType.SHOW_NOTIFICATION, ActionType.PLAY_SOUND), template.effectiveActions)
-        assertEquals(SoundPreset.NOTIFICATION, template.soundPreset)
-    }
-
-    @Test
-    fun `find phone preset raises alarm volume plays alarm until unlock and turns on torch`() {
-        val preset = AutomationPresets.all.first { it.id == "preset_find_phone" }
-        val template = preset.template
-
-        assertEquals(TriggerEvent.SMS_RECEIVED, template.triggerEvent)
-        assertEquals(
-            listOf(ActionType.SET_ALARM_VOLUME, ActionType.PLAY_SOUND, ActionType.TORCH_ON),
-            template.effectiveActions,
-        )
-        assertEquals(100, template.alarmVolumePercent)
-        assertEquals(SoundPreset.ALARM, template.soundPreset)
-        assertTrue(template.soundStopOnUnlock)
-    }
-
-    @Test
-    fun `motion presets configure correct triggers and vibrations`() {
-        val flip = AutomationPresets.all.first { it.id == "preset_flip_silence" }
-        assertEquals(TriggerEvent.DEVICE_FLIPPED_DOWN, flip.template.triggerEvent)
-        assertTrue(flip.template.effectiveActions.contains(ActionType.DND_ON))
-        assertTrue(flip.template.effectiveActions.contains(ActionType.VIBRATE))
-
-        val shake = AutomationPresets.all.first { it.id == "preset_shake_torch" }
-        assertEquals(TriggerEvent.DEVICE_SHAKE, shake.template.triggerEvent)
-        assertTrue(shake.template.effectiveActions.contains(ActionType.TORCH_TOGGLE))
-        assertTrue(shake.template.effectiveActions.contains(ActionType.VIBRATE))
+        val find = preset("find_phone").template
+        assertEquals(100, find.alarmVolumePercent)
+        assertTrue(find.soundStopOnUnlock)
     }
 }

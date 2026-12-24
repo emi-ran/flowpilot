@@ -122,4 +122,24 @@ class DeviceFlipReducerTest {
         val (_, eventFinal) = DeviceFlipReducer.reduce(state, FlipOrientation.OTHER, timestampMs = 2600L)
         assertThat(eventFinal).isNull()
     }
+
+    @Test
+    fun `face up after a tilt in hand still reports the flip up`() {
+        var state = FlipTrackerState()
+        var time = 0L
+        fun settle(orientation: FlipOrientation): FlipEvent? {
+            time += 1000L
+            state = DeviceFlipReducer.reduce(state, orientation, time).first
+            time += 1000L
+            val (next, event) = DeviceFlipReducer.reduce(state, orientation, time)
+            state = next
+            return event
+        }
+        settle(FlipOrientation.FACE_UP)
+        assertThat(settle(FlipOrientation.FACE_DOWN)).isEqualTo(FlipEvent.FLIPPED_DOWN)
+        assertThat(settle(FlipOrientation.OTHER)).isNull()
+        assertThat(settle(FlipOrientation.FACE_UP)).isEqualTo(FlipEvent.FLIPPED_UP)
+        assertThat(settle(FlipOrientation.OTHER)).isNull()
+        assertThat(settle(FlipOrientation.FACE_UP)).isNull()
+    }
 }

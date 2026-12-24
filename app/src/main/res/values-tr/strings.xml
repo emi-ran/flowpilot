@@ -5,6 +5,8 @@
     <string name="validation_trigger_nfc">Geçerli bir NFC etiketi okutun veya girin.</string>
     <string name="validation_trigger_geofence">Geçerli bir konum ve yarıçap seçin.</string>
     <string name="validation_trigger_schedule">Geçerli bir tekrarlama aralığı ve saat aralığı girin.</string>
+    <string name="validation_trigger_wifi">Ev Wi-Fi ağınızı seçin.</string>
+    <string name="validation_trigger_sender">Konumunuzu isteyebilecek güvendiğiniz numarayı girin.</string>
     <string name="validation_trigger_generic">Kaydetmeden önce tetikleyici ayarlarını tamamlayın.</string>
     <string name="validation_action_generic">Kaydetmeden önce en az bir eylem ekleyin.</string>
     <string name="validation_action_calendar">Yazılabilir bir takvim ve geçerli başlangıç ve bitiş zamanı seçin.</string>
@@ -178,7 +180,6 @@
 
     <!-- Presets Bottom Sheet -->
     <string name="presets_sheet_title">Hazır Şablonlar</string>
-    <string name="presets_sheet_desc">Hızlıca başlamak için yapılandırılmış senaryolar</string>
     <string name="preset_cat_routine">Rutinler</string>
     <string name="preset_cat_battery">Pil &amp; Güç</string>
     <string name="preset_cat_gestures">Sensörler &amp; Jestler</string>
@@ -186,62 +187,40 @@
     <string name="preset_cat_connectivity">Ağ &amp; Bağlantı</string>
 
     <!-- Preset Items -->
-    <string name="preset_bedtime_title">Gece / Uyku Rutini</string>
-    <string name="preset_bedtime_desc" formatted="false">Saat 23:30\'da koyu temayı açar, Rahatsız Etmeyin\'i ve sessiz profili etkinleştirir, ekran parlaklığını %10\'a düşürür.</string>
-
-    <string name="preset_full_battery_title" formatted="false">Pil %100 Doldu Uyarısı</string>
-    <string name="preset_full_battery_desc" formatted="false">Telefon şarjdayken pil %100\'e ulaştığında bildirim gösterir ve uyarı sesi çalar.</string>
-    <string name="preset_full_battery_tts">Pil şarjı tamamlandı, lütfen prizden çekin.</string>
+    <string name="preset_night_mode_title">Gece sessize al</string>
+    <string name="preset_night_mode_desc">23:00\'te Rahatsız Etmeyin ve sessiz modu açar. 07:00\'de ikisini de kapatır.</string>
+    <string name="preset_flip_silence_title">Ters çevirince sessize al</string>
+    <string name="preset_flip_silence_desc">Yüzüstü koyunca Rahatsız Etmeyin açılır ve kısa titrer. Telefonu yukarı çevirince kapanır.</string>
+    <string name="preset_headphones_title">Kulaklık takınca müziği başlat</string>
+    <string name="preset_headphones_desc">Kulaklık bağlanınca müzik kaldığı yerden devam eder. Bağlantı kesilince duraklar.</string>
+    <string name="preset_in_car_title">Arabaya binince müziği başlat</string>
+    <string name="preset_in_car_desc" formatted="false">Aracınızın Bluetooth\'u bağlanınca medya sesini %80 yapar ve müziği devam ettirir.</string>
+    <string name="preset_focus_title">İş saatlerinde rahatsız etme</string>
+    <string name="preset_focus_desc">Hafta içi 09:00\'da Rahatsız Etmeyin\'i ve titreşimi açar. 18:00\'de Rahatsız Etmeyin\'i kapatıp normal sese döner.</string>
+    <string name="preset_leaving_home_title">Evden Çıkış</string>
+    <string name="preset_leaving_home_desc" formatted="false">Ev Wi-Fi\'sinden ayrılınca mobil veriyi açar, sesi normale alır, medyayı %80 yapar.</string>
+    <string name="preset_welcome_home_title">Eve Varış</string>
+    <string name="preset_welcome_home_desc" formatted="false">Ev Wi-Fi\'sine bağlanınca mobil veriyi kapatır ve parlaklığı %50 yapar.</string>
+    <string name="preset_rotate_video_title">Video izlerken ekranı döndür</string>
+    <string name="preset_rotate_video_desc">Seçtiğiniz uygulama açıkken otomatik döndürme açılır, çıkınca kapanır.</string>
+    <string name="preset_forgotten_flashlight_title">Açık kalan feneri kapat</string>
+    <string name="preset_forgotten_flashlight_desc">Fener 10 dakika açık kalırsa kapatır.</string>
+    <string name="preset_shake_torch_title">Sallayınca feneri aç/kapat</string>
+    <string name="preset_shake_torch_desc">Telefonu sallayınca fener açılır, tekrar sallayınca kapanır.</string>
+    <string name="preset_battery_emergency_title">Pil azalınca tasarrufa geç</string>
+    <string name="preset_battery_emergency_desc" formatted="false">Şarjda değilken pil %15 altına inince tasarrufu ve koyu temayı açar, ekranı kısar, Bluetooth\'u kapatır. Eski haline siz döndürürsünüz.</string>
+    <string name="preset_full_battery_title" formatted="false">Pil dolunca haber ver</string>
+    <string name="preset_full_battery_desc" formatted="false">Şarjdayken pil %100 olunca bildirim gösterir ve ses çalar.</string>
+    <string name="preset_forgotten_hotspot_title">Açık kalan hotspot\'u kapat</string>
+    <string name="preset_forgotten_hotspot_desc">Hotspot 60 dakika açık kalırsa kapatır. Shizuku gerekir.</string>
+    <string name="preset_find_phone_title">SMS ile telefonumu bul</string>
+    <string name="preset_find_phone_desc">FINDMYPHONE yazan SMS gelince alarmı en yüksek seste çalar ve feneri açar. Kilidi açınca alarm susar.</string>
+    <string name="preset_sms_location_title">SMS gelince konumumu gönder</string>
+    <string name="preset_sms_location_desc">Güvendiğiniz numara NEREDESIN yazınca konumunuzu SMS ile gönderir.</string>
     <string name="preset_full_battery_notif_title">Şarj Tamamlandı</string>
     <string name="preset_full_battery_notif_body" formatted="false">Pil %100 seviyesine ulaştı. Cihazınızı şarjdan çıkarabilirsiniz.</string>
-
-    <string name="preset_battery_emergency_title">Acil Pil Tasarrufu</string>
-    <string name="preset_battery_emergency_desc" formatted="false">Pil %15 altına düştüğünde ve şarjda değilken Pil Tasarrufunu açar, ekran parlaklığını %15 yapar, Bluetooth\'u kapatır ve koyu temaya geçer.</string>
-
-    <string name="preset_flip_silence_title">Yüzüstü Sessize Al</string>
-    <string name="preset_flip_silence_desc">Telefon yüzüstü masaya bırakıldığında Rahatsız Etmeyin modunu açar ve hafif bir onay titreşimi verir.</string>
-
-    <string name="preset_shake_torch_title">Sallayarak Feneri Aç/Kapat</string>
-    <string name="preset_shake_torch_desc">Telefon sallandığında arka kamera fenerini açar veya kapatır ve çift titreşimle geri bildirim verir.</string>
-
-    <string name="preset_cinema_title">Sinema / Gece Okuma Modu</string>
-    <string name="preset_cinema_desc" formatted="false">Ortam ışığı 5 lüksün altına indiğinde ve ekran açıkken ekran parlaklığını %5\'e düşürür ve koyu temayı açar.</string>
-
-    <string name="preset_leaving_home_title">Evden Çıkış Modu</string>
-    <string name="preset_leaving_home_desc" formatted="false">Ev Wi-Fi ağından ayrıldığınızda mobil veriyi açar, ses profilini normale alır ve medya sesini %80 yapar.</string>
-
-    <string name="preset_welcome_home_title">Eve Varış Modu</string>
-    <string name="preset_welcome_home_desc" formatted="false">Ev Wi-Fi ağına bağlandığınızda mobil veriyi kapatır ve ekran parlaklığını %50\'ye getirir.</string>
-
-    <string name="preset_sms_location_title">SMS Acil Konum Yanıtı</string>
-    <string name="preset_sms_location_desc">Anahtar kelimeyi içeren SMS geldiğinde GPS\'i açar, 5 saniye uydu kilidini bekler ve anlık Google Haritalar konumunu SMS ile geri yollar. Etkinleştirmeden önce güvenilir gönderen numarası ekleyin.</string>
     <string name="preset_sms_location_message" formatted="false">Şu anki konumum: ${location.maps_url} (Pil: %${batteryPercent})</string>
-    <string name="preset_home_wifi_placeholder">Ev Wi-Fi</string>
     <string name="preset_sms_location_keyword">NEREDESIN</string>
-    <string name="preset_find_phone_title">Kayıp Telefon / Bul Beni</string>
-    <string name="preset_find_phone_desc">FINDMYPHONE içeren SMS geldiğinde alarm sesini %100 yapar, kilit açılana kadar alarm çalar ve feneri açar.</string>
-
-    <string name="preset_wake_up_title">Sabah Uyanışı</string>
-    <string name="preset_wake_up_desc" formatted="false">Hafta içi 05:00-10:00 arasında şarjdan çekince veya ekranı açınca Rahatsız Etmeyin\'i kapatır, sesi normale alır ve parlaklığı %70 yapar.</string>
-
-    <string name="preset_night_quiet_title">Gece Sessizliği</string>
-    <string name="preset_night_quiet_desc" formatted="false">Saat 23:00\'te veya gece ekranı kapatınca Rahatsız Etmeyin\'i açar, ses profilini sessize alır ve medya sesini %20\'ye indirir.</string>
-
-    <string name="preset_commute_title">Sabah Yola Çıkış</string>
-    <string name="preset_commute_desc" formatted="false">06:00-10:00 arasında ev Wi-Fi\'sinden ayrılınca veya şarjdan çekince mobil veriyi açar, sesi normale alır ve medya sesini %80 yapar.</string>
-
-    <string name="preset_focus_title">Odak / Çalışma Modu</string>
-    <string name="preset_focus_desc" formatted="false">Hafta içi 09:00\'da, 09:00-18:00 aralığındaysanız ve ev Wi-Fi\'sinde değilseniz Rahatsız Etmeyin\'i açar ve sesi titreşime alır.</string>
-
-    <string name="preset_night_dim_title">Gece Ekran Kısma</string>
-    <string name="preset_night_dim_desc" formatted="false">00:00-06:00 arasında ekranı açınca ve pil %60\'ın altındaysa parlaklığı %10\'a düşürür ve koyu temayı açar.</string>
-    <string name="preset_headset_music_title">Kulaklık Takınca Müziği Başlat</string>
-    <string name="preset_headset_music_desc">Kablolu, USB veya Bluetooth kulaklık bağlandığında medya oynatmayı başlatır.</string>
-    <string name="preset_headset_pause_title">Kulaklık Çıkınca Müziği Duraklat</string>
-    <string name="preset_headset_pause_desc">Son kablolu, USB veya Bluetooth kulaklık çıkarıldığında medya oynatmayı duraklatır.</string>
-
-    <string name="preset_more_triggers">+%1$d</string>
-    <string name="preset_logic_and_or">VE/VEYA</string>
 
     <!-- TriggerEvent Labels -->
     <string name="trigger_app_opened">Uygulama açıldı</string>

@@ -109,7 +109,7 @@ flowchart LR
 ```
 
 ### Günlük Hayattan Senaryolar:
-- 🌙 **Gece Rutini:** Saat 23:30 olduğunda ➔ *Eğer cihaz şarjdaysa* ➔ Sessiz profile geç, Rahatsız Etmeyin'i aç ve parlaklığı %10'a düşür.
+- 🌙 **Gece sessize al:** Saat 23:00 olduğunda ➔ *Rahatsız Etmeyin ve sessiz modu aç*, 07:00'de ikisini de kapat.
 - 🔋 **Tam Şarj Uyarısı:** Cihaz şarjdayken pil %100 dolduğunda ➔ *Bildirim* göster ve uyarı sesi çal.
 - 🔕 **Ters Çevir ve Sustur:** Telefon masaya yüzüstü konulduğunda ➔ *Hafif bir titreşim onayıyla* Rahatsız Etmeyin modunu aktif et.
 
@@ -121,22 +121,21 @@ Günlük yaşamınızı anında kolaylaştıracak yerleşik şablonlarla hemen b
 
 | Reçete | Tetikleyici | Başlıca Eylemler |
 | :--- | :--- | :--- |
-| 🌙 **Gece Rutini** | Saat 23:30 olduğunda | Koyu Temayı açar, Sessiz profile geçer, DND modunu açar, parlaklığı %10 yapar |
-| 🔋 **Tam Pil Koruması** | Pil %100'e ulaştığında | Çevrimdışı sesli şarjdan çıkarma uyarısı seslendirir ve bildirim gönderir |
-| ⚡ **Acil Pil Tasarrufu** | Pil şarjda değilken %15 altına düştüğünde | Pil Tasarrufunu açar, Bluetooth'u kapatır, parlaklığı %15 yapar, Koyu Temaya geçer |
-| ☀️ **Sabah Uyanışı** | Şarjdan çekilince VEYA ekran açılınca (hafta içi 05:00–10:00) | DND'yi kapatır, sesi normale alır, parlaklığı %70 yapar |
-| 🌙 **Gece Sessizliği** | 23:00 zamanlaması VEYA ekran kapanınca (22:00–08:00) | DND'yi açar, ses profilini sessize alır, medya sesini %20'ye indirir |
-| 🚗 **Sabah Yola Çıkış** | Ev Wi-Fi'si kaybolunca VEYA şarjdan çekilince (06:00–10:00) | Mobil Veriyi açar, sesi normale alır, medya sesini %80 yapar |
-| 🎯 **Odak / Çalışma Modu** | Hafta içi 09:00, ev Wi-Fi'sinde değilken | DND'yi açar ve sesi titreşime alır |
-| 🌃 **Gece Ekran Kısma** | 00:00–06:00 arası ekran açılınca ve pil %60 altındaysa | Parlaklığı %10'a düşürür, Koyu Temayı açar |
-| 🔕 **Ters Çevir ve Sustur** | Telefon yüzüstü konulduğunda | Çift sensör doğrulamasıyla (Yakınlık + Yerçekimi Z-ekseni) DND modunu titreşimle açar |
-| 🔦 **Sallayarak Fener Aç/Kapat** | Cihaz sağlam sallandığında | Kamera flaşını dokunsal geri bildirimle açar veya kapatır |
-| 🎬 **Sinema / Gece Okuma** | Ortam ışığı < 5 lüks olduğunda | Parlaklığı minimuma indirir ve sistemi Koyu Temaya geçirir |
-| 🚗 **Evden Çıkış Modu** | Ev Wi-Fi bağlantısı koptuğunda | Mobil Veriyi açar (Shizuku), Normal zil sesine geçer, medya sesini %80 yapar |
-| 🏠 **Eve Giriş Modu** | Ev Wi-Fi ağına bağlanıldığında | Mobil Veriyi kapatır (Shizuku) ve ekran parlaklığını %50 yapar |
-| 📍 **SMS Acil Konum Yanıtlayıcı** | Gizli kelimeli SMS geldiğinde | Konumu açar ve konum alınabilirse bağlantıyı SMS ile yanıtlar; konum alınması garanti değildir |
-| 🎧 **Kulaklık Müzik Başlatma** | Kulaklık bağlandığında (kablolu, USB veya Bluetooth) | Medya oynatmayı başlatır |
-| ⏸️ **Kulaklık Müzik Duraklatma** | Son kulaklık çıkarıldığında | Medya oynatmayı duraklatır |
+| 🌙 **Gece sessize al** | 23:00 ve 07:00 | Gece DND ve sessiz; sabah ikisi de kapanır |
+| 🔕 **Ters çevirince sessize al** | Telefon yüzüstü veya yüzü yukarı çevrilince | DND kısa titreşimle açılır; yukarı çevirince kapanır |
+| 🎧 **Kulaklık takınca müziği başlat** | Kulaklık bağlanınca veya kesilince | Bağlanınca oynatır, kesilince duraklatır |
+| 🚗 **Arabaya binince müziği başlat** | Seçilen Bluetooth cihazı bağlanınca | Medya sesi %80 ve oynat |
+| 🎯 **İş saatlerinde rahatsız etme** | Hafta içi 09:00 ve 18:00 | Mesaide DND ve titreşim; sonrasında normal ses |
+| 🚪 **Evden Çıkış** | Seçilen Wi-Fi bağlantısı kopunca | Mobil veri açılır (Shizuku), normal ses, medya sesi %80 |
+| 🏠 **Eve Varış** | Seçilen Wi-Fi ağına bağlanınca | Mobil veri kapanır (Shizuku), parlaklık %50 |
+| 🔄 **Video izlerken ekranı döndür** | Seçilen uygulama açılınca veya kapanınca | Uygulamadayken otomatik döndürme açık, dışında kapalı |
+| 🔦 **Açık kalan feneri kapat** | Fener 10 dakika açık kalınca | Feneri kapatır |
+| 🔦 **Sallayınca feneri aç/kapat** | Cihaz sağlam sallanınca | Feneri çift titreşimle açar veya kapatır |
+| ⚡ **Pil azalınca tasarrufa geç** | Pil şarjda değilken %15 altına inince | Pil Tasarrufu ve koyu tema açılır, parlaklık %15, Bluetooth kapanır |
+| 🔋 **Pil dolunca haber ver** | Şarjdayken pil %100 olunca | Bildirim gösterir ve ses çalar |
+| 📶 **Açık kalan hotspot'u kapat** | Erişim noktası 60 dakika açık kalınca | Erişim noktasını kapatır (Shizuku) |
+| 🆘 **SMS ile telefonumu bul** | FINDMYPHONE içeren SMS | Kilit açılana kadar en yüksek seste alarm, fener açık |
+| 📍 **SMS gelince konumumu gönder** | Seçtiğiniz göndericiden anahtar kelimeli SMS | Konumu açar ve konum alınabilirse bağlantıyı SMS ile yanıtlar; konum alınması garanti değildir |
 
 ---
 
@@ -158,7 +157,7 @@ Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştire
   - **Adlandırılmış Haritalar bağlantıları** yer işaretini, yapılandırılmış konum bilgisini veya tek Android adres eşleşmesini kullanır. Kaydetmeden önce adres eşleşmesini kontrol edin.
   - **Wi-Fi açıldı/kapatıldı** bir ağa bağlanılmasa bile çalışır. Yeni otomasyonlarda tetikleyici ve eylem seçin veya hazır bir senaryo kullanın. Koşullarda eşleşen tetikleyici durumları, tetikleyiciler iki yönü de kapsamıyorsa gizlenir. Alan koşulları yakın zamanda alınmış hassas konum gerektirir.
   - **Gruplu seçiciler:** Aynı ayarın veya olayın seçenekleri (aç/kapat/durumu değiştir, bağlanınca/bağlantı kesilince, zil modları) tek satırdadır; seçmek için satıra dokunun. İki yönlü tetikleyicilerde **İkisinde de** her ikisini birden ekler. Aramaya `wifi kapat` yazınca doğrudan o seçenek gelir.
-- 🎧 **Kulaklık:** Kablolu, USB ve Bluetooth ses çıkışları için kulaklık bağlandı / çıkarıldı. İlk kulaklık çıkışı göründüğünde ve sonuncusu kaldırıldığında tetiklenir (ek cihazlar ve dahili hoparlör yok sayılır); izin gerekmez ve açılışta eski durum tekrar işlenmez.
+- 🎧 **Kulaklık takınca müziği başlat:** Kablolu, USB ve Bluetooth ses çıkışları için kulaklık bağlandı / çıkarıldı. İlk kulaklık çıkışı göründüğünde ve sonuncusu kaldırıldığında tetiklenir (ek cihazlar ve dahili hoparlör yok sayılır); izin gerekmez ve açılışta eski durum tekrar işlenmez.
 - 🔄 **Sensörler & Hareket:**
   - **Cihazı Çevirme:** Yüzüstü masaya konma veya tekrar çevrilme (Yakınlık + Yerçekimi Z-ekseni, 500ms kararlılık filtresi).
   - **Sallama:** Tetik ayarlarındaki kural bazlı güç kaydırıcısı (6–32 m/s²); tek sallama tek tetik üretir.

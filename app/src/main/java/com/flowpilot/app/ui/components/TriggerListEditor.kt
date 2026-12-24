@@ -48,6 +48,8 @@ fun TriggerListEditor(
     validationRequest: Int = 0,
     holdMinutes: List<Int> = emptyList(),
     onHoldChange: (Int, Int) -> Unit = { _, _ -> },
+    /** A value an applied preset still needs, on top of the trigger's own validation. */
+    isMissing: (TriggerDefinition) -> Boolean = { false },
     onChange: (List<TriggerDefinition>) -> Unit,
 ) {
     var selected by remember { mutableIntStateOf(0) }
@@ -68,9 +70,10 @@ fun TriggerListEditor(
         onChange(updated)
         pickingType = false
     }
+    fun incomplete(definition: TriggerDefinition) = !definition.isValidTriggerDefinition() || isMissing(definition)
     LaunchedEffect(validationRequest) {
         if (validationRequest > 0) {
-            val invalid = items.indexOfFirst { !it.isValidTriggerDefinition() }
+            val invalid = items.indexOfFirst(::incomplete)
             if (invalid >= 0) {
                 selected = invalid
                 open = true
@@ -108,9 +111,9 @@ fun TriggerListEditor(
         return
     }
     val index = selected.coerceIn(items.indices)
-    LaunchedEffect(index, items[index].isValidTriggerDefinition(), pendingValidation) {
+    LaunchedEffect(index, incomplete(items[index]), pendingValidation) {
         val request = pendingValidation
-        if (request != null && (request.second != index || items[index].isValidTriggerDefinition())) {
+        if (request != null && (request.second != index || !incomplete(items[index]))) {
             pendingValidation = null
         }
     }
@@ -138,7 +141,7 @@ fun TriggerListEditor(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            val invalid = showValidation && i == index && !definition.isValidTriggerDefinition()
+            val invalid = showValidation && i == index && incomplete(definition)
             key(i, definition.event) {
                 Column(
                     modifier = if (invalid) {
@@ -160,7 +163,7 @@ fun TriggerListEditor(
                 }
             }
             if (invalid) {
-                TriggerValidationMessage(definition.event, index, pendingValidation) { pendingValidation = null }
+                TriggerValidationMessage(definition.event, isMissing(definition), index, pendingValidation) { pendingValidation = null }
             }
         }
         if (items.size < TriggerDefinitions.MAX_TRIGGERS) {
@@ -196,6 +199,7 @@ fun TriggerListEditor(
 @Composable
 private fun TriggerValidationMessage(
     event: TriggerEvent,
+    missingChoice: Boolean,
     index: Int,
     request: Pair<Int, Int>?,
     onShown: () -> Unit,
@@ -206,6 +210,10 @@ private fun TriggerValidationMessage(
         TriggerEvent.NFC_TAG_SCANNED -> R.string.validation_trigger_nfc
         TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> R.string.validation_trigger_geofence
         TriggerEvent.TIME_SCHEDULE -> R.string.validation_trigger_schedule
+        TriggerEvent.WIFI_CONNECTED, TriggerEvent.WIFI_DISCONNECTED ->
+            if (missingChoice) R.string.validation_trigger_wifi else R.string.validation_trigger_generic
+        TriggerEvent.SMS_RECEIVED ->
+            if (missingChoice) R.string.validation_trigger_sender else R.string.validation_trigger_generic
         else -> R.string.validation_trigger_generic
     })
     val requester = remember { BringIntoViewRequester() }

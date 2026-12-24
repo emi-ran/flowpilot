@@ -1,7 +1,4 @@
-@file:OptIn(
-    androidx.compose.material3.ExperimentalMaterial3Api::class,
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
-)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.flowpilot.app.ui.components
 
@@ -10,11 +7,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,20 +21,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flowpilot.app.R
 import com.flowpilot.app.data.model.AutomationPreset
 import com.flowpilot.app.data.model.AutomationPresets
 import com.flowpilot.app.data.model.PresetCategory
-import com.flowpilot.app.data.model.normalizedTriggers
 import com.flowpilot.app.ui.util.localizedLabel
 
 /**
- * Muted per-category accent. Used only for the icon tile, the category dot and its label so
+ * Muted per-category accent. Used only for the icon tile so
  * cards stay neutral and the single filled action button remains the strongest element.
  */
 private val PresetCategory.darkAccent: Color
@@ -63,6 +60,8 @@ fun PresetsBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedCategory by remember { mutableStateOf<PresetCategory?>(null) }
+
+    val categories = remember { PresetCategory.entries.filter { cat -> AutomationPresets.all.any { it.category == cat } } }
 
     val filteredPresets = remember(selectedCategory) {
         if (selectedCategory == null) {
@@ -100,22 +99,14 @@ fun PresetsBottomSheet(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.presets_sheet_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.presets_sheet_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.presets_sheet_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.btn_close))
                 }
@@ -123,21 +114,20 @@ fun PresetsBottomSheet(
 
             Spacer(Modifier.height(16.dp))
 
-            // Category filter pills: selected uses a filled surface, unselected a hairline border.
-            FlowRow(
+            LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                PresetFilterPill(
-                    label = "${stringResource(R.string.all_filter)} (${AutomationPresets.all.size})",
-                    selected = selectedCategory == null,
-                    onClick = { selectedCategory = null },
-                )
-                PresetCategory.entries.forEach { cat ->
-                    val count = AutomationPresets.all.count { it.category == cat }
+                item {
                     PresetFilterPill(
-                        label = "${cat.localizedLabel()} ($count)",
+                        label = stringResource(R.string.all_filter),
+                        selected = selectedCategory == null,
+                        onClick = { selectedCategory = null },
+                    )
+                }
+                items(categories) { cat ->
+                    PresetFilterPill(
+                        label = cat.localizedLabel(),
                         selected = selectedCategory == cat,
                         onClick = { selectedCategory = cat },
                     )
@@ -210,24 +200,6 @@ private fun PresetCardItem(
     } else {
         preset.category.lightAccent
     }
-    val triggers = preset.template.normalizedTriggers()
-    val extraTriggers = triggers.size - 1
-    val extraTriggersLabel = if (extraTriggers > 0) {
-        stringResource(R.string.preset_more_triggers, extraTriggers)
-    } else {
-        null
-    }
-    val logicLabel = if (preset.template.conditionTree != null) {
-        stringResource(R.string.preset_logic_and_or)
-    } else {
-        null
-    }
-    val metaLabel = listOfNotNull(
-        triggers.first().event.localizedLabel() + extraTriggersLabel?.let { " $it" }.orEmpty(),
-        logicLabel,
-        stringResource(R.string.actions_count, preset.template.effectiveActions.size),
-    ).joinToString(" · ")
-
     Surface(
         onClick = onUsePreset,
         shape = RoundedCornerShape(18.dp),
@@ -235,99 +207,67 @@ private fun PresetCardItem(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = triggerIcon(preset.template.triggerEvent),
-                    contentDescription = null,
-                    tint = accent,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Spacer(Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(accent),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = preset.category.localizedLabel(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(accent.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = presetIcon(preset.iconName),
+                        contentDescription = null,
+                        tint = accent,
+                        modifier = Modifier.size(22.dp),
                     )
                 }
-
-                Spacer(Modifier.height(4.dp))
-
+                Spacer(Modifier.width(12.dp))
                 Text(
                     text = stringResource(preset.titleRes),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
-
-                Spacer(Modifier.height(4.dp))
-
-                Text(
-                    text = stringResource(preset.descriptionRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                )
-
-                Spacer(Modifier.height(10.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Spacer(Modifier.width(10.dp))
+                Button(
+                    onClick = onUsePreset,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
                 ) {
                     Text(
-                        text = metaLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(R.string.btn_use_preset),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
                     )
-                    Spacer(Modifier.width(10.dp))
-                    Button(
-                        onClick = onUsePreset,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                        modifier = Modifier.height(32.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.btn_use_preset),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                        )
-                    }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(preset.descriptionRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
+}
+
+private fun presetIcon(name: String): ImageVector = when (name) {
+    "Bedtime" -> Icons.Default.Bedtime
+    "DoNotDisturb" -> Icons.Default.DoNotDisturbOn
+    "Headphones" -> Icons.Default.Headphones
+    "DirectionsCar" -> Icons.Default.DirectionsCar
+    "Work" -> Icons.Default.Work
+    "Logout" -> Icons.AutoMirrored.Filled.Logout
+    "Home" -> Icons.Default.Home
+    "ScreenRotation" -> Icons.Default.ScreenRotation
+    "FlashlightOff" -> Icons.Default.FlashlightOff
+    "FlashlightOn" -> Icons.Default.FlashlightOn
+    "BatteryAlert" -> Icons.Default.BatteryAlert
+    "BatteryFull" -> Icons.Default.BatteryFull
+    "WifiTetheringOff" -> Icons.Default.WifiTetheringOff
+    "NotificationsActive" -> Icons.Default.NotificationsActive
+    "MyLocation" -> Icons.Default.MyLocation
+    else -> Icons.Default.AutoAwesome
 }

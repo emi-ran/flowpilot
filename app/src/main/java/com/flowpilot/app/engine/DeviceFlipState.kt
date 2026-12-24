@@ -19,6 +19,8 @@ data class FlipTrackerState(
     val candidateOrientation: FlipOrientation = FlipOrientation.UNKNOWN,
     val candidateSinceMs: Long = 0L,
     val isSeeded: Boolean = false,
+    /** True from settling face down until settling face up, across any tilt in between. */
+    val wasFaceDown: Boolean = false,
 )
 
 /**
@@ -79,6 +81,7 @@ object DeviceFlipReducer {
                 candidateOrientation = rawOrientation,
                 candidateSinceMs = timestampMs,
                 isSeeded = true,
+                wasFaceDown = rawOrientation == FlipOrientation.FACE_DOWN,
             ) to null
         }
 
@@ -109,7 +112,8 @@ object DeviceFlipReducer {
                 rawOrientation == FlipOrientation.FACE_DOWN && state.currentOrientation != FlipOrientation.FACE_DOWN -> {
                     FlipEvent.FLIPPED_DOWN
                 }
-                rawOrientation == FlipOrientation.FACE_UP && state.currentOrientation == FlipOrientation.FACE_DOWN -> {
+                // Lifting and turning a phone usually rests on OTHER long enough to settle there.
+                rawOrientation == FlipOrientation.FACE_UP && state.wasFaceDown -> {
                     FlipEvent.FLIPPED_UP
                 }
                 else -> null
@@ -119,6 +123,11 @@ object DeviceFlipReducer {
                 currentOrientation = rawOrientation,
                 candidateOrientation = rawOrientation,
                 candidateSinceMs = timestampMs,
+                wasFaceDown = when (rawOrientation) {
+                    FlipOrientation.FACE_DOWN -> true
+                    FlipOrientation.FACE_UP -> false
+                    else -> state.wasFaceDown
+                },
             )
             return nextState to event
         }

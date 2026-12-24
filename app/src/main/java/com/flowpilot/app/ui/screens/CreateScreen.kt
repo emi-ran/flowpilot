@@ -73,6 +73,7 @@ import androidx.compose.material.icons.filled.Tune
 import kotlinx.coroutines.launch
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.AutomationPreset
+import com.flowpilot.app.data.model.withApp
 import com.flowpilot.app.data.model.ConditionCombinator
 import com.flowpilot.app.data.model.ConditionNode
 import com.flowpilot.app.data.model.ConditionType
@@ -135,6 +136,7 @@ fun CreateScreen(
     val scope = rememberCoroutineScope()
     val actionValidationTarget = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var validationRequest by remember { mutableIntStateOf(0) }
+    var presetRequirement by remember { mutableStateOf<com.flowpilot.app.data.model.PresetRequirement?>(null) }
     var actionValidationVisible by remember { mutableStateOf(false) }
     val existingRules by vm.automations.collectAsState()
     var pendingConflicts by remember { mutableStateOf<List<AutomationConflict>>(emptyList()) }
@@ -364,6 +366,7 @@ fun CreateScreen(
         geofenceRadiusMeters = t.geofenceRadiusMeters
         conditions = t.conditions
         conditionTree = t.conditionTree?.let { simplifyConditionTree(it) }
+        flow = t.flow ?: com.flowpilot.app.data.model.RuleFlow()
         actions = t.effectiveActions
         actionDelays = t.effectiveActionDelays
         cooldownMinutes = t.cooldownMinutes
@@ -416,17 +419,23 @@ fun CreateScreen(
 
         val localizedPresetTitle = context.getString(preset.titleRes)
         name = localizedPresetTitle
-        if (wifiSsid == "Ev Wi-Fi") {
-            wifiSsid = context.getString(R.string.preset_home_wifi_placeholder)
-        }
         if (preset.id == "preset_sms_location_responder") {
             smsKeyword = context.getString(R.string.preset_sms_location_keyword)
+            // Save reads the keyword from the trigger, not from the field above.
+            triggerItems = triggerItems.map {
+                if (it is TriggerDefinition.Sms) it.copy(smsKeyword = smsKeyword) else it
+            }
             smsMessage = context.getString(R.string.preset_sms_location_message)
         }
         if (preset.id == "preset_full_battery") {
             notificationTitle = context.getString(R.string.preset_full_battery_notif_title)
             notificationBody = context.getString(R.string.preset_full_battery_notif_body)
         }
+
+        actionValidationVisible = false
+        presetRequirement = preset.requirement
+        // Opens and scrolls to the field the preset left for the user.
+        if (presetRequirement != null) validationRequest++
 
         scope.launch {
             snackbarHostState.showSnackbar(context.getString(R.string.preset_applied_snackbar, localizedPresetTitle))
@@ -768,6 +777,10 @@ fun CreateScreen(
                             android.widget.Toast.makeText(context, R.string.flow_if_needs_condition, android.widget.Toast.LENGTH_LONG).show()
                             return@Button
                         }
+                        if (presetRequirement?.let { triggerItems.any(it::isMissing) } == true) {
+                            validationRequest++
+                            return@Button
+                        }
                         if (hasIncompleteCondition(conditions, conditionTree) || hasIncompleteCondition(emptyList(), flow.branch)) {
                             android.widget.Toast.makeText(context, R.string.condition_incomplete, android.widget.Toast.LENGTH_LONG).show()
                             return@Button
@@ -1062,7 +1075,19 @@ fun CreateScreen(
                 val holds = MutableList(triggerItems.size) { flow.holdMinutes.getOrElse(it) { 0 } }
                 holds[index] = minutes
                 flow = flow.copy(holdMinutes = holds)
-            }, items = triggerItems, validationRequest = validationRequest) { updated ->
+            }, items = triggerItems, validationRequest = validationRequest,
+                isMissing = { presetRequirement?.isMissing(it) == true }) { changed ->
+                var updated = changed
+                presetRequirement?.let { requirement ->
+                    if (!requirement.appliesTo(changed)) presetRequirement = null
+                    else if (requirement.choice == com.flowpilot.app.data.model.PresetChoice.APP) {
+                        // One pick covers both triggers and the condition.
+                        com.flowpilot.app.data.model.pickedApp(triggerItems, changed)?.let { app ->
+                            updated = changed.withApp(app)
+                            flow = flow.copy(branch = flow.branch?.withApp(app))
+                        }
+                    }
+                }
                 if (updated != triggerItems) flow = flow.copy(holdMinutes = emptyList())
                 triggerItems = updated
                 if (updated.isEmpty()) return@TriggerListEditor

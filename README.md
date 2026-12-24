@@ -109,7 +109,7 @@ flowchart LR
 ```
 
 ### Relatable Examples:
-- 🌙 **Bedtime Routine:** *When* the clock strikes 23:30 ➔ *Only if* charging ➔ *Turn on* Silent Mode, enable Dark Theme, and dim brightness to 10%.
+- 🌙 **Silent at Night:** *When* the clock strikes 23:00 ➔ *Turn on* Do Not Disturb and Silent Mode, and turn both off again at 07:00.
 - 🔋 **Full Charge Alert:** *When* battery reaches 100% while charging ➔ *Show* a notification and play a chime.
 - 🔕 **Flip to Silence:** *When* phone is placed face-down on a desk ➔ *Immediately* enable Do Not Disturb with a subtle confirmation pulse.
 
@@ -121,22 +121,21 @@ Start automating instantly with built-in recipes designed for everyday life:
 
 | Preset | Trigger | Key Actions |
 | :--- | :--- | :--- |
-| 🌙 **Bedtime Routine** | Time reaches 23:30 | Enables Dark Mode, sets Silent profile, turns on DND, dims screen to 10% |
-| 🔋 **Full Battery Protection** | Battery reaches 100% while charging | Speaks an unplug reminder, shows a notification, and plays a sound |
-| ⚡ **Battery Saver Emergency** | Battery drops below 15% while unplugged | Turns on Battery Saver, disables Bluetooth, lowers brightness, enables Dark Mode |
-| ☀️ **Morning Wake Up** | Charger unplugged OR screen on (weekdays 05:00–10:00) | Turns off DND, restores normal sound, sets brightness to 70% |
-| 🌙 **Night Quiet** | 23:00 schedule OR screen off (22:00–08:00) | Turns on DND, silences sound profile, drops media volume to 20% |
-| 🚗 **Morning Commute** | Home Wi-Fi lost OR charger unplugged (06:00–10:00) | Enables Mobile Data, restores normal sound, sets media volume to 80% |
-| 🎯 **Focus / Work Mode** | Weekdays 09:00, not on home Wi-Fi | Turns on DND and switches sound to vibrate |
-| 🌃 **Night Screen Dimming** | Screen on 00:00–06:00 with battery below 60% | Dims brightness to 10%, enables Dark Theme |
-| 🔕 **Flip to Silence** | Phone placed face-down | Dual sensor check (Proximity + Gravity Z-axis) enables DND with a haptic pulse |
-| 🔦 **Shake for Flashlight** | Firm phone shake | Toggles rear camera torch with tactile haptic feedback |
-| 🎬 **Cinema / Night Reading** | Ambient light drops < 5 lx | Dims brightness to minimum and switches system to Dark Theme |
-| 🚗 **Leaving Home Mode** | Disconnected from Home Wi-Fi | Enables Mobile Data (Shizuku), sets Normal ringer, raises volume to 80% |
-| 🏠 **Welcome Home Mode** | Connected to Home Wi-Fi | Disables Mobile Data (Shizuku) and sets brightness to 50% |
-| 📍 **SMS Emergency Responder** | Incoming SMS with secret phrase | Enables location and replies with a location link if a fix is available; a fix is not guaranteed |
-| 🎧 **Headset Music Start** | Headset connected (wired, USB or Bluetooth) | Starts media playback |
-| ⏸️ **Headset Music Pause** | Last headset disconnected | Pauses media playback |
+| 🌙 **Silent at Night** | 23:00 and 07:00 | DND and silent at night; both off in the morning |
+| 🔕 **Flip to Silence** | Phone turned face down or face up | DND on with a short buzz; off when turned face up |
+| 🎧 **Play Music with Headphones** | Headset connected or disconnected | Plays on connect, pauses on disconnect |
+| 🚗 **Play Music in the Car** | Chosen Bluetooth device connects | Media volume 80% and play |
+| 🎯 **Quiet During Work Hours** | Weekdays 09:00 and 18:00 | DND and vibrate during work; normal sound afterwards |
+| 🚪 **Leaving Home** | Chosen Wi-Fi disconnects | Mobile data on (Shizuku), normal sound, media volume 80% |
+| 🏠 **Arriving Home** | Chosen Wi-Fi connects | Mobile data off (Shizuku), brightness 50% |
+| 🔄 **Rotate Screen for Videos** | Chosen app opened or closed | Auto-rotate on in the app, off outside it |
+| 🔦 **Turn Off Forgotten Flashlight** | Flashlight on for 10 minutes | Turns the flashlight off |
+| 🔦 **Shake for Flashlight** | Firm phone shake | Toggles the flashlight with a double tap buzz |
+| ⚡ **Save Power on Low Battery** | Battery below 15% while unplugged | Battery Saver and Dark Theme on, brightness 15%, Bluetooth off |
+| 🔋 **Full Battery Alert** | Battery reaches 100% while charging | Shows a notification and plays a sound |
+| 📶 **Turn Off Forgotten Hotspot** | Hotspot on for 60 minutes | Turns the hotspot off (Shizuku) |
+| 🆘 **Find My Phone by SMS** | SMS containing FINDMYPHONE | Alarm at full volume until unlocked, flashlight on |
+| 📍 **Send My Location by SMS** | Keyword SMS from a sender you choose | Enables location and replies with a location link if a fix is available; a fix is not guaranteed |
 
 ---
 
