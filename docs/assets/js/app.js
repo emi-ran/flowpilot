@@ -2,7 +2,7 @@
 
 const LANGS = ['tr', 'en'];
 const STORAGE_KEY = 'flowpilot_lang_v2';
-const ADB_COMMAND = 'adb install FlowPilot-v2.6.0.apk';
+const ADB_COMMAND = 'adb install FlowPilot-v2.7.0.apk';
 const AUTOPLAY_MS = 7000;
 
 const I18N = {
@@ -23,7 +23,7 @@ const I18N = {
     cta_title: 'Kendi otomasyonunuzu kurun.',
     cta_desc: 'Root yok, telemetri yok. GPL-3.0 lisanslı, tamamen açık kaynak.',
 
-    hero_eyebrow: 'Açık kaynak · Root gerektirmez · v2.6.0',
+    hero_eyebrow: 'Açık kaynak · Root gerektirmez · v2.7.0',
     hero_title: 'Android\'i <span class="accent">kendi kurallarınızla</span> yönetin.',
     hero_desc: 'Olay tabanlı otomasyon motoru: tetikleyici gerçekleştiğinde yalnız gereken dinleyici çalışır, ayrıcalıklı eylem Shizuku IPC ile uygulanır. Sürekli çalışan wake-lock yok.',
     meta_android: 'Android 8.0 ve üzeri',
@@ -93,6 +93,9 @@ const I18N = {
     trig_headset: 'Kulaklık takıldı / çıkarıldı',
     trig_ringer: 'Zil modu / Rahatsız Etmeyin',
     trig_device_state: 'Hotspot / Wi-Fi / cihaz durumu tetikleyicileri ve koşulları',
+    trig_tile: 'Hızlı Ayarlar kutucuğundan çalıştırma',
+    trig_double_tap: 'Arkaya çift dokunma (jiroskop gerekir)',
+    trig_network_type: 'Mobil ağ türü değişimi (Android 12+)',
     act_bright_level: 'Parlaklık seviyesi',
     act_bright_auto: 'Otomatik parlaklık',
     act_vol_media: 'Medya / zil sesi',
@@ -116,6 +119,8 @@ const I18N = {
     act_sound_stop: 'Kilit açınca sesi durdur (soundStopOnUnlock)',
     act_json: 'JSON komutu çalıştır',
     act_screenshot: 'Ekran görüntüsü',
+    act_photo: 'Fotoğraf çek (ön / arka)',
+    act_toggles: 'Aç / kapat durumunu değiştirme',
     json_title: 'JSON komutları ve güvenlik',
     json_security: 'Filtreler gönderenin kimliğini doğrulamaz; eşleşen içeriği gönderebilen biri arama, SMS veya bağlantıyı kesen eylemler başlatabilir. Güvenilir kaynaklar ve dar filtreler kullanın, yerel kurtarma yolu bırakın; ücretli arama veya SMS için açık izin alın. Komut kimliği yetkilendirme veya tekrar önleme sağlamaz.',
     json_ntfy: 'Harici sistemler, ntfy gibi bildirim servisleri veya SMS üzerinden komut iletebilir; uygun bildirim ve kural yapılandırması gerekir. FlowPilot bu servisleri veya ajanları içermez. Kaynağı güvenceye almak ve olası sonuçları değerlendirmek kullanıcının sorumluluğundadır.',
@@ -138,7 +143,7 @@ const I18N = {
     gal_1_title: 'Ana panel',
     gal_1_sub: 'Aktif kurallar ve servis durumu',
     gal_2_title: 'Hazır şablonlar',
-    gal_2_sub: 'Doğrulanmış otomasyonlar',
+    gal_2_sub: 'Hazır otomasyonlar',
     gal_3_title: 'Kural oluşturucu',
     gal_3_sub: 'Kategori bazlı yapılandırma',
     gal_4_title: 'Ayarlar',
@@ -172,7 +177,7 @@ const I18N = {
     inst_title: 'Kurun ve gereken izinleri seçin.',
     inst_desc: 'Root gerekmez. Shizuku yalnız onu gerektiren eylemler için kurulur ve yetkilendirilir.',
     step_1_title: 'APK\'yı yükleyin',
-    step_1_desc: 'GitHub Releases\'ten <code>FlowPilot-v2.6.0.apk</code> dosyasını indirin ya da ADB ile doğrudan kurun.',
+    step_1_desc: 'GitHub Releases\'ten <code>FlowPilot-v2.7.0.apk</code> dosyasını indirin ya da ADB ile doğrudan kurun.',
     step_2_title: 'Gerekirse Shizuku\'yu başlatın',
     step_2_desc: 'Ayrıcalıklı eylemler için Android 11+ üzerinde <em>Kablosuz Hata Ayıklama</em> ile eşleyin veya USB üzerinden başlatın; FlowPilot\'a yetki verin.',
     callout_geo_tag: 'Geofence ve pil',
@@ -196,7 +201,7 @@ const I18N = {
     faq_2_q: 'Shizuku neden gerekli?',
     faq_2_a: 'Wi-Fi, Bluetooth, mobil veri ve uçak modu gibi sistem anahtarları normal uygulama izinleriyle değiştirilemez. FlowPilot bu eylemleri allowlist üzerinden Shizuku\'ya iletir; parlaklık, ses, DND ve bildirim gibi eylemler standart API\'lerle çalışır.',
     faq_3_q: 'Verilerim nereye gidiyor?',
-    faq_3_a: 'Kurallar cihazda saklanır; telemetri veya analitik yoktur. Release sürümü GitHub Releases API\'sini varsayılan olarak otomatik kontrol eder; Ayarlar\'dan kapatılabilir. main dalında (v2.6.0 sonrası sürümde) isteğe bağlı, anahtarsız yer arama sorguları Photon / OpenStreetMap servisine gönderilir. Yapılandırdığınız webhook, SMS ve paylaşım da veri gönderebilir.',
+    faq_3_a: 'Kurallar cihazda saklanır; telemetri veya analitik yoktur. Release sürümü GitHub Releases API\'sini varsayılan olarak otomatik kontrol eder; Ayarlar\'dan kapatılabilir. İsteğe bağlı, anahtarsız yer arama sorguları Photon / OpenStreetMap servisine gönderilir. Yapılandırdığınız webhook, SMS ve paylaşım da veri gönderebilir. Kamera izni yalnız Fotoğraf çek eylemi için istenir; fotoğraflar telefonda kalır: FlowPilot kamerasıyla Pictures/FlowPilot klasörüne, telefonun kamerasıyla o uygulamanın kayıt yerine. FlowPilot fotoğrafları yüklemez. Mobil ağ türü tetikleyicisi Telefon izni ister.',
     faq_4_q: 'Yedekleme nasıl çalışıyor?',
     faq_4_a: 'Temel yedek (düz JSON) telefon numaralarını, SMS gönderen filtrelerini, webhook bilgilerini, JSON komut kaynağını ve takvim hesaplarını kaydetmez; SMS metni, Wi-Fi adları ve konumlar dosyada kalır. Yalnızca güvendiğiniz kişilerle paylaşın ve içe aktardıktan sonra eksik alanları yeniden girin; içe aktarılan kurallar kapalı kalır. Parolalı tam yedek (8+ karakter parola, PBKDF2-HMAC-SHA256 600 bin, AES-256-GCM, biçim v2) sırları ve etkinlik durumunu korur; etkin kurallar geri yüklemeden sonra çalışabilir.',
     faq_5_q: 'Hangi Android sürümlerini destekliyor?',
@@ -205,7 +210,7 @@ const I18N = {
     faq_6_a: 'Motor olay tabanlıdır: kalıcı wake-lock veya sürekli CPU döngüsü yoktur. Dinleyiciler yalnız etkin kuralların ihtiyaç duyduğu sürece kayıtlı kalır.',
 
     footer_desc: 'Olay tabanlı Android otomasyon motoru. Kotlin Coroutines, Jetpack Compose ve Shizuku IPC ile geliştirildi.',
-    mobile_cta_note: 'v2.6.0',
+    mobile_cta_note: 'v2.7.0',
     screen_alt_home_screen: 'FlowPilot ana paneli',
     screen_alt_presets_screen: 'Hazır şablon kataloğu',
     screen_alt_create_screen: 'Kural oluşturucu',
@@ -229,7 +234,7 @@ const I18N = {
     cta_title: 'Build your own automation.',
     cta_desc: 'No root, no telemetry. GPL-3.0, fully open source.',
 
-    hero_eyebrow: 'Open source · No root · v2.6.0',
+    hero_eyebrow: 'Open source · No root · v2.7.0',
     hero_title: 'Run Android by <span class="accent">your own rules</span>.',
     hero_desc: 'An event-driven automation engine: only the listeners a rule needs stay registered, and privileged actions run through Shizuku IPC. No always-on wake-lock.',
     meta_android: 'Android 8.0 and up',
@@ -299,6 +304,9 @@ const I18N = {
     trig_headset: 'Headset connected / disconnected',
     trig_ringer: 'Ringer mode / Do Not Disturb',
     trig_device_state: 'Hotspot / Wi-Fi / device-state triggers & conditions',
+    trig_tile: 'Run from a Quick Settings tile',
+    trig_double_tap: 'Double tap on back (needs a gyroscope)',
+    trig_network_type: 'Mobile network type change (Android 12+)',
     act_bright_level: 'Brightness level',
     act_bright_auto: 'Auto-brightness',
     act_vol_media: 'Media / ringer volume',
@@ -322,6 +330,8 @@ const I18N = {
     act_sound_stop: 'Stop sound on unlock (soundStopOnUnlock)',
     act_json: 'Run JSON command',
     act_screenshot: 'Screenshot',
+    act_photo: 'Take photo (front / back)',
+    act_toggles: 'On / off toggles',
     json_title: 'JSON commands and security',
     json_security: 'Filters do not authenticate the sender: anyone able to send matching content may trigger calls, SMS or connectivity changes. Use trusted sources and restrictive filters, keep a local recovery path, and obtain explicit permission for potentially billable calls or SMS. Command IDs do not authorize or deduplicate requests.',
     json_ntfy: 'External systems can deliver commands via notification services such as ntfy or via SMS, with appropriate notification and rule configuration. FlowPilot does not include these services or agents. Users are responsible for securing their sources and assessing the potential consequences.',
@@ -344,7 +354,7 @@ const I18N = {
     gal_1_title: 'Home panel',
     gal_1_sub: 'Active rules and service status',
     gal_2_title: 'Presets',
-    gal_2_sub: 'Validated automations',
+    gal_2_sub: 'Ready-made automations',
     gal_3_title: 'Rule builder',
     gal_3_sub: 'Category-based configuration',
     gal_4_title: 'Settings',
@@ -378,7 +388,7 @@ const I18N = {
     inst_title: 'Install and choose the permissions you need.',
     inst_desc: 'No root required. Set up and authorize Shizuku only for actions that need it.',
     step_1_title: 'Install the APK',
-    step_1_desc: 'Download <code>FlowPilot-v2.6.0.apk</code> from GitHub Releases, or install it over ADB.',
+    step_1_desc: 'Download <code>FlowPilot-v2.7.0.apk</code> from GitHub Releases, or install it over ADB.',
     step_2_title: 'Start Shizuku if needed',
     step_2_desc: 'For privileged actions, pair using <em>Wireless Debugging</em> on Android 11+ or start over USB, then authorize FlowPilot.',
     callout_geo_tag: 'Geofence and battery',
@@ -402,7 +412,7 @@ const I18N = {
     faq_2_q: 'Why does it need Shizuku?',
     faq_2_a: 'System switches such as Wi-Fi, Bluetooth, mobile data and airplane mode cannot be changed with normal app permissions. FlowPilot sends those actions to Shizuku through an allowlist; brightness, audio, DND and notifications use standard APIs.',
     faq_3_q: 'Where does my data go?',
-    faq_3_a: 'Rules are stored on the device; there is no telemetry or analytics. Release builds automatically check the GitHub Releases API by default; disable this in Settings. On main (upcoming release after v2.6.0), optional keyless place search queries are sent to Photon / OpenStreetMap. Configured webhooks, SMS and sharing can also send data externally.',
+    faq_3_a: 'Rules are stored on the device; there is no telemetry or analytics. Release builds automatically check the GitHub Releases API by default; disable this in Settings. Optional keyless place search queries are sent to Photon / OpenStreetMap. Configured webhooks, SMS and sharing can also send data externally. The Camera permission is requested only for Take photo; photos stay on the phone: in Pictures/FlowPilot with FlowPilot\'s camera, or wherever the phone\'s camera app saves them. FlowPilot does not upload them. The mobile network type trigger needs the Phone permission.',
     faq_4_q: 'How does backup work?',
     faq_4_a: 'Basic backup (plain JSON) leaves out phone numbers, SMS sender filters, webhook details, JSON command source and calendar accounts; SMS text, Wi-Fi names and locations stay in the file. Share only with people you trust and re-enter missing fields after import; imported rules stay disabled. Full backup with password (8+ char password, PBKDF2-HMAC-SHA256 600k, AES-256-GCM, format v2) preserves secrets and enabled state; enabled rules may run after restore.',
     faq_5_q: 'Which Android versions are supported?',
@@ -411,7 +421,7 @@ const I18N = {
     faq_6_a: 'The engine is event-driven: no persistent wake-locks and no continuous CPU loops. Listeners stay registered only while enabled rules need them.',
 
     footer_desc: 'Event-driven Android automation engine. Built with Kotlin Coroutines, Jetpack Compose and Shizuku IPC.',
-    mobile_cta_note: 'v2.6.0',
+    mobile_cta_note: 'v2.7.0',
     screen_alt_home_screen: 'FlowPilot home panel',
     screen_alt_presets_screen: 'Preset catalog',
     screen_alt_create_screen: 'Rule builder',

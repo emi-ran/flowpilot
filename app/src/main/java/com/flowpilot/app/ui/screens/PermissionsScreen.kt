@@ -31,6 +31,8 @@ import com.flowpilot.app.permission.CapabilityManager
 import com.flowpilot.app.permission.ShizukuState
 import com.flowpilot.app.permission.PermissionKind
 import com.flowpilot.app.permission.requiredPermissions
+import com.flowpilot.app.camera.cameraRuntimePermissions
+import com.flowpilot.app.camera.hasCameraRuntimePermissions
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.permission.CapabilityStatus
 import com.flowpilot.app.permission.shouldShowMiuiAutostartHint
@@ -69,6 +71,10 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
     var showBackgroundLocationDialog by remember { mutableStateOf(false) }
     var calendarGranted by remember { mutableStateOf(CapabilityManager(context).hasCalendarPermission()) }
     val required = remember(rule) { rule?.let(::requiredPermissions).orEmpty() }
+    val rules by vm.automations.collectAsState()
+    // Asked for only once a rule actually uses FlowPilot's camera.
+    val cameraUsed = remember(rules) { rules.any { PermissionKind.CAMERA in requiredPermissions(it.rule) } }
+    var cameraGranted by remember { mutableStateOf(context.hasCameraRuntimePermissions()) }
 
     LaunchedEffect(Unit) {
         vm.refreshPermissions()
@@ -83,6 +89,7 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
                 vm.refreshPermissions()
                 overlayGranted = Settings.canDrawOverlays(context)
                 calendarGranted = CapabilityManager(context).hasCalendarPermission()
+                cameraGranted = context.hasCameraRuntimePermissions()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -101,6 +108,11 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
 
     val calendarLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         calendarGranted = CapabilityManager(context).hasCalendarPermission()
+        vm.refreshPermissions()
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        cameraGranted = context.hasCameraRuntimePermissions()
         vm.refreshPermissions()
     }
 
@@ -344,7 +356,16 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
                         }
                     }
                 }
-                if (show(null)) {
+                if (show(PermissionKind.CAMERA) && (forRule || cameraUsed)) {
+                    PermissionCard(
+                        stringResource(R.string.perms_camera_title),
+                        stringResource(R.string.perms_camera_desc),
+                        cameraGranted,
+                    ) {
+                        cameraLauncher.launch(cameraRuntimePermissions())
+                    }
+                }
+                if (show(PermissionKind.OVERLAY)) {
                     PermissionCard(
                         stringResource(R.string.perms_overlay_title),
                         stringResource(R.string.perms_overlay_desc),

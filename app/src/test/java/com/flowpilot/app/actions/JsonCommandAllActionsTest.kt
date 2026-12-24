@@ -18,6 +18,9 @@ class JsonCommandAllActionsTest {
         ActionType.DND_ON, ActionType.DND_OFF,
         ActionType.SOUND_PROFILE_NORMAL, ActionType.SOUND_PROFILE_VIBRATE, ActionType.SOUND_PROFILE_SILENT,
         ActionType.OPEN_DIALER,
+        ActionType.BLUETOOTH_TOGGLE, ActionType.NFC_TOGGLE, ActionType.BATTERY_SAVER_TOGGLE, ActionType.DARK_THEME_TOGGLE,
+        ActionType.AUTO_ROTATE_TOGGLE, ActionType.DND_TOGGLE, ActionType.MOBILE_DATA_TOGGLE, ActionType.WIFI_TOGGLE,
+        ActionType.HOTSPOT_TOGGLE, ActionType.AIRPLANE_MODE_TOGGLE, ActionType.AUTO_BRIGHTNESS_TOGGLE, ActionType.LOCATION_TOGGLE,
         ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF,
         ActionType.WIFI_ON, ActionType.WIFI_OFF,
         ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF,
@@ -39,7 +42,7 @@ class JsonCommandAllActionsTest {
             ActionType.LAUNCH_APP, ActionType.OPEN_URL, ActionType.HTTP_WEBHOOK, ActionType.COPY_TO_CLIPBOARD,
             ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER, ActionType.SEND_SMS,
             ActionType.DRAFT_SMS, ActionType.SET_SCREEN_BRIGHTNESS, ActionType.FORCE_STOP_APP,
-            ActionType.DISMISS_NOTIFICATION, ActionType.SET_VARIABLE, ActionType.SET_RULE_ENABLED,
+            ActionType.DISMISS_NOTIFICATION, ActionType.SET_VARIABLE, ActionType.SET_RULE_ENABLED, ActionType.TAKE_PHOTO,
         )
         assertThat(noParameters.intersect(parameterized)).isEmpty()
         assertThat(noParameters + parameterized + ActionType.EXECUTE_JSON_COMMAND)
@@ -144,6 +147,9 @@ class JsonCommandAllActionsTest {
             Triple(ActionType.FORCE_STOP_APP, """{"package":"com.example.app"}""", ActionParameters(forceStopPackage = "com.example.app")),
             Triple(ActionType.DISMISS_NOTIFICATION, """{"scope":"ALL_FROM_PACKAGE"}""", ActionParameters(dismissScope = com.flowpilot.app.data.model.NotificationDismissScope.ALL_FROM_PACKAGE)),
             Triple(ActionType.DISMISS_NOTIFICATION, """{}""", ActionParameters()),
+            Triple(ActionType.TAKE_PHOTO, """{"camera":"FRONT","method":"PHONE_CAMERA"}""", ActionParameters(photoCamera = com.flowpilot.app.data.model.PhotoCamera.FRONT, photoMethod = com.flowpilot.app.data.model.PhotoMethod.PHONE_CAMERA)),
+            Triple(ActionType.TAKE_PHOTO, "{}", ActionParameters()),
+            Triple(ActionType.TAKE_PHOTO, """{"camera":"FRONT","mirror":true}""", ActionParameters(photoCamera = com.flowpilot.app.data.model.PhotoCamera.FRONT, photoMirror = true)),
             Triple(ActionType.OPEN_URL, """{"url":"https://example.com/path"}""", ActionParameters(url = "https://example.com/path")),
             Triple(ActionType.DIAL_NUMBER, """{"number":"+15551234567"}""", ActionParameters(phoneNumber = "+15551234567")),
             Triple(ActionType.CALL_NUMBER, """{"number":"+15551234567"}""", ActionParameters(phoneNumber = "+15551234567")),
@@ -188,6 +194,7 @@ class JsonCommandAllActionsTest {
 
     @Test fun parameterizedActionsRejectInvalidRangesAndValues() {
         val cases = listOf(
+            ActionType.TAKE_PHOTO to """{"camera":"SIDE"}""", ActionType.TAKE_PHOTO to """{"method":"VOLUME_KEY"}""", ActionType.TAKE_PHOTO to """{"mirror":"yes"}""",
             ActionType.VIBRATE to """{"pattern":"unknown"}""", ActionType.VIBRATE to """{"durationMs":79}""",
             ActionType.VIBRATE to """{"durationMs":801}""", ActionType.VIBRATE to """{"amplitude":0}""", ActionType.VIBRATE to """{"amplitude":256}""",
             ActionType.PLAY_SOUND to """{"preset":"unknown"}""", ActionType.PLAY_SOUND to """{"durationMs":999}""",

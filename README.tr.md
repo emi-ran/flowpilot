@@ -109,7 +109,7 @@ flowchart LR
 ```
 
 ### Günlük Hayattan Senaryolar:
-- 🌙 **Gece Rutini:** Saat 23:30 olduğunda ➔ *Eğer cihaz şarjdaysa* ➔ Sessiz profile geç, Rahatsız Etmeyin'i aç ve parlaklığı %10'a düşür.
+- 🌙 **Gece sessize al:** Saat 23:00 olduğunda ➔ *Rahatsız Etmeyin ve sessiz modu aç*, 07:00'de ikisini de kapat.
 - 🔋 **Tam Şarj Uyarısı:** Cihaz şarjdayken pil %100 dolduğunda ➔ *Bildirim* göster ve uyarı sesi çal.
 - 🔕 **Ters Çevir ve Sustur:** Telefon masaya yüzüstü konulduğunda ➔ *Hafif bir titreşim onayıyla* Rahatsız Etmeyin modunu aktif et.
 
@@ -121,22 +121,22 @@ Günlük yaşamınızı anında kolaylaştıracak yerleşik şablonlarla hemen b
 
 | Reçete | Tetikleyici | Başlıca Eylemler |
 | :--- | :--- | :--- |
-| 🌙 **Gece Rutini** | Saat 23:30 olduğunda | Koyu Temayı açar, Sessiz profile geçer, DND modunu açar, parlaklığı %10 yapar |
-| 🔋 **Tam Pil Koruması** | Pil %100'e ulaştığında | Çevrimdışı sesli şarjdan çıkarma uyarısı seslendirir ve bildirim gönderir |
-| ⚡ **Acil Pil Tasarrufu** | Pil şarjda değilken %15 altına düştüğünde | Pil Tasarrufunu açar, Bluetooth'u kapatır, parlaklığı %15 yapar, Koyu Temaya geçer |
-| ☀️ **Sabah Uyanışı** | Şarjdan çekilince VEYA ekran açılınca (hafta içi 05:00–10:00) | DND'yi kapatır, sesi normale alır, parlaklığı %70 yapar |
-| 🌙 **Gece Sessizliği** | 23:00 zamanlaması VEYA ekran kapanınca (22:00–08:00) | DND'yi açar, ses profilini sessize alır, medya sesini %20'ye indirir |
-| 🚗 **Sabah Yola Çıkış** | Ev Wi-Fi'si kaybolunca VEYA şarjdan çekilince (06:00–10:00) | Mobil Veriyi açar, sesi normale alır, medya sesini %80 yapar |
-| 🎯 **Odak / Çalışma Modu** | Hafta içi 09:00, ev Wi-Fi'sinde değilken | DND'yi açar ve sesi titreşime alır |
-| 🌃 **Gece Ekran Kısma** | 00:00–06:00 arası ekran açılınca ve pil %60 altındaysa | Parlaklığı %10'a düşürür, Koyu Temayı açar |
-| 🔕 **Ters Çevir ve Sustur** | Telefon yüzüstü konulduğunda | Çift sensör doğrulamasıyla (Yakınlık + Yerçekimi Z-ekseni) DND modunu titreşimle açar |
-| 🔦 **Sallayarak Fener Aç/Kapat** | Cihaz sağlam sallandığında | Kamera flaşını dokunsal geri bildirimle açar veya kapatır |
-| 🎬 **Sinema / Gece Okuma** | Ortam ışığı < 5 lüks olduğunda | Parlaklığı minimuma indirir ve sistemi Koyu Temaya geçirir |
-| 🚗 **Evden Çıkış Modu** | Ev Wi-Fi bağlantısı koptuğunda | Mobil Veriyi açar (Shizuku), Normal zil sesine geçer, medya sesini %80 yapar |
-| 🏠 **Eve Giriş Modu** | Ev Wi-Fi ağına bağlanıldığında | Mobil Veriyi kapatır (Shizuku) ve ekran parlaklığını %50 yapar |
-| 📍 **SMS Acil Konum Yanıtlayıcı** | Gizli kelimeli SMS geldiğinde | Konumu açar ve konum alınabilirse bağlantıyı SMS ile yanıtlar; konum alınması garanti değildir |
-| 🎧 **Kulaklık Müzik Başlatma** | Kulaklık bağlandığında (kablolu, USB veya Bluetooth) | Medya oynatmayı başlatır |
-| ⏸️ **Kulaklık Müzik Duraklatma** | Son kulaklık çıkarıldığında | Medya oynatmayı duraklatır |
+| 🌙 **Gece sessize al** | 23:00 ve 07:00 | Gece DND ve sessiz; sabah ikisi de kapanır |
+| 🔕 **Ters çevirince sessize al** | Telefon yüzüstü veya yüzü yukarı çevrilince | DND kısa titreşimle açılır; yukarı çevirince kapanır |
+| 🎧 **Kulaklık takınca müziği başlat** | Kulaklık bağlanınca veya kesilince | Bağlanınca oynatır, kesilince duraklatır |
+| 🚗 **Arabaya binince müziği başlat** | Seçilen Bluetooth cihazı bağlanınca | Medya sesi %80 ve oynat |
+| 🎯 **İş saatlerinde rahatsız etme** | Hafta içi 09:00 ve 18:00 | Mesaide DND ve titreşim; sonrasında normal ses |
+| 🚪 **Evden Çıkış** | Seçilen Wi-Fi bağlantısı kopunca | Mobil veri açılır (Shizuku), normal ses, medya sesi %80 |
+| 🏠 **Eve Varış** | Seçilen Wi-Fi ağına bağlanınca | Mobil veri kapanır (Shizuku), parlaklık %50 |
+| 🔄 **Video izlerken ekranı döndür** | Seçilen uygulama açılınca veya kapanınca | Uygulamadayken otomatik döndürme açık, dışında kapalı |
+| 🔦 **Açık kalan feneri kapat** | Fener 10 dakika açık kalınca | Feneri kapatır |
+| 🔦 **Sallayınca feneri aç/kapat** | Cihaz sağlam sallanınca | Feneri çift titreşimle açar veya kapatır |
+| 📸 **Arkaya çift dokununca ekran görüntüsü al** | Telefonun arkasına iki kez vurunca | Ekran görüntüsü alır (Shizuku) |
+| ⚡ **Pil azalınca tasarrufa geç** | Pil şarjda değilken %15 altına inince | Pil Tasarrufu ve koyu tema açılır, parlaklık %15, Bluetooth kapanır |
+| 🔋 **Pil dolunca haber ver** | Şarjdayken pil %100 olunca | Bildirim gösterir ve ses çalar |
+| 📶 **Açık kalan hotspot'u kapat** | Erişim noktası 60 dakika açık kalınca | Erişim noktasını kapatır (Shizuku) |
+| 🆘 **SMS ile telefonumu bul** | FINDMYPHONE içeren SMS | Kilit açılana kadar en yüksek seste alarm, fener açık |
+| 📍 **SMS gelince konumumu gönder** | Seçtiğiniz göndericiden anahtar kelimeli SMS | Konumu açar ve konum alınabilirse bağlantıyı SMS ile yanıtlar; konum alınması garanti değildir |
 
 ---
 
@@ -145,7 +145,7 @@ Günlük yaşamınızı anında kolaylaştıracak yerleşik şablonlarla hemen b
 ### 1. Tetikleyiciler (Olaylar)
 FlowPilot zengin bir donanım, radyo ve sistem olayı yelpazesini dinler:
 
-Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştirebilir (örneğin Uygulama açıldı VEYA Wi-Fi bağlandı). Oluştur/Düzenle ekranında tetikleyici ekleyebilir, kaldırabilir ve sıralayabilirsiniz. Tüm kaynaklar ortak kural bekleme süresini ve aynı sıralı eylemleri kullanır; geçmiş eşleşen kaynağı gösterir. Eski tek tetikleyicili kurallar ve JSON biçimi korunur.
+Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştirebilir (örneğin Uygulama açıldı VEYA Wi-Fi bağlandı). Oluştur/Düzenle ekranında tetikleyici ekleyip kaldırabilirsiniz. Tüm kaynaklar ortak kural bekleme süresini ve aynı sıralı eylemleri kullanır; geçmiş eşleşen kaynağı gösterir. Eski tek tetikleyicili kurallar ve JSON biçimi korunur.
 
 - 📱 **Uygulama Döngüsü:** Seçilen uygulamanın açılması veya kapanması (düşük maliyetli `UsageStatsManager` geçişleri).
 - 🔌 **Güç & Pil:** Şarja takılma / çıkarılma, pil seviyesinin belirlenen yüzdenin üstüne çıkması veya altına inmesi.
@@ -156,11 +156,13 @@ Bir kural en fazla beş bağımsız tetikleyiciyi VEYA mantığıyla birleştire
   - **Mobil ağ türü değişti (Android 12+):** Önceki ve yeni türü seçin (2G, 3G, LTE, 5G NSA, 5G SA veya her iki 5G modu). Telefon izniyle etkin veri SIM kartını izler; kararlı değişiklikler Android 16+ Shizuku erişim noktası eylemlerini tetikleyebilir. Operatör, ikincil NR kanalı boşta olsa bile NSA gösterebilir.
   - **Cihaz durumları** tetikleyici veya koşul olabilir (Wi-Fi, mobil veri, uçak modu, Android 16+ erişim noktası, NFC, Pil Tasarrufu, otomatik parlaklık, koyu tema, otomatik döndürme, konum, ses seviyesi, parlaklık, ekran zaman aşımı ve kilit durumu dahil). Örneğin Erişim noktası açıldığında tetikleyicisini seçip Wi-Fi açık mı kontrol ederek Wi-Fi'ı kapatabilirsiniz. Erişim noktası takibi Android 16 ve üzerindeki Wi-Fi paylaşımını izler. Değiştirmek için Shizuku gerekir. Ses ve parlaklık için desteklenen en yakın basamaklar kullanılır. Motor başlatıldığında mevcut durum tekrar tetiklenmez.
   - **Adlandırılmış Haritalar bağlantıları** yer işaretini, yapılandırılmış konum bilgisini veya tek Android adres eşleşmesini kullanır. Kaydetmeden önce adres eşleşmesini kontrol edin.
-  - **Wi-Fi açıldı/kapatıldı** bir ağa bağlanılmasa bile çalışır. Yeni otomasyonlarda tetikleyici ve eylem seçin veya hazır bir senaryo kullanın. Koşullarda eşleşen tetikleyici durumları gizlenir. Alan koşulları yakın zamanda alınmış hassas konum gerektirir.
+  - **Wi-Fi açıldı/kapatıldı** bir ağa bağlanılmasa bile çalışır. Yeni otomasyonlarda tetikleyici ve eylem seçin veya hazır bir senaryo kullanın. Koşullarda eşleşen tetikleyici durumları, tetikleyiciler iki yönü de kapsamıyorsa gizlenir. Alan koşulları yakın zamanda alınmış hassas konum gerektirir.
+  - **Gruplu seçiciler:** Aynı ayarın veya olayın seçenekleri (aç/kapat/durumu değiştir, bağlanınca/bağlantı kesilince, zil modları) tek satırdadır; seçmek için satıra dokunun. İki yönlü tetikleyicilerde **İkisinde de** her ikisini birden ekler. Aramaya `wifi kapat` yazınca doğrudan o seçenek gelir.
 - 🎧 **Kulaklık:** Kablolu, USB ve Bluetooth ses çıkışları için kulaklık bağlandı / çıkarıldı. İlk kulaklık çıkışı göründüğünde ve sonuncusu kaldırıldığında tetiklenir (ek cihazlar ve dahili hoparlör yok sayılır); izin gerekmez ve açılışta eski durum tekrar işlenmez.
 - 🔄 **Sensörler & Hareket:**
   - **Cihazı Çevirme:** Yüzüstü masaya konma veya tekrar çevrilme (Yakınlık + Yerçekimi Z-ekseni, 500ms kararlılık filtresi).
-  - **Sallama:** Tetik ayarlarındaki kural bazlı güç kaydırıcısı (6–32 m/s²); tek sallama tek tetik üretir.
+  - **Arkaya çift dokunma:** Telefonun arkasına hızlıca iki dokunuş; güç kaydırıcısı ve **Dene** düğmesi vardır. Yalnız ekran açıkken dinler ve jiroskop gerektirir.
+  - **Sallama:** Tetik ayarlarındaki kural bazlı güç kaydırıcısı (6–60 m/s²) ve kaydetmeden önce sallamanın yeterli olup olmadığını canlı gösteren **Dene** düğmesi; tek sallama tek tetik üretir.
   - **Ortam Işığı:** Lüks değerinin belirlenen sınırın altına düşmesi veya üstüne çıkması.
 - 📍 **Donanım Coğrafi Çit (Geofence):** Google Play Services `GeofencingClient` ile belirlenen alana giriş/çıkış. Boşta CPU wake-lock kullanmaz; yeniden başlatmada kaybolmayan 50 olaylık kalıcı kuyruk kullanır. Güncel geçiş koordinatları konum şablonlarında kullanılır; eski koordinatlar yerine yeni konum alınır veya değerler boş bırakılır.
   - **Yer bul** ile adres arayın, yakındaki sonuçlara öncelik verin veya bir Google Haritalar işaretçisi yapıştırın. Android paylaşım menüsünden FlowPilot’u seçtikten sonra giriş veya çıkış tetikleyicisinde **Paylaşılan Haritalar bağlantısını kullan** seçeneğine dokunun. Kaydetmeden önce bir sonuç seçin. Elle koordinat girişi de kullanılabilir.
@@ -200,11 +202,13 @@ Kural eksikse Kaydet, geçersiz tetikleyici veya eylemi işaretleyip neyin düze
 - 🌐 **Bağlantı Kontrolü (Shizuku ile):** Wi-Fi, Mobil Veri, Uçak Modu, Bluetooth, GPS Konum ve Wi-Fi Erişim Noktası (Android 16+) açma/kapatma.
 - 🖥️ **Ekran & Sistem:** El Feneri açma/kapatma, Koyu Tema (Shizuku), Ekranı Otomatik Döndürme, Otomatik parlaklık, Parlaklık seviyesi, Ekranı Kilitleme (Shizuku), Pil Tasarrufu (Shizuku veya `WRITE_SECURE_SETTINGS`), NFC (Shizuku) ve Uygulamayı Zorla Durdurma (Shizuku).
 - 🔊 **Ses & Uyarılar:** Rahatsız Etmeyin (DND) açma/kapatma, Ses Profilleri (Normal / Titreşim / Sessiz), Medya, Bildirim ve Alarm Sesi (%0–100), Ses Çalma (Bildirim, alarm kanalında Alarm, Zil sesi veya Özel ses; 1–60 sn, isteğe bağlı kilit açılınca durdurma), Titreşim Şablonları (Tek darbe, Çift dokunuş, Uyarı, Kalp atışı, Üçlü dokunuş, SOS) ve Bildirim Gösterme. Her ses seviyesi eyleminin kuralda ayrı kaydedilen bir yüzdesi vardır. Cihazın minimum seviyesi ve kademeleri uygulanabilir değerleri sınırlar; minimumun altındaki istekler veya sistemden geri okuma uyuşmazlıkları başarısız olarak bildirilir. Bazı cihazlarda bildirim ve zil sesi birbirine bağlı olabilir.
+- 🔁 **Durum değiştirme:** Wi-Fi, Bluetooth, NFC, mobil veri, Uçak modu, erişim noktası, Konum, Koyu tema, otomatik döndürme, otomatik parlaklık, Pil Tasarrufu ve Rahatsız Etmeyin için durum değiştirme eylemi de vardır: açıksa kapatır, kapalıysa açar. Mevcut durum okunamazsa hiçbir şey değiştirilmez.
 - 🎵 **Medya Kontrolleri:** Oynat, duraklat, oynat/duraklat, sonraki veya önceki parça; isteğe bağlı olarak belirli bir medya uygulaması hedeflenebilir. Medya oturumlarına erişim için bildirim erişimi gerekir; kullanılabilirlik oynatıcıya bağlıdır.
 - 🔔 **Bildirimi Kapat:** Alınan bildirimle tetiklenen kurallarda o bildirimi veya aynı uygulamanın tüm etkin bildirimlerini kapatır. Bildirim erişimi ve bağlı dinleyici gerekir; bildirim anahtarı geçici bir olay değeridir, saklanmaz veya günlüğe yazılmaz; kaldırma istenir ancak doğrulanmaz. Bu eylemi kullanan kuralda Bildirim alındığında tetikleyicisi bulunmalıdır.
 - 🎵 **Şarkı ara veya aç:** Spotify ya da YouTube Music'te şarkı adına göre arayın veya desteklenen şarkı bağlantısını seçili uygulamada açın. Her iki alanda `${notification.text}` gibi tetikleyici değişkenleri kullanılabilir; çözümlenen bağlantı seçilen servise uygun olmalıdır. YouTube Music bağlantılarının başındaki ve sonundaki boşluklar doğrulamadan önce temizlenir. Otomatik oynatma garanti değildir; davranış oynatıcıya, hesaba ve Android arka plan kısıtlarına bağlıdır.
   Düzenleyici, yüklü olmayan veya devre dışı müzik uygulamalarını belirtir; kaydetmek ve elle çalıştırmak için seçili uygulama yüklü ve etkin olmalıdır.
 - 📸 **Ekran zaman aşımı ve ekran görüntüsü:** Ekran zaman aşımını ayarlayın (15 sn ile 10 dk arası) veya ekran görüntüsü alın (Shizuku; tamamlanma durumu doğrulanamaz).
+- 📷 **Fotoğraf çek:** Arka veya ön kamera. **Otomatik**, Shizuku ile telefonun kamera uygulamasını, o yoksa veya yeni fotoğraf çıkmazsa FlowPilot'un kendi kamerasını kullanır; iki yöntem tek başına da seçilebilir. FlowPilot kamerası Kamera ve Diğer uygulamaların üzerinde göster izinlerini ister, çalışırken her zaman önizleme gösterir ve `Pictures/FlowPilot` klasörüne kaydeder. Telefonun kilidi açık olmalıdır. Telefon kamerası yöntemi yeni fotoğrafı dahili depolamadaki `DCIM` klasöründe arar. FlowPilot'un ön kamerasında, ön izleme ile kaydedilen fotoğrafın aynalı olup olmayacağını bir aynalama anahtarı belirler (varsayılan kapalı).
 - 🗣️ **Çevrimdışı Seslendirme (TTS):** Cihazın yerleşik TTS motoruyla metinleri sesli olarak okuyun (konuşma hızı ayarlı). Ses seçicide **Sistem varsayılanı** (telefonun çevrimdışı TTS sesi veya en iyi çevrimdışı yedek) bulunur ve örnek metin seçili sesin dilinde önizlenir. Şablonlarda `${notification.text|stripPrefix:"tts"|trim}`, `${sms.otp}`, `${call.state}` ve `${batteryPercent}` gibi tetikleyici verileri kullanılabilir; ses ihtiyaç anında sentezlenir ve önbelleğe alınır.
 - ⏱️ **Saat & Sayaç:** İsteğe bağlı değişkenli etiket ve tekrar günleriyle sistem alarmı kurma veya zamanlayıcı başlatma (1 sn – 24 saat). Onay ekranı, alarmın gerçekten kurulması ve kapatıldıktan sonra silinmesi Saat uygulamasına bağlıdır.
 - 📅 **Takvim etkinliği:** Seçilen yazılabilir takvimde değişken destekli bilgilerle, isteğe bağlı günlük, haftalık, aylık veya yıllık tekrar ve dört hafta öncesine kadar hazır veya özel hatırlatma içeren etkinlik oluşturun. Her tetikleme yeni bir etkinlik veya seri oluşturur; hatırlatma ve eşitleme takvim sağlayıcısına bağlıdır. Takvim izinleri ve açık seçim gereklidir.
@@ -265,6 +269,7 @@ FlowPilot kullanıcı gizliliğine tavizsiz bir bağlılıkla tasarlanmıştır:
 FlowPilot hassas izinleri yalnızca açık otomasyon özelliklerini yerine getirebilmek için talep eder:
 - `QUERY_ALL_PACKAGES`: Android 11+ sürümlerinde Uygulama Tetikleyici ve Uygulama Açıcı listelerini gösterebilmek için gereklidir.
 - `SYSTEM_ALERT_WINDOW`: Arka plan otomasyonlarının diğer uygulamaları açmasına yardımcı olabilen isteğe bağlı özel erişimdir. Diğer uygulamaların üzerine çizime de izin verir; Android veya cihaz kısıtlamaları açmayı yine engelleyebilir ve oynatma garanti değildir.
+- `CAMERA` (Android 9 ve altında ayrıca `WRITE_EXTERNAL_STORAGE`): yalnızca FlowPilot kamerasıyla Fotoğraf çek için istenir; bu yöntem `SYSTEM_ALERT_WINDOW` da gerektirir. Gizli çekim yoktur.
 - **Bildirim erişimi:** Bildirim tetikleyicileri ile medya oturumu tetikleyicileri ve kontrolleri için gereklidir; Android bildirim erişimi ayarlarında FlowPilot'a izin verin.
 - `RECEIVE_SMS` & `SEND_SMS`: Yalnızca SMS tetikleyicisi ve doğrudan SMS gönderme eylemlerinde kullanılır.
 - `ACCESS_BACKGROUND_LOCATION`: Google Play Services geofence takibini (`GeofencingClient`) ve kullanıcı tarafından yapılandırılan konum şablonlarını destekler; pil tüketimi cihaza ve koşullara bağlıdır.
@@ -394,6 +399,6 @@ FlowPilot, **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** kapsamında 
   <b>Android Güç Kullanıcıları için ❤️ ile Geliştirildi</b>
 </div>
 
-Akış seçenekleri devam etmeden önce bekleyebilir, eğer/değilse koşulunu değerlendirebilir ve yeni tetiklemenin bekleyen akışı yeniden başlatmasını seçebilir. Hotspot ve el feneri durumlarında sürme süresi ayarlanabilir. Bekleyen akışlar geçmişten iptal edilebilir. Değilse eylemleri kuralın eylem ayarlarını paylaşır; tetikleyici değişiklikleri sürme sürelerini sıfırlar.
+Düzenleyicinin **Yap** bölümünde **Bekle** devam etmeden önce dakika ve saniye kadar duraklatır ve tetikleyici tekrar olursa süreyi baştan başlatabilir; **Eğer / değilse** o anda koşulları kontrol edip **O zaman** ya da **Değilse** eylemlerini çalıştırır. İki tarafta da kullanılan bir eylem tek ayar kümesini paylaşır. Hotspot ve el feneri tetikleyicilerinin sürme süresi kendi kartındadır; tetikleyici değişiklikleri bu süreleri sıfırlar. Bekleyen akışlar geçmişten iptal edilebilir.
 
 Mevcut kuralların JSON içeriği kural ayrıntılarından incelenip düzenlenebilir. Eylem gecikmeleri önceki eylem tamamlandıktan sonra başlar ve birbirine eklenir. Değişken seçici kullanılabilir yer tutucuları kaynaklarına göre gruplar.

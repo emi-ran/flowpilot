@@ -53,7 +53,16 @@ class ShizukuShell private constructor() : ShizukuShellCompatible {
 
     private fun userServiceArgs(): Shizuku.UserServiceArgs = Shizuku.UserServiceArgs(
         ComponentName(BuildConfig.APPLICATION_ID, CommandUserService::class.java.name),
-    ).daemon(false).tag("flowpilot-command").version(BuildConfig.VERSION_CODE).debuggable(BuildConfig.DEBUG).processNameSuffix("command")
+    ).daemon(false).tag("flowpilot-command").version(serviceVersion()).debuggable(BuildConfig.DEBUG).processNameSuffix("command")
+
+    /**
+     * Shizuku keeps a running service while this number is unchanged. The install time differs for
+     * every build, also one with the same versionCode.
+     */
+    private fun serviceVersion(): Int = appContext?.let { context ->
+        runCatching { (context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime / 1000).toInt() }
+            .getOrNull()?.takeIf { it > 0 }
+    } ?: BuildConfig.VERSION_CODE
 
     /**
      * Clears bind state and unbinds the Shizuku UserService (remove=true) so the

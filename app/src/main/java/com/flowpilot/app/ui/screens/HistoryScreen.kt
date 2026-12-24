@@ -540,6 +540,11 @@ internal fun ActionDiagnosticReason.labelRes(): Int = when (this) {
     ActionDiagnosticReason.VOLUME_PERMISSION_REQUIRED -> R.string.history_diagnostic_volume_permission_required
     ActionDiagnosticReason.VOLUME_BELOW_MINIMUM -> R.string.history_diagnostic_volume_below_minimum
     ActionDiagnosticReason.SYSTEM_COMMAND_FAILED -> R.string.history_diagnostic_system_command_failed
+    ActionDiagnosticReason.CAMERA_PERMISSION_REQUIRED -> R.string.history_diagnostic_camera_permission
+    ActionDiagnosticReason.OVERLAY_PERMISSION_REQUIRED -> R.string.history_diagnostic_overlay_permission
+    ActionDiagnosticReason.CAMERA_UNAVAILABLE -> R.string.history_diagnostic_camera_unavailable
+    ActionDiagnosticReason.SCREEN_LOCKED -> R.string.history_diagnostic_screen_locked
+    ActionDiagnosticReason.PHOTO_NOT_SAVED -> R.string.history_diagnostic_photo_not_saved
     ActionDiagnosticReason.STATE_UNAVAILABLE -> R.string.history_diagnostic_state_unavailable
     ActionDiagnosticReason.STATE_MISMATCH -> R.string.history_diagnostic_state_mismatch
     ActionDiagnosticReason.TARGET_APP_UNAVAILABLE -> R.string.history_diagnostic_target_app_unavailable

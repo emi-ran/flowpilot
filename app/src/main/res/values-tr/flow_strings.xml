@@ -1,18 +1,23 @@
 <resources>
-    <string name="flow_options">Akış seçenekleri</string>
-    <string name="flow_wait_minutes">Devam etmeden önce bekle (dakika)</string>
-    <string name="flow_restart">Yeniden tetiklenince baştan başlat</string>
+    <string name="flow_minutes_label">dk</string>
+    <string name="flow_seconds_label">sn</string>
+    <string name="flow_part_minutes">%1$d dk</string>
+    <string name="flow_part_seconds">%1$d sn</string>
+    <string name="flow_restart">Tekrar olursa süreyi baştan başlat</string>
     <string name="flow_branch">Eğer / değilse</string>
-    <string name="flow_add_branch">Eğer / değilse ekle</string>
+    <string name="flow_wait">Bekle</string>
+    <string name="flow_wait_title">%1$s bekle</string>
+    <string name="flow_remove_wait">Beklemeyi kaldır</string>
+    <string name="flow_if">Eğer</string>
+    <string name="flow_then">O zaman</string>
     <string name="flow_else">Değilse</string>
     <string name="flow_remove">Kaldır</string>
-    <string name="flow_add_else">Değilse eylemi ekle</string>
-    <string name="flow_shared_parameters">Değilse eylemleri bu kuralın eylem ayarlarını paylaşır.</string>
+    <string name="flow_remove_if">Eğer / değilse bölümünü kaldır</string>
+    <string name="flow_remove_if_message">Değilse eylemleri silinir. O zaman eylemleri kalır.</string>
+    <string name="flow_if_needs_condition">Eğer bölümüne koşul ekle ya da Eğer / değilse bölümünü kaldır.</string>
+    <string name="flow_same_settings">Ayarlar O zaman bölümüyle aynı</string>
+    <string name="flow_hold_minutes">Sürme süresi (dakika)</string>
+    <string name="flow_hold_summary">%1$d dk boyunca</string>
     <string name="flow_delay_explanation">Önceki eylem tamamlandıktan sonra bekler. Bekleme süreleri birbirine eklenir.</string>
-    <string name="flow_hold_minutes">%1$s: sürme süresi (dakika)</string>
-    <string name="flow_remove_branch">Koşullu dalı kaldır</string>
     <string name="flow_pending">Bekleyen akışlar</string>
-    <string name="flow_summary_wait">Bekleme: %1$d dk</string>
-    <string name="flow_summary_branch">Eğer / değilse etkin</string>
-    <string name="flow_summary_hold">Süreli tetikleyici</string>
 </resources>

@@ -21,6 +21,7 @@ object RuleDiagnostics {
             ActionType.SET_SCREEN_BRIGHTNESS -> "percent=${rule.screenBrightnessPercent}"
             ActionType.VIBRATE -> "pattern=${rule.vibrationPattern.name}, durationMs=${rule.vibrationDurationMs}, amplitude=${rule.vibrationAmplitude}"
             ActionType.PLAY_SOUND -> "preset=${rule.soundPreset.name}, durationMs=${rule.soundDurationMs}, stopOnUnlock=${rule.soundStopOnUnlock}"
+            ActionType.TAKE_PHOTO -> "camera=${rule.photoCamera.name}, method=${rule.photoMethod.name}, mirror=${rule.photoMirror}"
             ActionType.LAUNCH_APP -> rule.launchPackage.takeIf { it.isNotBlank() }?.let { "package=$it" }
             ActionType.FORCE_STOP_APP -> rule.forceStopPackage.takeIf { it.isNotBlank() }?.let { "package=$it" }
             ActionType.MEDIA_PLAY, ActionType.MEDIA_PAUSE, ActionType.MEDIA_TOGGLE,

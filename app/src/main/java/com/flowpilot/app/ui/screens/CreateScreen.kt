@@ -5,6 +5,12 @@
 
 package com.flowpilot.app.ui.screens
 
+import com.flowpilot.app.ui.components.AddButton
+import com.flowpilot.app.ui.components.CollapsibleSection
+import com.flowpilot.app.ui.components.EditorBottomBar
+import com.flowpilot.app.ui.components.rememberLeaveGuard
+import com.flowpilot.app.ui.components.hasUnsavedChanges
+import androidx.compose.material.icons.filled.MoreVert
 import com.flowpilot.app.data.model.*
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -67,6 +73,7 @@ import androidx.compose.material.icons.filled.Tune
 import kotlinx.coroutines.launch
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.AutomationPreset
+import com.flowpilot.app.data.model.withApp
 import com.flowpilot.app.data.model.ConditionCombinator
 import com.flowpilot.app.data.model.ConditionNode
 import com.flowpilot.app.data.model.ConditionType
@@ -110,6 +117,7 @@ import com.flowpilot.app.analysis.AutomationConflict
 import com.flowpilot.app.analysis.AutomationConflictAnalyzer
 import com.flowpilot.app.ui.components.ConflictWarningDialog
 import com.flowpilot.app.ui.components.rememberCalendarSelectionState
+import com.flowpilot.app.ui.components.InsetCard
 
 @Composable
 fun CreateScreen(
@@ -120,7 +128,6 @@ fun CreateScreen(
     showConflictWarning: Boolean = true,
     done: () -> Unit,
 ) {
-    BackHandler(onBack = done)
     val context = LocalContext.current
     val view = LocalView.current
     val musicAppAvailable = rememberMusicAppAvailability()
@@ -129,6 +136,7 @@ fun CreateScreen(
     val scope = rememberCoroutineScope()
     val actionValidationTarget = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     var validationRequest by remember { mutableIntStateOf(0) }
+    var presetRequirement by remember { mutableStateOf<com.flowpilot.app.data.model.PresetRequirement?>(null) }
     var actionValidationVisible by remember { mutableStateOf(false) }
     val existingRules by vm.automations.collectAsState()
     var pendingConflicts by remember { mutableStateOf<List<AutomationConflict>>(emptyList()) }
@@ -161,7 +169,6 @@ fun CreateScreen(
     var flipScreenOffDetection by remember { mutableStateOf(false) }
     var conditions by remember { mutableStateOf(emptyList<RuleCondition>()) }
     var conditionTree by remember { mutableStateOf<ConditionNode?>(null) }
-    var showConditionPicker by remember { mutableStateOf(false) }
     var notificationTitle by remember { mutableStateOf("FlowPilot") }
     val defaultNotificationBody = stringResource(R.string.default_notification_body)
     var notificationBody by remember { mutableStateOf(defaultNotificationBody) }
@@ -176,6 +183,9 @@ fun CreateScreen(
     var soundName by remember { mutableStateOf("") }
     var soundDurationMs by remember { mutableIntStateOf(3_000) }
     var soundStopOnUnlock by remember { mutableStateOf(false) }
+    var photoCamera by remember { mutableStateOf(com.flowpilot.app.data.model.PhotoCamera.BACK) }
+    var photoMethod by remember { mutableStateOf(com.flowpilot.app.data.model.PhotoMethod.AUTOMATIC) }
+    var photoMirror by remember { mutableStateOf(false) }
     var launchPackage by remember { mutableStateOf("") }
     var launchAppName by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
@@ -228,6 +238,7 @@ fun CreateScreen(
     }
     var lightLux by remember { mutableIntStateOf(50) }
     var shakeThreshold by remember { mutableFloatStateOf(com.flowpilot.app.data.model.Automation.DEFAULT_SHAKE_THRESHOLD) }
+    var tapStrength by remember { mutableFloatStateOf(com.flowpilot.app.data.model.Automation.DEFAULT_TAP_STRENGTH) }
     var screenBrightnessPercent by remember { mutableIntStateOf(50) }
     var forceStopPackage by remember { mutableStateOf("") }
     var forceStopAppName by remember { mutableStateOf("") }
@@ -264,6 +275,8 @@ fun CreateScreen(
         onReorder = onReorderActions,
     )
     var editingActionIndex by remember { mutableStateOf<Int?>(null) }
+    // Whether the action picker edits the Otherwise list instead of the Then list.
+    var pickingOtherwise by remember { mutableStateOf(false) }
     var pkg by remember { mutableStateOf("") }
     var appName by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
@@ -280,23 +293,24 @@ fun CreateScreen(
         (triggerItems.firstOrNull() as? TriggerDefinition.Notification)?.let { it.notificationTitleFilter.isNotEmpty() || it.notificationMessageFilter.isNotEmpty() || it.notificationTitleMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS || it.notificationMessageMatchMode != com.flowpilot.app.data.model.NotificationMatchMode.CONTAINS } == true ||
         (triggerItems.firstOrNull() as? TriggerDefinition.Schedule)?.intervalMinutes != null
     ) TriggerDefinitions(items = triggerItems) else null
+    val allActions = ruleActions(actions, flow)
     val invalidAction = when {
-                                    ActionType.CREATE_CALENDAR_EVENT in actions && (!calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) || !com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis)) -> ActionType.CREATE_CALENDAR_EVENT
-                                    ActionType.LAUNCH_APP in actions && launchPackage.isEmpty() -> ActionType.LAUNCH_APP
-                                    ActionType.FORCE_STOP_APP in actions && forceStopPackage.isEmpty() -> ActionType.FORCE_STOP_APP
-                                    ActionType.OPEN_URL in actions && !isWebUrl(url) -> ActionType.OPEN_URL
-                                    ActionType.MUSIC_SEARCH in actions && (!musicAppAvailable(musicAppPackage) || !MusicLinkValidator.isSupportedPackage(musicAppPackage) || musicQuery.isBlank()) -> ActionType.MUSIC_SEARCH
-                                    ActionType.MUSIC_PLAY_LINK in actions && (!musicAppAvailable(musicAppPackage) || !MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)) -> ActionType.MUSIC_PLAY_LINK
-                                    ActionType.HTTP_WEBHOOK in actions && (!isWebUrl(webhookUrl) || WebhookExecutor.validateHeaders(webhookHeaders) != null) -> ActionType.HTTP_WEBHOOK
-                                    ActionType.EXECUTE_JSON_COMMAND in actions && (jsonCommandSource.isBlank() || jsonCommandSource.length > com.flowpilot.app.actions.TemplateRenderer.MAX_TEMPLATE_LENGTH) -> ActionType.EXECUTE_JSON_COMMAND
-                                    ActionType.PLAY_SOUND in actions && soundPreset == SoundPreset.CUSTOM && soundUri.isEmpty() -> ActionType.PLAY_SOUND
-                                    ActionType.SPEAK_TEXT in actions && !canSaveTtsConfiguration(ttsText, ttsSpeechRate, ttsAudioFileName, triggerItems.map { it.event }, ttsManager) -> ActionType.SPEAK_TEXT
-                                    ActionType.DIAL_NUMBER in actions && phoneNumber.trim().isEmpty() -> ActionType.DIAL_NUMBER
-                                    ActionType.CALL_NUMBER in actions && phoneNumber.trim().isEmpty() -> ActionType.CALL_NUMBER
-                                    ActionType.SEND_SMS in actions && (smsRecipient.isBlank() || smsMessage.isBlank()) -> ActionType.SEND_SMS
-                                    ActionType.DRAFT_SMS in actions && smsRecipient.isBlank() && smsMessage.isBlank() -> ActionType.DRAFT_SMS
-                                    ActionType.DISMISS_NOTIFICATION in actions && triggerItems.none { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED } -> ActionType.DISMISS_NOTIFICATION
-                                    ActionType.COPY_TO_CLIPBOARD in actions && com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) != null -> ActionType.COPY_TO_CLIPBOARD
+                                    ActionType.CREATE_CALENDAR_EVENT in allActions && (!calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) || !com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis)) -> ActionType.CREATE_CALENDAR_EVENT
+                                    ActionType.LAUNCH_APP in allActions && launchPackage.isEmpty() -> ActionType.LAUNCH_APP
+                                    ActionType.FORCE_STOP_APP in allActions && forceStopPackage.isEmpty() -> ActionType.FORCE_STOP_APP
+                                    ActionType.OPEN_URL in allActions && !isWebUrl(url) -> ActionType.OPEN_URL
+                                    ActionType.MUSIC_SEARCH in allActions && (!musicAppAvailable(musicAppPackage) || !MusicLinkValidator.isSupportedPackage(musicAppPackage) || musicQuery.isBlank()) -> ActionType.MUSIC_SEARCH
+                                    ActionType.MUSIC_PLAY_LINK in allActions && (!musicAppAvailable(musicAppPackage) || !MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)) -> ActionType.MUSIC_PLAY_LINK
+                                    ActionType.HTTP_WEBHOOK in allActions && (!isWebUrl(webhookUrl) || WebhookExecutor.validateHeaders(webhookHeaders) != null) -> ActionType.HTTP_WEBHOOK
+                                    ActionType.EXECUTE_JSON_COMMAND in allActions && (jsonCommandSource.isBlank() || jsonCommandSource.length > com.flowpilot.app.actions.TemplateRenderer.MAX_TEMPLATE_LENGTH) -> ActionType.EXECUTE_JSON_COMMAND
+                                    ActionType.PLAY_SOUND in allActions && soundPreset == SoundPreset.CUSTOM && soundUri.isEmpty() -> ActionType.PLAY_SOUND
+                                    ActionType.SPEAK_TEXT in allActions && !canSaveTtsConfiguration(ttsText, ttsSpeechRate, ttsAudioFileName, triggerItems.map { it.event }, ttsManager) -> ActionType.SPEAK_TEXT
+                                    ActionType.DIAL_NUMBER in allActions && phoneNumber.trim().isEmpty() -> ActionType.DIAL_NUMBER
+                                    ActionType.CALL_NUMBER in allActions && phoneNumber.trim().isEmpty() -> ActionType.CALL_NUMBER
+                                    ActionType.SEND_SMS in allActions && (smsRecipient.isBlank() || smsMessage.isBlank()) -> ActionType.SEND_SMS
+                                    ActionType.DRAFT_SMS in allActions && smsRecipient.isBlank() && smsMessage.isBlank() -> ActionType.DRAFT_SMS
+                                    ActionType.DISMISS_NOTIFICATION in allActions && triggerItems.none { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED } -> ActionType.DISMISS_NOTIFICATION
+                                    ActionType.COPY_TO_CLIPBOARD in allActions && com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) != null -> ActionType.COPY_TO_CLIPBOARD
                                     else -> null
                                 }
     val actionValidationMessage = when (invalidAction) {
@@ -344,6 +358,7 @@ fun CreateScreen(
         flipScreenOffDetection = t.flipScreenOffDetection
         lightLux = t.lightLux
         shakeThreshold = t.shakeThreshold
+        tapStrength = t.tapStrength
         smsSenderFilter = t.smsSenderFilter
         smsMatchMode = t.smsMatchMode
         smsKeyword = t.smsKeyword
@@ -356,6 +371,7 @@ fun CreateScreen(
         geofenceRadiusMeters = t.geofenceRadiusMeters
         conditions = t.conditions
         conditionTree = t.conditionTree?.let { simplifyConditionTree(it) }
+        flow = t.flow ?: com.flowpilot.app.data.model.RuleFlow()
         actions = t.effectiveActions
         actionDelays = t.effectiveActionDelays
         cooldownMinutes = t.cooldownMinutes
@@ -372,6 +388,9 @@ fun CreateScreen(
         soundName = t.soundName
         soundDurationMs = t.soundDurationMs
         soundStopOnUnlock = t.soundStopOnUnlock
+        photoCamera = t.photoCamera
+        photoMethod = t.photoMethod
+        photoMirror = t.photoMirror
         launchPackage = t.launchPackage
         launchAppName = t.launchAppName
         url = t.url
@@ -408,17 +427,23 @@ fun CreateScreen(
 
         val localizedPresetTitle = context.getString(preset.titleRes)
         name = localizedPresetTitle
-        if (wifiSsid == "Ev Wi-Fi") {
-            wifiSsid = context.getString(R.string.preset_home_wifi_placeholder)
-        }
         if (preset.id == "preset_sms_location_responder") {
             smsKeyword = context.getString(R.string.preset_sms_location_keyword)
+            // Save reads the keyword from the trigger, not from the field above.
+            triggerItems = triggerItems.map {
+                if (it is TriggerDefinition.Sms) it.copy(smsKeyword = smsKeyword) else it
+            }
             smsMessage = context.getString(R.string.preset_sms_location_message)
         }
         if (preset.id == "preset_full_battery") {
             notificationTitle = context.getString(R.string.preset_full_battery_notif_title)
             notificationBody = context.getString(R.string.preset_full_battery_notif_body)
         }
+
+        actionValidationVisible = false
+        presetRequirement = preset.requirement
+        // Opens and scrolls to the field the preset left for the user.
+        if (presetRequirement != null) validationRequest++
 
         scope.launch {
             snackbarHostState.showSnackbar(context.getString(R.string.preset_applied_snackbar, localizedPresetTitle))
@@ -469,6 +494,7 @@ fun CreateScreen(
                                 JsonRuleImportOutcome.Reason.NOT_CREATE_RULE -> R.string.import_json_error_not_create_rule
                                 JsonRuleImportOutcome.Reason.INVALID_PARAMETERS -> R.string.import_json_error_invalid_parameters
                                 JsonRuleImportOutcome.Reason.MAX_RULES_REACHED -> R.string.import_json_error_max_rules
+                                JsonRuleImportOutcome.Reason.REDACTED_VALUES -> R.string.import_json_error_redacted
                                 JsonRuleImportOutcome.Reason.UNKNOWN -> R.string.import_json_error_unknown
                             }
                             importJsonError = context.getString(resId)
@@ -489,28 +515,19 @@ fun CreateScreen(
     if (showForceStopApps) AppPicker(select = { p, n -> forceStopPackage = p; forceStopAppName = n; showForceStopApps = false }, selectedPackage = forceStopPackage, onDismiss = { showForceStopApps = false })
     if (showMediaTargetApps) AppPicker(select = { p, _ -> mediaTargetPackage = p; showMediaTargetApps = false }, selectedPackage = mediaTargetPackage, onDismiss = { showMediaTargetApps = false })
     val excludedConditions = remember(triggerItems) { correspondingConditions(triggerItems) }
-    if (showConditionPicker) {
-        ConditionPickerDialog(
-            excluded = excludedConditions,
-            onAdd = { cond ->
-                conditions = conditions + cond
-                showConditionPicker = false
-            },
-            onDismiss = { showConditionPicker = false },
-        )
-    }
     if (showActions) {
-        val currentSelected = editingActionIndex?.let { if (it < actions.size) actions[it] else null }
+        val list = if (pickingOtherwise) flow.elseActions else actions
         ActionPicker(
-            selected = currentSelected,
-            unavailable = actions.toSet(),
+            selected = editingActionIndex?.let { list.getOrNull(it) },
+            unavailable = list.toSet(),
             select = { chosen ->
-                val idx = editingActionIndex
-                if (idx != null && idx < actions.size) {
-                    actions = actions.mapIndexed { i, a -> if (i == idx) chosen else a }
+                val idx = editingActionIndex?.takeIf { it < list.size }
+                val next = if (idx != null) list.mapIndexed { i, a -> if (i == idx) chosen else a } else list + chosen
+                if (pickingOtherwise) {
+                    flow = flow.copy(elseActions = next)
                 } else {
-                    actions = actions + chosen
-                    actionDelays = actionDelays + 0
+                    if (idx == null) actionDelays = actionDelays + 0
+                    actions = next
                 }
                 showActions = false
                 editingActionIndex = null
@@ -552,22 +569,22 @@ fun CreateScreen(
     }
 
     if (showRunConfirm) {
-        val hasDirectCall = actions.any { it == ActionType.CALL_NUMBER }
+        val hasDirectCall = allActions.any { it == ActionType.CALL_NUMBER }
         val runConfirmDesc = stringResource(R.string.test_run_now_confirm_desc)
         val warning = if (hasDirectCall) stringResource(R.string.test_run_now_warning_call) else ""
         AlertDialog(
             onDismissRequest = { showRunConfirm = false },
             title = { Text(stringResource(R.string.test_run_now_confirm_title)) },
             text = {
-                val invalidMusicLink = ActionType.MUSIC_PLAY_LINK in actions && !MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)
-                val musicWarning = if (actions.any { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK }) stringResource(R.string.music_template_manual_warning) else ""
-                Text(if (ActionType.CREATE_CALENDAR_EVENT in actions && !calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName)) stringResource(R.string.calendar_selection_required) else if (ActionType.CREATE_CALENDAR_EVENT in actions && !com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis)) stringResource(R.string.calendar_invalid_range) else if (actions.any { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK } && !musicAppAvailable(musicAppPackage)) stringResource(R.string.music_app_unavailable) else if (invalidMusicLink) stringResource(R.string.music_link_invalid) else "$runConfirmDesc$warning$musicWarning")
+                val invalidMusicLink = ActionType.MUSIC_PLAY_LINK in allActions && !MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)
+                val musicWarning = if (allActions.any { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK }) stringResource(R.string.music_template_manual_warning) else ""
+                Text(if (ActionType.CREATE_CALENDAR_EVENT in allActions && !calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName)) stringResource(R.string.calendar_selection_required) else if (ActionType.CREATE_CALENDAR_EVENT in allActions && !com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis)) stringResource(R.string.calendar_invalid_range) else if (allActions.any { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK } && !musicAppAvailable(musicAppPackage)) stringResource(R.string.music_app_unavailable) else if (invalidMusicLink) stringResource(R.string.music_link_invalid) else "$runConfirmDesc$warning$musicWarning")
             },
             confirmButton = {
                 TextButton({
                     showRunConfirm = false
                     val currentFormRule = Automation(
-                        flow = normalizedFlow(flow, actions),
+                        flow = normalizedFlow(flow),
                         id = newRuleId,
                         name = name.ifBlank { "New automation" },
                         enabled = true,
@@ -612,6 +629,9 @@ fun CreateScreen(
                         soundName = soundName,
                         soundDurationMs = soundDurationMs,
                         soundStopOnUnlock = soundStopOnUnlock,
+                        photoCamera = photoCamera,
+                        photoMethod = photoMethod,
+                        photoMirror = photoMirror,
                         launchPackage = launchPackage,
                         launchAppName = launchAppName,
                         url = url,
@@ -652,6 +672,7 @@ fun CreateScreen(
                         clipboardText = clipboardText,
                         lightLux = lightLux,
                         shakeThreshold = shakeThreshold,
+                        tapStrength = tapStrength,
                         screenBrightnessPercent = screenBrightnessPercent,
                         forceStopPackage = forceStopPackage,
                         forceStopAppName = forceStopAppName,
@@ -672,7 +693,7 @@ fun CreateScreen(
                             snackbarHostState.showSnackbar(msg)
                         }
                     }
-                }, enabled = (ActionType.CREATE_CALENDAR_EVENT !in actions || (calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) && com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis))) && (actions.none { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK } || musicAppAvailable(musicAppPackage)) && (ActionType.MUSIC_PLAY_LINK !in actions || MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink))) {
+                }, enabled = (ActionType.CREATE_CALENDAR_EVENT !in allActions || (calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) && com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis))) && (allActions.none { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK } || musicAppAvailable(musicAppPackage)) && (ActionType.MUSIC_PLAY_LINK !in allActions || MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink))) {
                     Text(stringResource(R.string.btn_run_now))
                 }
             },
@@ -682,8 +703,307 @@ fun CreateScreen(
         )
     }
 
+    // What Save would store from the form; the trigger fields all live in triggerItems.
+    fun editorDraft() = Automation(
+        id = "",
+        createdAt = 0,
+        name = name,
+        flow = normalizedFlow(flow),
+        label = label.trim().take(Automation.MAX_LABEL_LENGTH),
+        triggerDefinitions = triggerItems.takeIf { it.isNotEmpty() }?.let { TriggerDefinitions(items = it) },
+        actions = actions,
+        actionDelays = actions.indices.map { actionDelays.getOrElse(it) { 0 } },
+        cooldownMinutes = cooldownMinutes,
+        conditions = conditions,
+        conditionTree = conditionTree,
+        mediaTargetPackage = mediaTargetPackage,
+        musicAppPackage = musicAppPackage,
+        musicQuery = musicQuery,
+        musicLink = musicLink,
+        notificationTitle = notificationTitle,
+        notificationBody = notificationBody,
+        vibrationPattern = vibrationPattern,
+        vibrationDurationMs = vibrationDurationMs,
+        vibrationAmplitude = vibrationAmplitude,
+        mediaVolumePercent = mediaVolumePercent,
+        notificationVolumePercent = notificationVolumePercent,
+        alarmVolumePercent = alarmVolumePercent,
+        soundPreset = soundPreset,
+        soundUri = soundUri,
+        soundName = soundName,
+        soundDurationMs = soundDurationMs,
+        soundStopOnUnlock = soundStopOnUnlock,
+        photoCamera = photoCamera,
+        photoMethod = photoMethod,
+        photoMirror = photoMirror,
+        launchPackage = launchPackage,
+        launchAppName = launchAppName,
+        url = url,
+        alarmHour = alarmHour,
+        alarmMinute = alarmMinute,
+        alarmMessage = alarmMessage,
+        alarmDays = alarmDays,
+        calendarAccountName = calendarAccountName,
+        calendarAccountType = calendarAccountType,
+        calendarName = calendarName,
+        calendarTitle = calendarTitle,
+        calendarDescription = calendarDescription,
+        calendarLocation = calendarLocation,
+        calendarStartMillis = calendarStartMillis,
+        calendarEndMillis = calendarEndMillis,
+        calendarRepeat = calendarRepeat,
+        calendarReminderMinutes = calendarReminderMinutes,
+        timerDurationSeconds = timerDurationSeconds,
+        timerMessage = timerMessage,
+        webhookMethod = webhookMethod,
+        webhookUrl = webhookUrl,
+        webhookHeaders = webhookHeaders,
+        webhookBody = webhookBody,
+        webhookTimeoutSeconds = webhookTimeoutSeconds,
+        jsonCommandSource = jsonCommandSource,
+        ttsText = ttsText,
+        ttsVoiceName = ttsVoiceName,
+        ttsSpeechRate = ttsSpeechRate,
+        ttsAudioFileName = ttsAudioFileName,
+        phoneNumber = phoneNumber.trim(),
+        smsRecipient = smsRecipient.trim(),
+        smsMessage = smsMessage,
+        clipboardText = clipboardText,
+        screenBrightnessPercent = screenBrightnessPercent,
+        forceStopPackage = forceStopPackage,
+        forceStopAppName = forceStopAppName,
+        dismissScope = dismissScope,
+    )
+    val untouchedDraft = remember { editorDraft() }
+    val leave = rememberLeaveGuard({ tileSlot != null || hasUnsavedChanges(untouchedDraft, editorDraft()) }, done)
+    BackHandler(onBack = leave)
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            EditorBottomBar {
+                Button(
+                    onClick = {
+                        if (cooldownMinutes < 0) {
+                            android.widget.Toast.makeText(context, R.string.cooldown_invalid, android.widget.Toast.LENGTH_LONG).show()
+                            return@Button
+                        }
+                        if (flow.hasEmptyBranch()) {
+                            android.widget.Toast.makeText(context, R.string.flow_if_needs_condition, android.widget.Toast.LENGTH_LONG).show()
+                            return@Button
+                        }
+                        if (presetRequirement?.let { triggerItems.any(it::isMissing) } == true) {
+                            validationRequest++
+                            return@Button
+                        }
+                        if (hasIncompleteCondition(conditions, conditionTree) || hasIncompleteCondition(emptyList(), flow.branch)) {
+                            android.widget.Toast.makeText(context, R.string.condition_incomplete, android.widget.Toast.LENGTH_LONG).show()
+                            return@Button
+                        }
+                        val valid = triggerItems.isNotEmpty() && triggerItems.all { it.isValidTriggerDefinition() } &&
+                            (ActionType.CREATE_CALENDAR_EVENT !in allActions || (calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) && com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis))) &&
+                            (ActionType.LAUNCH_APP !in allActions || launchPackage.isNotEmpty()) &&
+                            (ActionType.FORCE_STOP_APP !in allActions || forceStopPackage.isNotEmpty()) &&
+                            (ActionType.OPEN_URL !in allActions || isWebUrl(url)) &&
+                            (allActions.none { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK } || musicAppAvailable(musicAppPackage)) &&
+                            (ActionType.MUSIC_SEARCH !in allActions || (MusicLinkValidator.isSupportedPackage(musicAppPackage) && musicQuery.isNotBlank())) &&
+                            (ActionType.MUSIC_PLAY_LINK !in allActions || MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)) &&
+                            (ActionType.HTTP_WEBHOOK !in allActions || (isWebUrl(webhookUrl) && WebhookExecutor.validateHeaders(webhookHeaders) == null)) &&
+                            (ActionType.EXECUTE_JSON_COMMAND !in allActions || (jsonCommandSource.isNotBlank() && jsonCommandSource.length <= com.flowpilot.app.actions.TemplateRenderer.MAX_TEMPLATE_LENGTH)) &&
+                            (ActionType.PLAY_SOUND !in allActions || soundPreset != SoundPreset.CUSTOM || soundUri.isNotEmpty()) &&
+                            (ActionType.SPEAK_TEXT !in allActions || canSaveTtsConfiguration(ttsText, ttsSpeechRate, ttsAudioFileName, triggerItems.map { it.event }, ttsManager)) &&
+                            (ActionType.DIAL_NUMBER !in allActions && ActionType.CALL_NUMBER !in allActions || phoneNumber.trim().isNotEmpty()) &&
+                            (ActionType.SEND_SMS !in allActions || (smsRecipient.trim().isNotEmpty() && smsMessage.trim().isNotEmpty())) &&
+                            (ActionType.DRAFT_SMS !in allActions || (smsRecipient.trim().isNotEmpty() || smsMessage.trim().isNotEmpty())) &&
+                            (ActionType.DISMISS_NOTIFICATION !in allActions || triggerItems.any { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED }) &&
+                            (ActionType.COPY_TO_CLIPBOARD !in allActions || com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) == null) &&
+                            actions.isNotEmpty()
+                        if (!valid) {
+                            if (triggerItems.isEmpty() || triggerItems.any { !it.isValidTriggerDefinition() }) {
+                                validationRequest++
+                            } else {
+                                actionValidationVisible = true
+                                view.announceForAccessibility(context.getString(actionValidationMessage))
+                                scope.launch {
+                                    androidx.compose.runtime.withFrameNanos { }
+                                    actionValidationTarget.bringIntoView()
+                                }
+                            }
+                            return@Button
+                        }
+                        actionValidationVisible = false
+                        val finalName = name.ifBlank {
+                            automaticAutomationName(
+                                context = context,
+                                trigger = event,
+                                actions = actions,
+                                appName = appName,
+                                appPackage = pkg,
+                                scheduledMinute = scheduledMinute,
+                                batteryLevel = batteryLevel,
+                                wifiSsid = wifiSsid,
+                                bluetoothDeviceName = bluetoothDeviceName,
+                                bluetoothDeviceAddress = bluetoothDeviceAddress,
+                                nfcTagId = nfcTagId.trim(),
+                                notificationAppName = notificationAppName,
+                                notificationAppPackage = notificationAppPackage,
+                                lightLux = lightLux,
+                                geofenceName = geofenceName,
+                                geofenceRadiusMeters = geofenceRadiusMeters,
+                                intervalMinutes = intervalMinutes,
+                                windowStartMinute = windowStartMinute,
+                                windowEndMinute = windowEndMinute,
+                            )
+                        }
+                        val conflictCandidate = Automation(
+                            flow = normalizedFlow(flow),
+                            id = newRuleId,
+                            name = finalName,
+                            triggerEvent = event,
+                        triggerDefinitions = triggerDefinitions,
+                            appPackage = pkg,
+                            scheduledMinute = scheduledMinute,
+                            scheduledDays = scheduledDays,
+                            intervalMinutes = intervalMinutes,
+                            windowStartMinute = windowStartMinute,
+                            windowEndMinute = windowEndMinute,
+                            batteryLevel = batteryLevel,
+                            wifiSsid = wifiSsid,
+                            bluetoothDeviceAddress = bluetoothDeviceAddress,
+                            nfcTagId = nfcTagId.trim(),
+                            notificationAppPackage = notificationAppPackage,
+                            notificationKeyword = notificationKeyword,
+                            mediaTriggerPackage = mediaTriggerPackage,
+                            mediaTargetPackage = mediaTargetPackage,
+                            conditions = conditions,
+                            conditionTree = conditionTree,
+                            lightLux = lightLux,
+                            shakeThreshold = shakeThreshold,
+                            tapStrength = tapStrength,
+                            smsSenderFilter = smsSenderFilter.trim(),
+                            smsMatchMode = smsMatchMode,
+                            smsKeyword = smsKeyword.trim(),
+                            geofenceLatitude = geofenceLatitude,
+                            geofenceLongitude = geofenceLongitude,
+                            geofenceRadiusMeters = geofenceRadiusMeters,
+                            action = actions.firstOrNull() ?: ActionType.NFC_ON,
+                            actions = actions,
+                            createdAt = System.currentTimeMillis(),
+                        )
+                        val saveRule = {
+                            vm.addRule(
+                                name = finalName,
+                                triggerEvent = event,
+                        triggerDefinitions = triggerDefinitions,
+                                appPackage = pkg,
+                                appName = appName,
+                                actions = actions,
+                                actionDelays = actionDelays,
+                                cooldownMinutes = cooldownMinutes,
+                                flow = normalizedFlow(flow),
+                                label = label,
+                                flipScreenOffDetection = flipScreenOffDetection,
+                                scheduledMinute = scheduledMinute,
+                                scheduledDays = scheduledDays,
+                                batteryLevel = batteryLevel,
+                                wifiSsid = wifiSsid,
+                                bluetoothDeviceAddress = bluetoothDeviceAddress,
+                                bluetoothDeviceName = bluetoothDeviceName,
+                                nfcTagId = nfcTagId.trim(),
+                                notificationAppPackage = notificationAppPackage,
+                                notificationAppName = notificationAppName,
+                                notificationKeyword = notificationKeyword,
+                                mediaTriggerPackage = mediaTriggerPackage,
+                                mediaTargetPackage = mediaTargetPackage,
+                                musicAppPackage = musicAppPackage,
+                                musicQuery = musicQuery,
+                                musicLink = musicLink,
+                                conditions = conditions,
+                                conditionTree = conditionTree,
+                                notificationTitle = notificationTitle,
+                                notificationBody = notificationBody,
+                                vibrationPattern = vibrationPattern,
+                                vibrationDurationMs = vibrationDurationMs,
+                                vibrationAmplitude = vibrationAmplitude,
+                                mediaVolumePercent = mediaVolumePercent,
+                                notificationVolumePercent = notificationVolumePercent,
+                                alarmVolumePercent = alarmVolumePercent,
+                                soundPreset = soundPreset,
+                                soundUri = soundUri,
+                                soundName = soundName,
+                                soundDurationMs = soundDurationMs,
+                                soundStopOnUnlock = soundStopOnUnlock,
+                                photoCamera = photoCamera,
+                                photoMethod = photoMethod,
+                                photoMirror = photoMirror,
+                                launchPackage = launchPackage,
+                                launchAppName = launchAppName,
+                                url = url,
+                                ttsText = ttsText,
+                                ttsVoiceName = ttsVoiceName,
+                                ttsSpeechRate = ttsSpeechRate,
+                                ttsAudioFileName = ttsAudioFileName,
+                                alarmHour = alarmHour,
+                                alarmMinute = alarmMinute,
+                                alarmMessage = alarmMessage,
+                                alarmDays = alarmDays,
+                                calendarAccountName = calendarAccountName,
+                                calendarAccountType = calendarAccountType,
+                                calendarName = calendarName,
+                                calendarTitle = calendarTitle,
+                                calendarDescription = calendarDescription,
+                                calendarLocation = calendarLocation,
+                                calendarStartMillis = calendarStartMillis,
+                                calendarEndMillis = calendarEndMillis,
+                                calendarRepeat = calendarRepeat,
+                                calendarReminderMinutes = calendarReminderMinutes,
+                                timerDurationSeconds = timerDurationSeconds,
+                                timerMessage = timerMessage,
+                                webhookMethod = webhookMethod,
+                                webhookUrl = webhookUrl,
+                                webhookHeaders = webhookHeaders,
+                                webhookBody = webhookBody,
+                                webhookTimeoutSeconds = webhookTimeoutSeconds,
+                                jsonCommandSource = jsonCommandSource,
+                                phoneNumber = phoneNumber.trim(),
+                                smsSenderFilter = smsSenderFilter.trim(),
+                                smsMatchMode = smsMatchMode,
+                                smsKeyword = smsKeyword.trim(),
+                                smsRecipient = smsRecipient.trim(),
+                                smsMessage = smsMessage,
+                                clipboardText = clipboardText,
+                                lightLux = lightLux,
+                                shakeThreshold = shakeThreshold,
+                                tapStrength = tapStrength,
+                                screenBrightnessPercent = screenBrightnessPercent,
+                                forceStopPackage = forceStopPackage,
+                                forceStopAppName = forceStopAppName,
+                                dismissScope = dismissScope,
+                                geofenceName = geofenceName,
+                                geofenceLatitude = geofenceLatitude,
+                                geofenceLongitude = geofenceLongitude,
+                                geofenceRadiusMeters = geofenceRadiusMeters,
+                                ruleId = newRuleId,
+                                onSaved = { tileSlot?.let { addRuleTile(context, it, newRuleId, finalName, tileIcon) } },
+                            )
+                            done()
+                        }
+                        val conflicts = AutomationConflictAnalyzer.analyze(conflictCandidate, existingRules.map { it.rule })
+                        if (conflicts.isEmpty()) saveRule()
+                        else {
+                            pendingCandidate = conflictCandidate
+                            pendingSave = saveRule
+                            pendingConflicts = conflicts
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    enabled = triggerItems.isNotEmpty() && actions.isNotEmpty(),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Text(stringResource(R.string.btn_save))
+                }
+            }
+        },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(
@@ -700,132 +1020,45 @@ fun CreateScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                 },
-                navigationIcon = { IconButton(done) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
+                navigationIcon = { IconButton(leave) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) } },
+                actions = {
+                    if (actions.isNotEmpty() && triggerItems.isNotEmpty()) {
+                        IconButton({ showRunConfirm = true }) {
+                            Icon(Icons.Default.PlayArrow, stringResource(R.string.btn_test), tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                    var showMenu by remember { mutableStateOf(false) }
+                    Box {
+                        IconButton({ showMenu = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.content_desc_more_options)) }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.presets_banner_title)) },
+                                leadingIcon = { Icon(Icons.Default.GridView, null) },
+                                onClick = { showMenu = false; showPresets = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.import_json_entry_title)) },
+                                leadingIcon = { Icon(Icons.Default.DataObject, null) },
+                                onClick = { showMenu = false; importJsonError = null; showImportJson = true },
+                            )
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         Column(
             Modifier
                 .fillMaxSize()
-                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
         ) {
             var showAdvanced by remember { mutableStateOf(false) }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Card(
-                    onClick = { showPresets = true },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Default.GridView,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = stringResource(R.string.presets_banner_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(R.string.presets_banner_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                Card(
-                    onClick = {
-                        importJsonError = null
-                        showImportJson = true
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Default.DataObject,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        Column {
-                            Text(
-                                text = stringResource(R.string.import_json_entry_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = stringResource(R.string.import_json_entry_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-            }
 
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 16.dp)
                     .bringIntoViewOnFocusOrChange(name),
                 shape = RoundedCornerShape(16.dp),
                 label = { Text(stringResource(R.string.automation_name_label)) },
@@ -840,7 +1073,7 @@ fun CreateScreen(
                     if (extraTriggers > 0) " +$extraTriggers" else ""
                 val doText = actions.map { it.localizedLabel() }.joinToString(", ")
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                 ) {
@@ -856,9 +1089,25 @@ fun CreateScreen(
 
             SectionHeader(
                 title = stringResource(R.string.section_when),
-                modifier = Modifier.padding(top = 10.dp, bottom = 10.dp),
+                modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
             )
-            com.flowpilot.app.ui.components.TriggerListEditor(triggerItems, validationRequest) { updated ->
+            com.flowpilot.app.ui.components.TriggerListEditor(holdMinutes = flow.holdMinutes, onHoldChange = { index, minutes ->
+                val holds = MutableList(triggerItems.size) { flow.holdMinutes.getOrElse(it) { 0 } }
+                holds[index] = minutes
+                flow = flow.copy(holdMinutes = holds)
+            }, items = triggerItems, validationRequest = validationRequest,
+                isMissing = { presetRequirement?.isMissing(it) == true }) { changed ->
+                var updated = changed
+                presetRequirement?.let { requirement ->
+                    if (!requirement.appliesTo(changed)) presetRequirement = null
+                    else if (requirement.choice == com.flowpilot.app.data.model.PresetChoice.APP) {
+                        // One pick covers both triggers and the condition.
+                        com.flowpilot.app.data.model.pickedApp(triggerItems, changed)?.let { app ->
+                            updated = changed.withApp(app)
+                            flow = flow.copy(branch = flow.branch?.withApp(app))
+                        }
+                    }
+                }
                 if (updated != triggerItems) flow = flow.copy(holdMinutes = emptyList())
                 triggerItems = updated
                 if (updated.isEmpty()) return@TriggerListEditor
@@ -882,6 +1131,7 @@ fun CreateScreen(
                     mediaTriggerPackage = first.mediaTriggerPackage
                     flipScreenOffDetection = first.flipScreenOffDetection
                     shakeThreshold = first.shakeThreshold
+                    tapStrength = first.tapStrength
                     lightLux = first.lightLux
                     smsSenderFilter = first.smsSenderFilter
                     smsMatchMode = first.smsMatchMode
@@ -895,33 +1145,24 @@ fun CreateScreen(
             SectionHeader(
                 title = stringResource(R.string.section_conditions_title),
                 hint = stringResource(R.string.section_conditions_hint),
-                modifier = Modifier.padding(top = 26.dp, bottom = 10.dp),
+                modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
             )
 
-            ConditionsSection(
-                excludedConditions = excludedConditions,
-                conditions = conditions,
-                conditionTree = conditionTree,
-                onAddCondition = { showConditionPicker = true },
-                onRemoveCondition = { index ->
-                    conditions = conditions.filterIndexed { i, _ -> i != index }
-                },
-                onUpdateCondition = { index, updated ->
-                    conditions = conditions.mapIndexed { i, c -> if (i == index) updated else c }
-                },
-                onTreeChange = { tree ->
-                    conditionTree = tree
+            ConditionListEditor(
+                root = conditionRoot(conditions, conditionTree),
+                excluded = excludedConditions,
+                onChange = { root ->
                     // Legacy readers/exports keep a flat list; the tree stays authoritative when present.
-                    conditions = tree?.flattenConditions().orEmpty()
+                    val (flat, tree) = storedConditions(conditionTree, root)
+                    conditions = flat
+                    conditionTree = tree
                 },
             )
-
-            FlowOptions(flow = flow, onChange = { flow = it }, triggers = triggerItems, configuredActions = actions)
 
             if (actions.size > 1) {
                 SectionHeader(
                     title = stringResource(R.string.section_do, actions.size),
-                    modifier = Modifier.padding(top = 26.dp, bottom = 10.dp),
+                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
@@ -942,33 +1183,31 @@ fun CreateScreen(
             } else {
                 SectionHeader(
                     title = stringResource(if (actions.isEmpty()) R.string.section_do_empty else R.string.section_do_single),
-                    modifier = Modifier.padding(top = 26.dp, bottom = 10.dp),
+                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
                 )
             }
 
-            if (actionValidationVisible && actions.isEmpty()) {
-                Text(stringResource(actionValidationMessage), color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.bringIntoViewRequester(actionValidationTarget))
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                actions.forEachIndexed { index, act ->
-                    key(act) {
-                        if (actionValidationVisible && act == invalidAction) {
-                            Text(stringResource(actionValidationMessage), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.bringIntoViewRequester(actionValidationTarget))
-                        }
-                        ActionCardItem(
+            val actionCard: @Composable (Int, ActionType, Boolean) -> Unit = { index, act, otherwise ->
+                if (actionValidationVisible && act == invalidAction && (!otherwise || act !in actions)) {
+                    Text(stringResource(actionValidationMessage), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.bringIntoViewRequester(actionValidationTarget))
+                }
+                ActionCardItem(
                             index = index,
+                            showDelay = !otherwise,
+                            reorderable = !otherwise && actions.size > 1,
+                            removable = otherwise || actions.size > 1,
+                            settingsNote = if (otherwise && act in actions && act.hasSettingsCard()) stringResource(R.string.flow_same_settings) else null,
                             action = act,
-                            delaySeconds = actionDelays.getOrElse(index) { 0 },
-                            totalActions = actions.size,
+                            delaySeconds = if (otherwise) 0 else actionDelays.getOrElse(index) { 0 },
+                            totalActions = if (otherwise) flow.elseActions.size else actions.size,
                             triggerEvents = triggerItems.map { it.event },
-                            cardModifier = Modifier.actionDragTarget(index, reorderState).then(
+                            cardModifier = (if (otherwise) Modifier else Modifier.actionDragTarget(index, reorderState)).then(
                                 if (actionValidationVisible && act == invalidAction) Modifier.border(1.dp, MaterialTheme.colorScheme.error, RoundedCornerShape(18.dp)) else Modifier),
-                            dragModifier = Modifier.actionDragHandle({ index }, reorderState),
-                            isDragging = reorderState.draggedIndex == index,
-                            onMoveUp = if (index > 0) { { onReorderActions(index, index - 1) } } else null,
-                            onMoveDown = if (index < actions.size - 1) { { onReorderActions(index, index + 1) } } else null,
+                            dragModifier = if (otherwise) Modifier else Modifier.actionDragHandle({ index }, reorderState),
+                            isDragging = !otherwise && reorderState.draggedIndex == index,
+                            onMoveUp = if (!otherwise && index > 0) { { onReorderActions(index, index - 1) } } else null,
+                            onMoveDown = if (!otherwise && index < actions.size - 1) { { onReorderActions(index, index + 1) } } else null,
                             onDelayChange = { newDelay ->
                                 val safeDelay = newDelay.coerceIn(0, 300)
                                 val currentList = actionDelays.toMutableList()
@@ -978,11 +1217,16 @@ fun CreateScreen(
                             },
                             onChangeAction = {
                                 editingActionIndex = index
+                                pickingOtherwise = otherwise
                                 showActions = true
                             },
                             onRemoveAction = {
-                                actions = actions.filterIndexed { i, _ -> i != index }
-                                actionDelays = actionDelays.filterIndexed { i, _ -> i != index }
+                                if (otherwise) {
+                                    flow = flow.copy(elseActions = flow.elseActions.filterIndexed { i, _ -> i != index })
+                                } else {
+                                    actions = actions.filterIndexed { i, _ -> i != index }
+                                    actionDelays = actionDelays.filterIndexed { i, _ -> i != index }
+                                }
                             },
                             // Notification
                             notificationTitle = notificationTitle,
@@ -1014,6 +1258,12 @@ fun CreateScreen(
                             onSoundDurationChange = { soundDurationMs = it },
                             soundStopOnUnlock = soundStopOnUnlock,
                             onSoundStopOnUnlockChange = { soundStopOnUnlock = it },
+                            photoCamera = photoCamera,
+                            onPhotoCameraChange = { photoCamera = it },
+                            photoMethod = photoMethod,
+                            onPhotoMethodChange = { photoMethod = it },
+                            photoMirror = photoMirror,
+                            onPhotoMirrorChange = { photoMirror = it },
                             onPreviewSound = {
                                 previewSound.execute(
                                     ActionType.PLAY_SOUND,
@@ -1125,395 +1375,59 @@ fun CreateScreen(
                             clipboardText = clipboardText,
                             onClipboardTextChange = { clipboardText = it },
                         )
-                    }
-                }
             }
-
-            Spacer(Modifier.height(10.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedButton(
-                    onClick = {
+            DoSection(
+                flow = flow,
+                onFlowChange = { flow = it },
+                excludedConditions = excludedConditions,
+                thenContent = {
+                    if (actionValidationVisible && actions.isEmpty()) {
+                        Text(stringResource(actionValidationMessage), color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.bringIntoViewRequester(actionValidationTarget))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        actions.forEachIndexed { index, act ->
+                            key(act) { actionCard(index, act, false) }
+                        }
+                    }
+                    if (actions.isNotEmpty()) Spacer(Modifier.height(10.dp))
+                    AddButton(stringResource(R.string.btn_add_action), {
                         editingActionIndex = null
+                        pickingOtherwise = false
                         showActions = true
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Icon(Icons.Default.Add, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.btn_add_action))
-                }
-                if (actions.isNotEmpty() && triggerItems.isNotEmpty()) {
-                    SecondaryActionButton(
-                        onClick = { showRunConfirm = true },
-                        shape = RoundedCornerShape(16.dp),
-                    ) {
-                        Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.btn_test))
+                    })
+                },
+                otherwiseContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        flow.elseActions.forEachIndexed { index, act ->
+                            key(act) { actionCard(index, act, true) }
+                        }
+                        AddButton(stringResource(R.string.btn_add_action), {
+                            editingActionIndex = null
+                            pickingOtherwise = true
+                            showActions = true
+                        })
                     }
-                }
-            }
-
-            ElseActions(flow = flow, onChange = { flow = it }, configuredActions = actions)
-
-            Spacer(Modifier.height(16.dp))
-
-            val advancedChevronRotation by animateFloatAsState(
-                targetValue = if (showAdvanced) 180f else 0f,
-                animationSpec = tween(durationMillis = 250, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)),
-                label = "advancedChevronRotation",
+                },
             )
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+            Spacer(Modifier.height(20.dp))
+            CollapsibleSection(
+                title = stringResource(R.string.advanced_options),
+                summary = advancedSummary(cooldownMinutes, label, tileSlot != null),
+                expanded = showAdvanced,
+                onToggle = { showAdvanced = !showAdvanced },
             ) {
                 Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showAdvanced = !showAdvanced }
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Default.Tune, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(10.dp))
-                        val cdText = if (cooldownMinutes == 0) stringResource(R.string.cooldown_none) else "${cooldownMinutes}m"
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.advanced_options), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                stringResource(R.string.cooldown_prefix, cdText),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            Icons.Default.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.rotate(advancedChevronRotation),
-                        )
-                    }
-                    AnimatedVisibility(
-                        visible = showAdvanced,
-                        enter = expandVertically(
-                            animationSpec = tween(durationMillis = 350, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
-                        ) + fadeIn(
-                            animationSpec = tween(durationMillis = 250)
-                        ),
-                        exit = shrinkVertically(
-                            animationSpec = tween(durationMillis = 250, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
-                        ) + fadeOut(
-                            animationSpec = tween(durationMillis = 150)
-                        ),
-                    ) {
-                        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                            RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
-                            Spacer(Modifier.height(12.dp))
-                            RuleLabelField(label) { label = it }
-                            Spacer(Modifier.height(12.dp))
-                            RuleTileSwitch(tileSlot, tileIcon, existingRules.map { it.rule }, { tileIcon = it }) { tileSlot = it }
-                        }
-                    }
+                    RuleCooldownSettings(cooldownMinutes) { cooldownMinutes = it }
+                    Spacer(Modifier.height(12.dp))
+                    RuleLabelField(label) { label = it }
+                    Spacer(Modifier.height(12.dp))
+                    RuleTileSwitch(tileSlot, tileIcon, existingRules.map { it.rule }, { tileIcon = it }) { tileSlot = it }
                 }
             }
-
-            Spacer(Modifier.height(28.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            Spacer(Modifier.height(14.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(done, Modifier.weight(1f).height(50.dp), shape = RoundedCornerShape(16.dp)) { Text(stringResource(R.string.btn_cancel)) }
-                Button(
-                    onClick = {
-                        if (hasIncompleteCondition(conditions, conditionTree)) {
-                            android.widget.Toast.makeText(context, R.string.condition_incomplete, android.widget.Toast.LENGTH_LONG).show()
-                            return@Button
-                        }
-                        val valid = triggerItems.isNotEmpty() && triggerItems.all { it.isValidTriggerDefinition() } &&
-                            (ActionType.CREATE_CALENDAR_EVENT !in actions || (calendarSelection.valid(calendarAccountName, calendarAccountType, calendarName) && com.flowpilot.app.actions.CalendarExecutor.validEditorTimes(calendarStartMillis, calendarEndMillis))) &&
-                            (ActionType.LAUNCH_APP !in actions || launchPackage.isNotEmpty()) &&
-                            (ActionType.FORCE_STOP_APP !in actions || forceStopPackage.isNotEmpty()) &&
-                            (ActionType.OPEN_URL !in actions || isWebUrl(url)) &&
-                            (actions.none { it == ActionType.MUSIC_SEARCH || it == ActionType.MUSIC_PLAY_LINK } || musicAppAvailable(musicAppPackage)) &&
-                            (ActionType.MUSIC_SEARCH !in actions || (MusicLinkValidator.isSupportedPackage(musicAppPackage) && musicQuery.isNotBlank())) &&
-                            (ActionType.MUSIC_PLAY_LINK !in actions || MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)) &&
-                            (ActionType.HTTP_WEBHOOK !in actions || (isWebUrl(webhookUrl) && WebhookExecutor.validateHeaders(webhookHeaders) == null)) &&
-                            (ActionType.EXECUTE_JSON_COMMAND !in actions || (jsonCommandSource.isNotBlank() && jsonCommandSource.length <= com.flowpilot.app.actions.TemplateRenderer.MAX_TEMPLATE_LENGTH)) &&
-                            (ActionType.PLAY_SOUND !in actions || soundPreset != SoundPreset.CUSTOM || soundUri.isNotEmpty()) &&
-                            (ActionType.SPEAK_TEXT !in actions || canSaveTtsConfiguration(ttsText, ttsSpeechRate, ttsAudioFileName, triggerItems.map { it.event }, ttsManager)) &&
-                            (ActionType.DIAL_NUMBER !in actions && ActionType.CALL_NUMBER !in actions || phoneNumber.trim().isNotEmpty()) &&
-                            (ActionType.SEND_SMS !in actions || (smsRecipient.trim().isNotEmpty() && smsMessage.trim().isNotEmpty())) &&
-                            (ActionType.DRAFT_SMS !in actions || (smsRecipient.trim().isNotEmpty() || smsMessage.trim().isNotEmpty())) &&
-                            (ActionType.DISMISS_NOTIFICATION !in actions || triggerItems.any { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED }) &&
-                            (ActionType.COPY_TO_CLIPBOARD !in actions || com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) == null) &&
-                            actions.isNotEmpty()
-                        if (!valid) {
-                            if (triggerItems.isEmpty() || triggerItems.any { !it.isValidTriggerDefinition() }) {
-                                validationRequest++
-                            } else {
-                                actionValidationVisible = true
-                                view.announceForAccessibility(context.getString(actionValidationMessage))
-                                scope.launch {
-                                    androidx.compose.runtime.withFrameNanos { }
-                                    actionValidationTarget.bringIntoView()
-                                }
-                            }
-                            return@Button
-                        }
-                        actionValidationVisible = false
-                        val finalName = name.ifBlank {
-                            automaticAutomationName(
-                                context = context,
-                                trigger = event,
-                                actions = actions,
-                                appName = appName,
-                                appPackage = pkg,
-                                scheduledMinute = scheduledMinute,
-                                batteryLevel = batteryLevel,
-                                wifiSsid = wifiSsid,
-                                bluetoothDeviceName = bluetoothDeviceName,
-                                bluetoothDeviceAddress = bluetoothDeviceAddress,
-                                nfcTagId = nfcTagId.trim(),
-                                notificationAppName = notificationAppName,
-                                notificationAppPackage = notificationAppPackage,
-                                lightLux = lightLux,
-                                geofenceName = geofenceName,
-                                geofenceRadiusMeters = geofenceRadiusMeters,
-                                intervalMinutes = intervalMinutes,
-                                windowStartMinute = windowStartMinute,
-                                windowEndMinute = windowEndMinute,
-                            )
-                        }
-                        val conflictCandidate = Automation(
-                            flow = normalizedFlow(flow, actions),
-                            id = newRuleId,
-                            name = finalName,
-                            triggerEvent = event,
-                        triggerDefinitions = triggerDefinitions,
-                            appPackage = pkg,
-                            scheduledMinute = scheduledMinute,
-                            scheduledDays = scheduledDays,
-                            intervalMinutes = intervalMinutes,
-                            windowStartMinute = windowStartMinute,
-                            windowEndMinute = windowEndMinute,
-                            batteryLevel = batteryLevel,
-                            wifiSsid = wifiSsid,
-                            bluetoothDeviceAddress = bluetoothDeviceAddress,
-                            nfcTagId = nfcTagId.trim(),
-                            notificationAppPackage = notificationAppPackage,
-                            notificationKeyword = notificationKeyword,
-                            mediaTriggerPackage = mediaTriggerPackage,
-                            mediaTargetPackage = mediaTargetPackage,
-                            conditions = conditions,
-                            conditionTree = conditionTree,
-                            lightLux = lightLux,
-                            shakeThreshold = shakeThreshold,
-                            smsSenderFilter = smsSenderFilter.trim(),
-                            smsMatchMode = smsMatchMode,
-                            smsKeyword = smsKeyword.trim(),
-                            geofenceLatitude = geofenceLatitude,
-                            geofenceLongitude = geofenceLongitude,
-                            geofenceRadiusMeters = geofenceRadiusMeters,
-                            action = actions.firstOrNull() ?: ActionType.NFC_ON,
-                            actions = actions,
-                            createdAt = System.currentTimeMillis(),
-                        )
-                        val saveRule = {
-                            vm.addRule(
-                                name = finalName,
-                                triggerEvent = event,
-                        triggerDefinitions = triggerDefinitions,
-                                appPackage = pkg,
-                                appName = appName,
-                                actions = actions,
-                                actionDelays = actionDelays,
-                                cooldownMinutes = cooldownMinutes,
-                                flow = normalizedFlow(flow, actions),
-                                label = label,
-                                flipScreenOffDetection = flipScreenOffDetection,
-                                scheduledMinute = scheduledMinute,
-                                scheduledDays = scheduledDays,
-                                batteryLevel = batteryLevel,
-                                wifiSsid = wifiSsid,
-                                bluetoothDeviceAddress = bluetoothDeviceAddress,
-                                bluetoothDeviceName = bluetoothDeviceName,
-                                nfcTagId = nfcTagId.trim(),
-                                notificationAppPackage = notificationAppPackage,
-                                notificationAppName = notificationAppName,
-                                notificationKeyword = notificationKeyword,
-                                mediaTriggerPackage = mediaTriggerPackage,
-                                mediaTargetPackage = mediaTargetPackage,
-                                musicAppPackage = musicAppPackage,
-                                musicQuery = musicQuery,
-                                musicLink = musicLink,
-                                conditions = conditions,
-                                conditionTree = conditionTree,
-                                notificationTitle = notificationTitle,
-                                notificationBody = notificationBody,
-                                vibrationPattern = vibrationPattern,
-                                vibrationDurationMs = vibrationDurationMs,
-                                vibrationAmplitude = vibrationAmplitude,
-                                mediaVolumePercent = mediaVolumePercent,
-                                notificationVolumePercent = notificationVolumePercent,
-                                alarmVolumePercent = alarmVolumePercent,
-                                soundPreset = soundPreset,
-                                soundUri = soundUri,
-                                soundName = soundName,
-                                soundDurationMs = soundDurationMs,
-                                soundStopOnUnlock = soundStopOnUnlock,
-                                launchPackage = launchPackage,
-                                launchAppName = launchAppName,
-                                url = url,
-                                ttsText = ttsText,
-                                ttsVoiceName = ttsVoiceName,
-                                ttsSpeechRate = ttsSpeechRate,
-                                ttsAudioFileName = ttsAudioFileName,
-                                alarmHour = alarmHour,
-                                alarmMinute = alarmMinute,
-                                alarmMessage = alarmMessage,
-                                alarmDays = alarmDays,
-                                calendarAccountName = calendarAccountName,
-                                calendarAccountType = calendarAccountType,
-                                calendarName = calendarName,
-                                calendarTitle = calendarTitle,
-                                calendarDescription = calendarDescription,
-                                calendarLocation = calendarLocation,
-                                calendarStartMillis = calendarStartMillis,
-                                calendarEndMillis = calendarEndMillis,
-                                calendarRepeat = calendarRepeat,
-                                calendarReminderMinutes = calendarReminderMinutes,
-                                timerDurationSeconds = timerDurationSeconds,
-                                timerMessage = timerMessage,
-                                webhookMethod = webhookMethod,
-                                webhookUrl = webhookUrl,
-                                webhookHeaders = webhookHeaders,
-                                webhookBody = webhookBody,
-                                webhookTimeoutSeconds = webhookTimeoutSeconds,
-                                jsonCommandSource = jsonCommandSource,
-                                phoneNumber = phoneNumber.trim(),
-                                smsSenderFilter = smsSenderFilter.trim(),
-                                smsMatchMode = smsMatchMode,
-                                smsKeyword = smsKeyword.trim(),
-                                smsRecipient = smsRecipient.trim(),
-                                smsMessage = smsMessage,
-                                clipboardText = clipboardText,
-                                lightLux = lightLux,
-                                shakeThreshold = shakeThreshold,
-                                screenBrightnessPercent = screenBrightnessPercent,
-                                forceStopPackage = forceStopPackage,
-                                forceStopAppName = forceStopAppName,
-                                dismissScope = dismissScope,
-                                geofenceName = geofenceName,
-                                geofenceLatitude = geofenceLatitude,
-                                geofenceLongitude = geofenceLongitude,
-                                geofenceRadiusMeters = geofenceRadiusMeters,
-                                ruleId = newRuleId,
-                                onSaved = { tileSlot?.let { addRuleTile(context, it, newRuleId, finalName, tileIcon) } },
-                            )
-                            done()
-                        }
-                        val conflicts = AutomationConflictAnalyzer.analyze(conflictCandidate, existingRules.map { it.rule })
-                        if (conflicts.isEmpty()) saveRule()
-                        else {
-                            pendingCandidate = conflictCandidate
-                            pendingSave = saveRule
-                            pendingConflicts = conflicts
-                        }
-                    },
-                    modifier = Modifier.weight(1f).height(50.dp),
-                    enabled = triggerItems.isNotEmpty() && actions.isNotEmpty(),
-                    shape = RoundedCornerShape(16.dp),
-                ) {
-                    Text(stringResource(R.string.btn_save))
-                }
-            }
+            Spacer(Modifier.height(20.dp))
         }
-    }
-}
-}
-
-@Composable
-fun PhoneCallTriggerExplanation() {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                Icons.Default.PlayArrow,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(R.string.create_phone_filter_unavailable),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-fun DeviceFlipTriggerSettings(
-    allowScreenOff: Boolean,
-    onToggleAllowScreenOff: (Boolean) -> Unit,
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(12.dp),
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        stringResource(R.string.create_allow_screen_off_title),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    Text(
-                        if (allowScreenOff) stringResource(R.string.create_screen_off_on_desc)
-                        else stringResource(R.string.create_screen_off_off_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                com.flowpilot.app.ui.components.FollowSwitch(allowScreenOff, onToggleAllowScreenOff)
-            }
-            if (allowScreenOff) {
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        stringResource(R.string.battery_notice_text),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
-            }
         }
     }
 }
@@ -1813,10 +1727,12 @@ internal fun RuleLabelField(label: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun ConditionEditorCard(
+internal fun ConditionEditorCard(
     condition: RuleCondition,
     onUpdate: (RuleCondition) -> Unit,
     onRemove: () -> Unit,
+    negated: Boolean = false,
+    menu: @Composable () -> Unit = {},
 ) {
     val cond = condition
     var timePickerTarget by remember { mutableStateOf<Pair<Boolean, Int>?>(null) }
@@ -1848,17 +1764,16 @@ private fun ConditionEditorCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp)) {
+                    if (negated) NotLabel()
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(cond.type.localizedLabel(), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        IconButton(
-                            onClick = { onRemove() },
-                            modifier = Modifier.size(28.dp),
-                        ) {
+                        menu()
+                        IconButton(onClick = { onRemove() }) {
                             Icon(Icons.Default.Close, stringResource(R.string.btn_remove_condition), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                         }
                     }
@@ -1920,7 +1835,7 @@ private fun ConditionEditorCard(
                             }
                         }
                     } else if (cond.type == ConditionType.APP_IN_FOREGROUND || cond.type == ConditionType.APP_NOT_IN_FOREGROUND) {
-                        OutlinedCard(
+                        InsetCard(
                             onClick = { showAppPicker = true },
                             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             shape = RoundedCornerShape(12.dp),
@@ -2075,53 +1990,6 @@ private fun ConditionEditorCard(
     }
 }
 
-private sealed interface PendingConditionAdd {
-    data class InGroup(val path: List<Int>) : PendingConditionAdd
-    data class NestedGroup(val path: List<Int>) : PendingConditionAdd
-    data object RootLeaf : PendingConditionAdd
-}
-
-private fun updateNodeAt(
-    node: ConditionNode,
-    path: List<Int>,
-    transform: (ConditionNode) -> ConditionNode,
-): ConditionNode {
-    if (path.isEmpty()) return transform(node)
-    val group = node as? ConditionNode.Group ?: return node
-    val index = path.first()
-    if (index !in group.children.indices) return node
-    return group.copy(
-        children = group.children.mapIndexed { childIndex, child ->
-            if (childIndex == index) updateNodeAt(child, path.drop(1), transform) else child
-        },
-    )
-}
-
-private fun removeNodeAt(root: ConditionNode, path: List<Int>): ConditionNode? {
-    if (path.isEmpty()) return null
-    val parentPath = path.dropLast(1)
-    val index = path.last()
-    return pruneEmptyGroups(
-        updateNodeAt(root, parentPath) { parent ->
-            if (parent is ConditionNode.Group && index in parent.children.indices) {
-                parent.copy(children = parent.children.filterIndexed { i, _ -> i != index })
-            } else {
-                parent
-            }
-        },
-    )
-}
-
-/** Drops groups left without children so locally saved trees stay importable. */
-private fun pruneEmptyGroups(node: ConditionNode?): ConditionNode? = when (node) {
-    null -> null
-    is ConditionNode.Leaf -> node
-    is ConditionNode.Group -> {
-        val children = node.children.mapNotNull { child -> pruneEmptyGroups(child) }
-        if (children.isEmpty()) null else node.copy(children = children)
-    }
-}
-
 /**
  * Collapses single-child groups that add no meaning (no negation), so the editor never shows
  * a wrapper layer the user did not ask for. Logic is unchanged: one child AND/OR is that child.
@@ -2149,421 +2017,6 @@ internal fun hasIncompleteCondition(
         ConditionType.LIGHT_ABOVE, ConditionType.LIGHT_BELOW -> c.lightLux !in 0..1_000_000
         ConditionType.APP_IN_FOREGROUND, ConditionType.APP_NOT_IN_FOREGROUND -> c.appPackage.isBlank()
         else -> false
-    }
-}
-
-@Composable
-fun ConditionsSection(
-    excludedConditions: Set<ConditionType> = emptySet(),
-    conditions: List<RuleCondition>,
-    conditionTree: ConditionNode?,
-    onAddCondition: () -> Unit,
-    onRemoveCondition: (Int) -> Unit,
-    onUpdateCondition: (Int, RuleCondition) -> Unit,
-    onTreeChange: (ConditionNode?) -> Unit,
-) {
-    var pendingAdd by remember { mutableStateOf<PendingConditionAdd?>(null) }
-    val leafCount = conditionTree?.flattenConditions()?.size ?: conditions.size
-    val canAddLeaf = leafCount < ConditionNode.MAX_LEAVES
-
-    val requestRemove: (List<Int>) -> Unit = { path ->
-        conditionTree?.let { root ->
-            onTreeChange(if (path.isEmpty()) null else removeNodeAt(root, path))
-        }
-    }
-    val requestUpdate: (List<Int>, (ConditionNode) -> ConditionNode) -> Unit = { path, transform ->
-        conditionTree?.let { root -> onTreeChange(updateNodeAt(root, path, transform)) }
-    }
-
-    pendingAdd?.let { request ->
-        ConditionPickerDialog(
-            excluded = excludedConditions,
-            onAdd = { condition ->
-                when (request) {
-                    is PendingConditionAdd.InGroup -> conditionTree?.let { root ->
-                        onTreeChange(
-                            updateNodeAt(root, request.path) { group ->
-                                if (group is ConditionNode.Group) {
-                                    group.copy(children = group.children + ConditionNode.Leaf(condition))
-                                } else {
-                                    group
-                                }
-                            },
-                        )
-                    }
-                    is PendingConditionAdd.NestedGroup -> conditionTree?.let { root ->
-                        onTreeChange(
-                            updateNodeAt(root, request.path) { group ->
-                                if (group is ConditionNode.Group) {
-                                    group.copy(
-                                        children = group.children + ConditionNode.Group(
-                                            children = listOf(ConditionNode.Leaf(condition)),
-                                        ),
-                                    )
-                                } else {
-                                    group
-                                }
-                            },
-                        )
-                    }
-                    PendingConditionAdd.RootLeaf -> conditionTree?.let { root ->
-                        if (root is ConditionNode.Leaf) {
-                            onTreeChange(
-                                ConditionNode.Group(
-                                    children = listOf(root, ConditionNode.Leaf(condition)),
-                                ),
-                            )
-                        }
-                    }
-                }
-                pendingAdd = null
-            },
-            onDismiss = { pendingAdd = null },
-        )
-    }
-
-    if (conditionTree == null) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            conditions.forEachIndexed { index, condition ->
-                key(index) {
-                    ConditionEditorCard(
-                        condition = condition,
-                        onUpdate = { updated -> onUpdateCondition(index, updated) },
-                        onRemove = { onRemoveCondition(index) },
-                    )
-                }
-            }
-        }
-
-        if (conditions.size >= 2) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    stringResource(R.string.condition_match_label),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(10.dp))
-                CombinatorSelector(
-                    selected = ConditionCombinator.AND,
-                    onSelect = { selected ->
-                        if (selected == ConditionCombinator.OR) {
-                            onTreeChange(
-                                ConditionNode.Group(
-                                    combinator = ConditionCombinator.OR,
-                                    children = conditions.map { ConditionNode.Leaf(it) },
-                                ),
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    enabled = conditions.size <= ConditionNode.MAX_LEAVES,
-                )
-            }
-        }
-
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(
-            onClick = onAddCondition,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-        ) {
-            Icon(Icons.Default.Add, null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.btn_add_condition))
-        }
-        if (conditions.size >= 2 && canAddLeaf) {
-            TextButton(
-                onClick = {
-                    onTreeChange(
-                        ConditionNode.Group(children = conditions.map { ConditionNode.Leaf(it) }),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(R.string.condition_nested_groups), style = MaterialTheme.typography.labelLarge)
-            }
-        }
-    } else {
-        if (conditionTree is ConditionNode.Leaf) {
-            ConditionEditorCard(
-                condition = conditionTree.condition,
-                onUpdate = { updated -> onTreeChange(ConditionNode.Leaf(updated)) },
-                onRemove = { onTreeChange(null) },
-            )
-            TextButton(
-                onClick = { pendingAdd = PendingConditionAdd.RootLeaf },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = canAddLeaf,
-            ) {
-                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.btn_add_condition))
-            }
-        } else {
-            ConditionNodeEditor(
-                node = conditionTree,
-                path = emptyList(),
-                depth = 1,
-                canAddLeaves = canAddLeaf,
-                onUpdateNode = requestUpdate,
-                onRemoveNode = requestRemove,
-                onRequestAdd = { path, nested ->
-                    pendingAdd = if (nested) {
-                        PendingConditionAdd.NestedGroup(path)
-                    } else {
-                        PendingConditionAdd.InGroup(path)
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun CombinatorSelector(
-    selected: ConditionCombinator,
-    onSelect: (ConditionCombinator) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    SingleChoiceSegmentedButtonRow(modifier) {
-        ConditionCombinator.entries.forEachIndexed { index, combinator ->
-            SegmentedButton(
-                selected = selected == combinator,
-                onClick = { onSelect(combinator) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = ConditionCombinator.entries.size),
-                enabled = enabled,
-                label = {
-                    Text(
-                        stringResource(
-                            if (combinator == ConditionCombinator.AND) {
-                                R.string.condition_combinator_and
-                            } else {
-                                R.string.condition_combinator_or
-                            },
-                        ),
-                        maxLines = 1,
-                    )
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun GroupMatchSelector(
-    combinator: ConditionCombinator,
-    onSelect: (ConditionCombinator) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
-        AssistChip(
-            onClick = { expanded = true },
-            label = {
-                Text(
-                    stringResource(
-                        if (combinator == ConditionCombinator.AND) {
-                            R.string.condition_all_of
-                        } else {
-                            R.string.condition_any_of
-                        },
-                    ),
-                )
-            },
-            trailingIcon = {
-                Icon(Icons.Default.KeyboardArrowDown, null, modifier = Modifier.size(16.dp))
-            },
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ConditionCombinator.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(
-                                if (option == ConditionCombinator.AND) {
-                                    R.string.condition_all_of
-                                } else {
-                                    R.string.condition_any_of
-                                },
-                            ),
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun conditionGroupSummary(group: ConditionNode.Group): String {
-    val combinatorLabel = stringResource(
-        if (group.combinator == ConditionCombinator.AND) {
-            R.string.condition_combinator_and
-        } else {
-            R.string.condition_combinator_or
-        },
-    )
-    if (group.children.isEmpty()) {
-        return stringResource(
-            if (group.negate) R.string.condition_group_empty_negated else R.string.condition_group_empty,
-        )
-    }
-    return pluralStringResource(
-        if (group.negate) R.plurals.condition_group_summary_negated else R.plurals.condition_group_summary,
-        group.children.size,
-        combinatorLabel,
-        group.children.size,
-    )
-}
-
-@Composable
-private fun ConditionNodeEditor(
-    node: ConditionNode,
-    path: List<Int>,
-    depth: Int,
-    canAddLeaves: Boolean,
-    onUpdateNode: (List<Int>, (ConditionNode) -> ConditionNode) -> Unit,
-    onRemoveNode: (List<Int>) -> Unit,
-    onRequestAdd: (List<Int>, Boolean) -> Unit,
-) {
-    when (node) {
-        is ConditionNode.Leaf -> ConditionEditorCard(
-            condition = node.condition,
-            onUpdate = { updated -> onUpdateNode(path) { ConditionNode.Leaf(updated) } },
-            onRemove = { onRemoveNode(path) },
-        )
-        is ConditionNode.Group -> {
-            var expanded by remember(path) { mutableStateOf(true) }
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
-            ) {
-                Column(Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (path.isNotEmpty()) {
-                            IconButton(
-                                onClick = { expanded = !expanded },
-                            ) {
-                                Icon(
-                                    if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                                    contentDescription = stringResource(
-                                        if (expanded) {
-                                            R.string.btn_collapse_condition_group
-                                        } else {
-                                            R.string.btn_expand_condition_group
-                                        },
-                                    ),
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                        }
-                        GroupMatchSelector(
-                            combinator = node.combinator,
-                            onSelect = { combinator ->
-                                onUpdateNode(path) { current ->
-                                    if (current is ConditionNode.Group) {
-                                        current.copy(combinator = combinator)
-                                    } else {
-                                        current
-                                    }
-                                }
-                            },
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        FilterChip(
-                            selected = node.negate,
-                            onClick = {
-                                onUpdateNode(path) { current ->
-                                    if (current is ConditionNode.Group) {
-                                        current.copy(negate = !current.negate)
-                                    } else {
-                                        current
-                                    }
-                                }
-                            },
-                            label = {
-                                Text(stringResource(R.string.condition_not), maxLines = 1)
-                            },
-                        )
-                        if (!expanded) {
-                            Text(
-                                conditionGroupSummary(node),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .padding(start = 8.dp)
-                                    .weight(1f),
-                            )
-                        } else {
-                            Spacer(Modifier.weight(1f))
-                        }
-                        if (path.isNotEmpty()) {
-                            IconButton(
-                                onClick = { onRemoveNode(path) },
-                            ) {
-                                Icon(
-                                    Icons.Default.Close,
-                                    stringResource(R.string.btn_remove_condition_group),
-                                    tint = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
-                    }
-                    if (expanded) {
-                        Column(
-                            modifier = Modifier.padding(start = 8.dp, top = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            node.children.forEachIndexed { index, child ->
-                                key(index) {
-                                    ConditionNodeEditor(
-                                        node = child,
-                                        path = path + index,
-                                        depth = depth + 1,
-                                        canAddLeaves = canAddLeaves,
-                                        onUpdateNode = onUpdateNode,
-                                        onRemoveNode = onRemoveNode,
-                                        onRequestAdd = onRequestAdd,
-                                    )
-                                }
-                            }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                TextButton(
-                                    onClick = { onRequestAdd(path, false) },
-                                    enabled = canAddLeaves,
-                                ) {
-                                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(stringResource(R.string.btn_add_condition), maxLines = 1)
-                                }
-                                if (depth < 2 && canAddLeaves) {
-                                    TextButton(
-                                        onClick = { onRequestAdd(path, true) },
-                                    ) {
-                                        Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(stringResource(R.string.btn_add_condition_group), maxLines = 1)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -2798,41 +2251,6 @@ fun SoundSettings(
     Slider(value = durationMs.toFloat(), onValueChange = { setDurationMs(it.toInt()) }, valueRange = 1_000f..60_000f, steps = 59)
     OutlinedButton(onClick = preview, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.tts_btn_preview)) }
     TextButton(onClick = stopPreview) { Text(stringResource(R.string.create_stop_preview)) }
-}
-
-@Composable
-fun RuleCooldownSettings(
-    cooldownMinutes: Int,
-    onCooldownChange: (Int) -> Unit,
-) {
-    Text(
-        stringResource(R.string.create_cooldown),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 16.dp),
-    )
-    val options = listOf(0, 1, 5, 15, 60)
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(top = 8.dp),
-    ) {
-        options.forEach { minutes ->
-            val label = if (minutes == 0) stringResource(R.string.cooldown_none) else stringResource(R.string.create_cooldown_minutes, minutes)
-            FilterChip(
-                selected = cooldownMinutes == minutes,
-                onClick = { onCooldownChange(minutes) },
-                label = { Text(label) },
-            )
-        }
-    }
-    Text(
-        text = if (cooldownMinutes == 0) stringResource(R.string.create_cooldown_none_desc)
-        else stringResource(R.string.create_cooldown_wait_desc, cooldownMinutes),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp),
-    )
 }
 
 @Composable

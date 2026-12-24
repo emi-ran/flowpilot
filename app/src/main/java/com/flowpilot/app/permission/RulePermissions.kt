@@ -4,6 +4,7 @@ import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.CapabilityRequirement
 import com.flowpilot.app.data.model.ConditionType
+import com.flowpilot.app.data.model.PhotoMethod
 import com.flowpilot.app.data.model.TriggerEvent
 import com.flowpilot.app.data.model.flattenConditions
 import com.flowpilot.app.data.model.hasTrigger
@@ -12,6 +13,7 @@ import com.flowpilot.app.data.model.hasTrigger
 enum class PermissionKind {
     USAGE, NOTIFICATIONS, PHONE_STATE, CALL_PHONE, RECEIVE_SMS, SEND_SMS, CALENDAR, NOTIFICATION_LISTENER,
     BLUETOOTH, NFC, WIFI_LOCATION, BACKGROUND_LOCATION, DND, WRITE_SETTINGS, SECURE_SETTINGS, SHIZUKU,
+    CAMERA, OVERLAY,
 }
 
 /** Permissions this rule's triggers, conditions and actions depend on, whether or not already granted. */
@@ -29,7 +31,15 @@ fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
             CapabilityRequirement.SEND_SMS -> add(PermissionKind.SEND_SMS)
             CapabilityRequirement.NONE, CapabilityRequirement.VIBRATION, CapabilityRequirement.UNSUPPORTED -> Unit
         }
-        if (action == ActionType.BLUETOOTH_ON || action == ActionType.BLUETOOTH_OFF) add(PermissionKind.BLUETOOTH)
+        if (action in setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE)) add(PermissionKind.BLUETOOTH)
+        if (action == ActionType.TAKE_PHOTO) {
+            // Each method needs only its own access; Automatic can use either.
+            if (rule.photoMethod != PhotoMethod.FLOWPILOT) add(PermissionKind.SHIZUKU)
+            if (rule.photoMethod != PhotoMethod.PHONE_CAMERA) {
+                add(PermissionKind.CAMERA)
+                add(PermissionKind.OVERLAY)
+            }
+        }
     }
 
     fun on(vararg events: TriggerEvent) = rule.hasTrigger(*events)

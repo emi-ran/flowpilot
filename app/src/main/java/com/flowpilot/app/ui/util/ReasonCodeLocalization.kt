@@ -21,6 +21,7 @@ val ReasonCode.explanationRes: Int
         ReasonCode.INVALID_INPUT -> R.string.history_reason_invalid_input
         ReasonCode.HANDLER_UNAVAILABLE -> R.string.history_reason_handler_unavailable
         ReasonCode.SYSTEM_COMMAND_FAILED -> R.string.history_reason_system_command_failed
+        ReasonCode.PHOTO_NOT_SAVED -> R.string.history_reason_photo_not_saved
         ReasonCode.STATE_UNAVAILABLE -> R.string.history_reason_state_unavailable
         ReasonCode.STATE_MISMATCH -> R.string.history_reason_state_mismatch
         ReasonCode.VOLUME_BELOW_MINIMUM -> R.string.history_reason_volume_below_minimum
@@ -54,6 +55,7 @@ val ReasonCode.fixRes: Int
         ReasonCode.INVALID_INPUT -> R.string.history_fix_invalid_input
         ReasonCode.HANDLER_UNAVAILABLE -> R.string.history_fix_handler_unavailable
         ReasonCode.SYSTEM_COMMAND_FAILED -> R.string.history_fix_system_command_failed
+        ReasonCode.PHOTO_NOT_SAVED -> R.string.history_fix_photo_not_saved
         ReasonCode.STATE_UNAVAILABLE -> R.string.history_fix_state_unavailable
         ReasonCode.STATE_MISMATCH -> R.string.history_fix_state_mismatch
         ReasonCode.VOLUME_BELOW_MINIMUM -> R.string.history_fix_volume_below_minimum

@@ -5,6 +5,8 @@
     <string name="validation_trigger_nfc">Geçerli bir NFC etiketi okutun veya girin.</string>
     <string name="validation_trigger_geofence">Geçerli bir konum ve yarıçap seçin.</string>
     <string name="validation_trigger_schedule">Geçerli bir tekrarlama aralığı ve saat aralığı girin.</string>
+    <string name="validation_trigger_wifi">Ev Wi-Fi ağınızı seçin.</string>
+    <string name="validation_trigger_sender">Konumunuzu isteyebilecek güvendiğiniz numarayı girin.</string>
     <string name="validation_trigger_generic">Kaydetmeden önce tetikleyici ayarlarını tamamlayın.</string>
     <string name="validation_action_generic">Kaydetmeden önce en az bir eylem ekleyin.</string>
     <string name="validation_action_calendar">Yazılabilir bir takvim ve geçerli başlangıç ve bitiş zamanı seçin.</string>
@@ -18,11 +20,12 @@
     <string name="validation_action_phone">Bir telefon numarası girin.</string>
     <string name="validation_action_sms">Gerekli SMS alıcısını ve mesajı girin.</string>
     <string name="validation_action_clipboard">Kopyalanacak metni girin (en fazla 4000 karakter).</string>
-    <string name="triggers_any_summary">HERHANGİ bir tetikleyici eşleşsin · ortak bekleme süresi</string>
-    <string name="trigger_add">Tetikleyici ekle (en fazla 5)</string>
+    <string name="trigger_or">veya</string>
+    <string name="trigger_change">Tetikleyiciyi değiştir</string>
+    <string name="trigger_show_settings">Tetikleyici ayarlarını göster</string>
+    <string name="trigger_hide_settings">Tetikleyici ayarlarını gizle</string>
+    <string name="trigger_add">Tetikleyici ekle</string>
     <string name="trigger_remove">Tetikleyiciyi kaldır</string>
-    <string name="trigger_move_up">Tetikleyiciyi yukarı taşı</string>
-    <string name="trigger_move_down">Tetikleyiciyi aşağı taşı</string>
     <string name="trigger_source_index">Tetikleyici %1$d</string>
     <string name="app_name">FlowPilot</string>
     <string name="notif_channel_engine">Otomasyon motoru (sessiz)</string>
@@ -93,7 +96,7 @@
     <string name="tutorial_welcome_title">FlowPilot\'a hoş geldiniz</string>
     <string name="tutorial_welcome_desc">En sık kullanacağınız kontrolleri kısaca tanıyalım. Her adım, anlattığı bölümü ekranda vurgular.</string>
     <string name="tutorial_presets_title">Hazır şablonlar</string>
-    <string name="tutorial_presets_desc">Tek dokunuşla kullanabileceğiniz hazır otomasyonları açar.</string>
+    <string name="tutorial_presets_desc">Hazır bir otomasyon seçin. Bazıları önce ev Wi-Fi ağınız gibi bir bilgi ister.</string>
     <string name="tutorial_create_title">İlk otomasyonunuzu oluşturun</string>
     <string name="tutorial_create_desc">Tetikleyici, koşul ve eylemleri tek bir kuralda birleştirmek için bu düğmeye dokunun.</string>
     <string name="tutorial_status_title">Motor durumu</string>
@@ -147,21 +150,21 @@
     <string name="create_title">Otomasyon oluştur</string>
     <string name="edit_title">Düzenle</string>
     <string name="presets_banner_title">Hazır Şablonlar</string>
-    <string name="presets_banner_desc">Tek tıkla hazır kurallar</string>
     <string name="automation_name_label">Otomasyon adı</string>
     <string name="section_when">TETİKLEYİCİ</string>
     <string name="section_do">EYLEMLER (%1$d eylem)</string>
-    <string name="section_conditions_title">KOŞULLAR</string>
+    <string name="section_conditions_title">YALNIZ ŞU DURUMDA</string>
     <string name="section_conditions_hint">isteğe bağlı</string>
     <string name="section_do_single">EYLEMLER (1 eylem)</string>
     <string name="hold_to_reorder">Sıralamak için basılı tutun</string>
     <string name="advanced_options">Gelişmiş seçenekler</string>
     <string name="cooldown_prefix">Bekleme süresi: %1$s</string>
     <string name="cooldown_none">Yok</string>
-    <string name="cooldown_1m">1 dakika</string>
-    <string name="cooldown_5m">5 dakika</string>
-    <string name="cooldown_15m">15 dakika</string>
     <string name="cooldown_60m">1 saat</string>
+    <string name="cooldown_custom">Özel</string>
+    <string name="cooldown_custom_label">Dakika</string>
+    <string name="cooldown_custom_limit">En fazla 24 saat (1440 dk)</string>
+    <string name="cooldown_invalid">Gelişmiş bölümündeki bekleme süresine 1–1440 dakika gir.</string>
     <string name="screen_off_detection">Ekran kapalıyken algıla</string>
     <string name="screen_off_detection_desc">Ekran kapalıyken sensörleri aktif tutar (biraz daha fazla pil tüketebilir)</string>
     <string name="preset_applied_snackbar">\'%1$s\' şablonu uygulandı.</string>
@@ -177,7 +180,6 @@
 
     <!-- Presets Bottom Sheet -->
     <string name="presets_sheet_title">Hazır Şablonlar</string>
-    <string name="presets_sheet_desc">Hızlıca başlamak için yapılandırılmış senaryolar</string>
     <string name="preset_cat_routine">Rutinler</string>
     <string name="preset_cat_battery">Pil &amp; Güç</string>
     <string name="preset_cat_gestures">Sensörler &amp; Jestler</string>
@@ -185,62 +187,42 @@
     <string name="preset_cat_connectivity">Ağ &amp; Bağlantı</string>
 
     <!-- Preset Items -->
-    <string name="preset_bedtime_title">Gece / Uyku Rutini</string>
-    <string name="preset_bedtime_desc" formatted="false">Saat 23:30\'da koyu temayı açar, Rahatsız Etmeyin\'i ve sessiz profili etkinleştirir, ekran parlaklığını %10\'a düşürür.</string>
-
-    <string name="preset_full_battery_title" formatted="false">Pil %100 Doldu Uyarısı</string>
-    <string name="preset_full_battery_desc" formatted="false">Telefon şarjdayken pil %100\'e ulaştığında bildirim gösterir ve uyarı sesi çalar.</string>
-    <string name="preset_full_battery_tts">Pil şarjı tamamlandı, lütfen prizden çekin.</string>
+    <string name="preset_night_mode_title">Gece sessize al</string>
+    <string name="preset_night_mode_desc">23:00\'te Rahatsız Etmeyin ve sessiz modu açar. 07:00\'de ikisini de kapatır.</string>
+    <string name="preset_flip_silence_title">Ters çevirince sessize al</string>
+    <string name="preset_flip_silence_desc">Yüzüstü koyunca Rahatsız Etmeyin açılır ve kısa titrer. Telefonu yukarı çevirince kapanır.</string>
+    <string name="preset_headphones_title">Kulaklık takınca müziği başlat</string>
+    <string name="preset_headphones_desc">Kulaklık bağlanınca müzik kaldığı yerden devam eder. Bağlantı kesilince duraklar.</string>
+    <string name="preset_in_car_title">Arabaya binince müziği başlat</string>
+    <string name="preset_in_car_desc" formatted="false">Aracınızın Bluetooth\'u bağlanınca medya sesini %80 yapar ve müziği devam ettirir.</string>
+    <string name="preset_focus_title">İş saatlerinde rahatsız etme</string>
+    <string name="preset_focus_desc">Hafta içi 09:00\'da Rahatsız Etmeyin\'i ve titreşimi açar. 18:00\'de Rahatsız Etmeyin\'i kapatıp normal sese döner.</string>
+    <string name="preset_leaving_home_title">Evden Çıkış</string>
+    <string name="preset_leaving_home_desc" formatted="false">Ev Wi-Fi\'sinden ayrılınca mobil veriyi açar, sesi normale alır, medyayı %80 yapar.</string>
+    <string name="preset_welcome_home_title">Eve Varış</string>
+    <string name="preset_welcome_home_desc" formatted="false">Ev Wi-Fi\'sine bağlanınca mobil veriyi kapatır ve parlaklığı %50 yapar.</string>
+    <string name="preset_rotate_video_title">Video izlerken ekranı döndür</string>
+    <string name="preset_rotate_video_desc">Seçtiğiniz uygulama açıkken otomatik döndürme açılır, çıkınca kapanır.</string>
+    <string name="preset_forgotten_flashlight_title">Açık kalan feneri kapat</string>
+    <string name="preset_forgotten_flashlight_desc">Fener 10 dakika açık kalırsa kapatır.</string>
+    <string name="preset_shake_torch_title">Sallayınca feneri aç/kapat</string>
+    <string name="preset_shake_torch_desc">Telefonu sallayınca fener açılır, tekrar sallayınca kapanır.</string>
+    <string name="preset_back_tap_screenshot_title">Arkaya çift dokununca ekran görüntüsü al</string>
+    <string name="preset_back_tap_screenshot_desc">Telefonun arkasına iki kez vurunca ekran görüntüsü alır. Shizuku gerekir.</string>
+    <string name="preset_battery_emergency_title">Pil azalınca tasarrufa geç</string>
+    <string name="preset_battery_emergency_desc" formatted="false">Şarjda değilken pil %15 altına inince tasarrufu ve koyu temayı açar, ekranı kısar, Bluetooth\'u kapatır. Eski haline siz döndürürsünüz.</string>
+    <string name="preset_full_battery_title" formatted="false">Pil dolunca haber ver</string>
+    <string name="preset_full_battery_desc" formatted="false">Şarjdayken pil %100 olunca bildirim gösterir ve ses çalar.</string>
+    <string name="preset_forgotten_hotspot_title">Açık kalan hotspot\'u kapat</string>
+    <string name="preset_forgotten_hotspot_desc">Hotspot 60 dakika açık kalırsa kapatır. Shizuku gerekir.</string>
+    <string name="preset_find_phone_title">SMS ile telefonumu bul</string>
+    <string name="preset_find_phone_desc">FINDMYPHONE yazan SMS gelince alarmı en yüksek seste çalar ve feneri açar. Kilidi açınca alarm susar.</string>
+    <string name="preset_sms_location_title">SMS gelince konumumu gönder</string>
+    <string name="preset_sms_location_desc">Güvendiğiniz numara NEREDESIN yazınca konumunuzu SMS ile gönderir.</string>
     <string name="preset_full_battery_notif_title">Şarj Tamamlandı</string>
     <string name="preset_full_battery_notif_body" formatted="false">Pil %100 seviyesine ulaştı. Cihazınızı şarjdan çıkarabilirsiniz.</string>
-
-    <string name="preset_battery_emergency_title">Acil Pil Tasarrufu</string>
-    <string name="preset_battery_emergency_desc" formatted="false">Pil %15 altına düştüğünde ve şarjda değilken Pil Tasarrufunu açar, ekran parlaklığını %15 yapar, Bluetooth\'u kapatır ve koyu temaya geçer.</string>
-
-    <string name="preset_flip_silence_title">Yüzüstü Sessize Al</string>
-    <string name="preset_flip_silence_desc">Telefon yüzüstü masaya bırakıldığında Rahatsız Etmeyin modunu açar ve hafif bir onay titreşimi verir.</string>
-
-    <string name="preset_shake_torch_title">Sallayarak Feneri Aç/Kapat</string>
-    <string name="preset_shake_torch_desc">Telefon sallandığında arka kamera fenerini açar veya kapatır ve çift titreşimle geri bildirim verir.</string>
-
-    <string name="preset_cinema_title">Sinema / Gece Okuma Modu</string>
-    <string name="preset_cinema_desc" formatted="false">Ortam ışığı 5 lüksün altına indiğinde ve ekran açıkken ekran parlaklığını %5\'e düşürür ve koyu temayı açar.</string>
-
-    <string name="preset_leaving_home_title">Evden Çıkış Modu</string>
-    <string name="preset_leaving_home_desc" formatted="false">Ev Wi-Fi ağından ayrıldığınızda mobil veriyi açar, ses profilini normale alır ve medya sesini %80 yapar.</string>
-
-    <string name="preset_welcome_home_title">Eve Varış Modu</string>
-    <string name="preset_welcome_home_desc" formatted="false">Ev Wi-Fi ağına bağlandığınızda mobil veriyi kapatır ve ekran parlaklığını %50\'ye getirir.</string>
-
-    <string name="preset_sms_location_title">SMS Acil Konum Yanıtı</string>
-    <string name="preset_sms_location_desc">Anahtar kelimeyi içeren SMS geldiğinde GPS\'i açar, 5 saniye uydu kilidini bekler ve anlık Google Haritalar konumunu SMS ile geri yollar. Etkinleştirmeden önce güvenilir gönderen numarası ekleyin.</string>
     <string name="preset_sms_location_message" formatted="false">Şu anki konumum: ${location.maps_url} (Pil: %${batteryPercent})</string>
-    <string name="preset_home_wifi_placeholder">Ev Wi-Fi</string>
     <string name="preset_sms_location_keyword">NEREDESIN</string>
-    <string name="preset_find_phone_title">Kayıp Telefon / Bul Beni</string>
-    <string name="preset_find_phone_desc">FINDMYPHONE içeren SMS geldiğinde alarm sesini %100 yapar, kilit açılana kadar alarm çalar ve feneri açar.</string>
-
-    <string name="preset_wake_up_title">Sabah Uyanışı</string>
-    <string name="preset_wake_up_desc" formatted="false">Hafta içi 05:00-10:00 arasında şarjdan çekince veya ekranı açınca Rahatsız Etmeyin\'i kapatır, sesi normale alır ve parlaklığı %70 yapar.</string>
-
-    <string name="preset_night_quiet_title">Gece Sessizliği</string>
-    <string name="preset_night_quiet_desc" formatted="false">Saat 23:00\'te veya gece ekranı kapatınca Rahatsız Etmeyin\'i açar, ses profilini sessize alır ve medya sesini %20\'ye indirir.</string>
-
-    <string name="preset_commute_title">Sabah Yola Çıkış</string>
-    <string name="preset_commute_desc" formatted="false">06:00-10:00 arasında ev Wi-Fi\'sinden ayrılınca veya şarjdan çekince mobil veriyi açar, sesi normale alır ve medya sesini %80 yapar.</string>
-
-    <string name="preset_focus_title">Odak / Çalışma Modu</string>
-    <string name="preset_focus_desc" formatted="false">Hafta içi 09:00\'da, 09:00-18:00 aralığındaysanız ve ev Wi-Fi\'sinde değilseniz Rahatsız Etmeyin\'i açar ve sesi titreşime alır.</string>
-
-    <string name="preset_night_dim_title">Gece Ekran Kısma</string>
-    <string name="preset_night_dim_desc" formatted="false">00:00-06:00 arasında ekranı açınca ve pil %60\'ın altındaysa parlaklığı %10\'a düşürür ve koyu temayı açar.</string>
-    <string name="preset_headset_music_title">Kulaklık Takınca Müziği Başlat</string>
-    <string name="preset_headset_music_desc">Kablolu, USB veya Bluetooth kulaklık bağlandığında medya oynatmayı başlatır.</string>
-    <string name="preset_headset_pause_title">Kulaklık Çıkınca Müziği Duraklat</string>
-    <string name="preset_headset_pause_desc">Son kablolu, USB veya Bluetooth kulaklık çıkarıldığında medya oynatmayı duraklatır.</string>
-
-    <string name="preset_more_triggers">+%1$d</string>
-    <string name="preset_logic_and_or">VE/VEYA</string>
 
     <!-- TriggerEvent Labels -->
     <string name="trigger_app_opened">Uygulama açıldı</string>
@@ -275,17 +257,23 @@
     <!-- ActionType Labels -->
     <string name="action_bluetooth_on">Bluetooth\'u aç</string>
     <string name="action_bluetooth_off">Bluetooth\'u kapat</string>
+    <string name="action_bluetooth_toggle">Bluetooth durumunu değiştir</string>
     <string name="action_nfc_on">NFC\'yi aç</string>
     <string name="action_nfc_off">NFC\'yi kapat</string>
+    <string name="action_nfc_toggle">NFC durumunu değiştir</string>
     <string name="action_battery_saver_on">Pil Tasarrufunu aç</string>
     <string name="action_battery_saver_off">Pil Tasarrufunu kapat</string>
+    <string name="action_battery_saver_toggle">Pil Tasarrufu durumunu değiştir</string>
     <string name="action_dark_theme_on">Koyu temayı aç</string>
     <string name="action_dark_theme_off">Koyu temayı kapat</string>
+    <string name="action_dark_theme_toggle">Koyu tema durumunu değiştir</string>
     <string name="action_auto_rotate_on">Otomatik döndürmeyi aç</string>
     <string name="action_auto_rotate_off">Otomatik döndürmeyi kapat</string>
+    <string name="action_auto_rotate_toggle">Otomatik döndürme durumunu değiştir</string>
     <string name="action_show_notification">Bildirim göster</string>
     <string name="action_dnd_on">Rahatsız Etmeyin\'i aç</string>
     <string name="action_dnd_off">Rahatsız Etmeyin\'i kapat</string>
+    <string name="action_dnd_toggle">Rahatsız Etmeyin durumunu değiştir</string>
     <string name="action_vibrate">Titreşim</string>
     <string name="action_sound_profile_normal">Ses profili: Normal</string>
     <string name="action_sound_profile_vibrate">Ses profili: Titreşim</string>
@@ -308,18 +296,23 @@
     <string name="action_draft_sms">SMS taslağı hazırla</string>
     <string name="action_mobile_data_on">Mobil Veriyi aç</string>
     <string name="action_mobile_data_off">Mobil Veriyi kapat</string>
+    <string name="action_mobile_data_toggle">Mobil Veri durumunu değiştir</string>
     <string name="action_wifi_on">Wi-Fi\'yi aç</string>
     <string name="action_wifi_off">Wi-Fi\'yi kapat</string>
+    <string name="action_wifi_toggle">Wi-Fi durumunu değiştir</string>
     <string name="action_hotspot_on">Hotspot\'u aç</string>
     <string name="action_hotspot_off">Hotspot\'u kapat</string>
+    <string name="action_hotspot_toggle">Hotspot durumunu değiştir</string>
     <string name="action_airplane_mode_on">Uçak Modunu aç</string>
     <string name="action_airplane_mode_off">Uçak Modunu kapat</string>
+    <string name="action_airplane_mode_toggle">Uçak Modu durumunu değiştir</string>
     <string name="action_torch_on">El Fenerini aç</string>
     <string name="action_torch_off">El Fenerini kapat</string>
     <string name="action_torch_toggle">El Fenerini aç/kapat</string>
     <string name="action_set_screen_brightness">Ekran parlaklığını ayarla</string>
     <string name="action_auto_brightness_on">Otomatik parlaklığı aç</string>
     <string name="action_auto_brightness_off">Otomatik parlaklığı kapat</string>
+    <string name="action_auto_brightness_toggle">Otomatik parlaklık durumunu değiştir</string>
     <string name="action_lock_screen">Ekranı kilitle</string>
     <string name="action_screen_timeout_15s">Ekran zaman aşımı: 15 saniye</string>
     <string name="action_screen_timeout_30s">Ekran zaman aşımı: 30 saniye</string>
@@ -331,11 +324,11 @@
     <string name="action_set_rule_enabled">Kuralı aç veya kapat</string>
     <string name="action_set_rule_enabled_desc">Başka bir kuralı adıyla açar veya kapatır (yalnızca JSON komutu)</string>
     <string name="action_screen_timeout_group">Ekran zaman aşımı</string>
-    <string name="action_screen_timeout_group_desc">Ekranın uykuya geçmeden önce ne kadar açık kalacağını seç</string>
     <string name="action_take_screenshot">Ekran görüntüsü al</string>
     <string name="action_force_stop_app">Uygulamayı durdurmaya zorla</string>
     <string name="action_location_on">Konumu aç</string>
     <string name="action_location_off">Konumu kapat</string>
+    <string name="action_location_toggle">Konum durumunu değiştir</string>
 
     <!-- ConditionType Labels -->
     <string name="cond_battery_below">Pil seviyesi altında</string>
@@ -497,7 +490,6 @@
     <string name="search_triggers_hint">Tetikleyici ara (örn. pil, arama, sms, ekran, zaman)...</string>
     <string name="search_actions_hint">Eylem ara (örn. bluetooth, wifi, ses, bildirim)...</string>
     <string name="search_conditions_hint">Koşul ara...</string>
-    <string name="execution_cooldown">Yürütme bekleme süresi</string>
 
     <!-- Trigger Descriptions -->
     <string name="trigger_app_opened_desc">Seçilen uygulama ön planda başladığında</string>
@@ -570,6 +562,7 @@
     <string name="action_torch_on_desc">Kamera fenerini / flaşı açar</string>
     <string name="action_torch_off_desc">Kamera fenerini / flaşı kapatır</string>
     <string name="action_torch_toggle_desc">Fener kapalıysa açar, açıksa kapatır</string>
+    <string name="action_state_toggle_desc">Açıksa kapatır, kapalıysa açar.</string>
     <string name="action_battery_saver_on_desc">Android Pil Tasarrufu modunu açar</string>
     <string name="action_battery_saver_off_desc">Android Pil Tasarrufu modunu kapatır</string>
     <string name="action_bluetooth_on_desc">Bluetooth\'u açar (Shizuku gerekir)</string>
@@ -652,7 +645,27 @@
     <string name="shake_level_medium">Orta sallama</string>
     <string name="shake_level_firm">Sert sallama</string>
     <string name="shake_level_strong">Güçlü sallama</string>
-    <string name="unlock_hint">Telefon parmak izi, yüz veya PIN ile her açıldığında tetiklenir.</string>
+    <string name="shake_end_gentle">Hafif sallama</string>
+    <string name="shake_end_hard">Sert sallama</string>
+    <string name="shake_test">Dene</string>
+    <string name="shake_test_stop">Durdur</string>
+    <string name="shake_test_waiting">Telefonu salla</string>
+    <string name="shake_test_detected">Algılandı</string>
+    <string name="shake_test_weak">Yeterince güçlü değil</string>
+    <string name="shake_test_meter">Anlık sallama gücü ve seçilen güç işareti</string>
+    <string name="trigger_back_double_tap">Arkaya çift dokunma</string>
+    <string name="trigger_back_double_tap_desc">Telefonun arkasına iki kez dokunun</string>
+    <string name="detail_back_tap">Arkaya iki kez dokun</string>
+    <string name="tap_strength">Dokunma gücü</string>
+    <string name="tap_level_light">Hafif dokunuş</string>
+    <string name="tap_level_medium">Orta dokunuş</string>
+    <string name="tap_level_firm">Sert dokunuş</string>
+    <string name="tap_end_gentle">Hafif dokunuş</string>
+    <string name="tap_end_hard">Sert dokunuş</string>
+    <string name="tap_test_waiting">Arkaya iki kez dokun</string>
+    <string name="tap_test_meter">Son çift dokunuşun gücü ve seçilen güç işareti</string>
+    <string name="tap_unavailable">Bu telefonda ivmeölçer veya jiroskop yok, bu tetikleyici çalışmaz.</string>
+    <string name="tap_hint">Ekran açıkken ve telefon elinizdeyken çalışır.</string>
     <string name="sms_sender_filter_label">Gönderici filtresi (isteğe bağlı)</string>
     <string name="sms_sender_filter_placeholder">örn. +90555... veya tümü için boş bırakın</string>
     <string name="sms_match_mode_label">Mesaj Eşleşme Modu</string>
@@ -740,29 +753,16 @@
     <string name="time_end">Bitiş saati</string>
     <string name="time_overnight_window">🌙 Gece yarısını geçen zaman aralığı</string>
     <string name="btn_remove_condition">Koşulu kaldır</string>
-    <string name="condition_match_label">Eşleşme</string>
-    <string name="condition_combinator_and">VE</string>
-    <string name="condition_combinator_or">VEYA</string>
-    <string name="condition_not">DEĞİL</string>
-    <string name="condition_all_of">Tümü</string>
-    <string name="condition_any_of">Herhangi biri</string>
-    <string name="condition_nested_groups">İç içe gruplar</string>
+    <string name="condition_not">Değil</string>
+    <string name="condition_not_sentence">Değil %1$s</string>
+    <string name="condition_and">ve</string>
+    <string name="condition_or">veya</string>
+    <string name="condition_switch_join">ve / veya değiştir</string>
+    <string name="condition_more">Koşul seçenekleri</string>
+    <string name="condition_group_title">Grup</string>
     <string name="btn_add_condition_group">Grup ekle</string>
     <string name="btn_remove_condition_group">Grubu kaldır</string>
-    <string name="btn_collapse_condition_group">Grubu daralt</string>
-    <string name="btn_expand_condition_group">Grubu genişlet</string>
     <string name="condition_group_empty">Boş grup</string>
-    <string name="condition_group_empty_negated">DEĞİL · boş grup</string>
-    <plurals name="condition_group_summary">
-        <item quantity="one">%1$s · %2$d öğe</item>
-        <item quantity="other">%1$s · %2$d öğe</item>
-    </plurals>
-    <plurals name="condition_group_summary_negated">
-        <item quantity="one">DEĞİL %1$s · %2$d öğe</item>
-        <item quantity="other">DEĞİL %1$s · %2$d öğe</item>
-    </plurals>
-    <string name="cooldown_rule_description_none">Kural eşleşen her olayda hemen tetiklenir.</string>
-    <string name="cooldown_rule_description_minutes">Kural başarılı bir çalışmadan sonra tekrar otomatik tetiklenmek için %1$d dakika bekler.</string>
 
     <!-- Capabilities & Status -->
     <string name="capability_available">Kullanılabilir</string>
@@ -825,7 +825,7 @@
     <string name="perms_modify_settings_title">Sistem ayarlarını değiştirme</string>
     <string name="perms_modify_settings_desc">FlowPilot\'ın otomatik ekran döndürme gibi sistem ayarlarını değiştirmesini sağlar.</string>
     <string name="perms_overlay_title">Diğer uygulamaların üzerinde gösterme</string>
-    <string name="perms_overlay_desc">İsteğe bağlıdır: FlowPilot arka plandayken otomasyonların diğer uygulamaları açmasına yardımcı olabilir. Bu özel erişim diğer uygulamaların üzerine çizime de izin verir. Android veya cihazınız açmayı yine de engelleyebilir.</string>
+    <string name="perms_overlay_desc">İsteğe bağlıdır: FlowPilot arka plandayken otomasyonların diğer uygulamaları açmasına yardımcı olabilir. Bu özel erişim diğer uygulamaların üzerine çizime de izin verir. FlowPilot kamerasıyla Fotoğraf çek eylemi için gereklidir. Android veya cihazınız açmayı yine de engelleyebilir.</string>
     <string name="history_result_unverified">Doğrulanmadı</string>
     <string name="history_result_unverified_detail">İstek gönderildi; sonuç doğrulanmadı ve engellenmiş olabilir.</string>
     <string name="history_result_legacy_unverified">Bu eski kayıttan komutun sonucu doğrulanamıyor.</string>
@@ -1134,7 +1134,6 @@
     <string name="trigger_ringer_silent_desc">Zil sessize geçtiğinde</string>
     <string name="trigger_dnd_enabled_desc">Rahatsız Etme açıldığında (herhangi bir mod)</string>
     <string name="trigger_dnd_disabled_desc">Rahatsız Etme kapandığında</string>
-    <string name="sound_trigger_hint">Yalnızca durum gerçekten değiştiğinde çalışır. FlowPilot\'un kendi ses veya Rahatsız Etme eylemlerinin yaptığı değişiklikler, kuralların döngüye girmemesi için birkaç saniye yok sayılır.</string>
     <string name="trigger_headset_connected">Kulaklık bağlandı</string>
     <string name="trigger_headset_disconnected">Kulaklık çıkarıldı</string>
     <string name="trigger_headset_connected_desc">Kablolu, USB veya Bluetooth ses çıkışı kullanılabilir olduğunda (her ek cihaz için değil)</string>
@@ -1285,8 +1284,6 @@
     <string name="create_stop_preview">Önizlemeyi durdur</string>
     <string name="create_cooldown">Bekleme süresi</string>
     <string name="create_cooldown_minutes">%1$d dk</string>
-    <string name="create_cooldown_none_desc">Kural, eşleşen her olayda tetiklenir.</string>
-    <string name="create_cooldown_wait_desc">Kural, başarılı bir çalışmadan sonra %1$d dakika bekler ve ardından yeniden otomatik olarak tetiklenir.</string>
     <string name="create_time_label">Saat</string>
     <string name="bt_picker_default_name">Bluetooth cihazı</string>
     <string name="bt_picker_choose_paired">Eşleşmiş cihaz seç</string>
@@ -1461,7 +1458,7 @@
     <string name="state_inside_area_desc">Yakın zamanda alınan hassas bir konum gerekir</string>
     <string name="state_outside_area_desc">Yakın zamanda alınan hassas bir konum gerekir</string>
     <string name="condition_light_lux">Işık düzeyi (lüks)</string>
-    <string name="condition_incomplete">Koşullarda eksik olan yeri, ışık düzeyini veya uygulamayı seçin.</string>
+    <string name="condition_incomplete">Koşullarda eksik konumu, ışık seviyesini veya uygulamayı seç.</string>
     <string name="place_link_unverified">Bu bağlantı tek bir yer belirtmedi. Yer adı ve şehirle arayın veya koordinatları yapıştırın.</string>
     <string name="when_hotspot_on">Erişim noktası açıldı</string>
     <string name="watch_hotspot_on">Android 16 ve üzeri cihazlarda Wi-Fi paylaşımı başladığında</string>
@@ -1566,9 +1563,8 @@
     <string name="places_by_name">Ada göre ara</string>
     <string name="places_android_source">Android sonuçları</string>
     <string name="import_json_entry_title">JSON İçe Aktar</string>
-    <string name="import_json_entry_desc">JSON veya AI prompt</string>
     <string name="import_json_dialog_title">JSON\'dan içe aktar</string>
-    <string name="import_json_dialog_desc">Kural, etkinleştirmeden önce izinlerini gözden geçirebilmeniz için kapalı olarak oluşturulur.</string>
+    <string name="import_json_dialog_desc">Kural kapalı olarak oluşturulur.</string>
     <string name="import_json_copy_prompt_btn">Yapay zeka prompt\'u kopyala</string>
     <string name="import_json_prompt_copied">Prompt kopyalandı</string>
     <string name="import_json_ai_prompt_placeholder">&lt;ne istediğinizi yazın&gt;</string>
@@ -1580,7 +1576,8 @@
     <string name="import_json_error_invalid_schema">JSON, FlowPilot komut şemasıyla uyuşmuyor.</string>
     <string name="import_json_error_unsupported_version">Desteklenmeyen şema sürümü.</string>
     <string name="import_json_error_unsupported_action">Bu JSON\'da desteklenmeyen bir eylem türü var.</string>
-    <string name="import_json_error_not_create_rule">Burada yalnızca CREATE_RULE komutları içe aktarılabilir.</string>
+    <string name="import_json_error_not_create_rule">Bir kural veya CREATE_RULE komutu yapıştırın.</string>
+    <string name="import_json_error_redacted">Önce [REDACTED] yazan değerleri gerçekleriyle değiştirin.</string>
     <string name="import_json_error_invalid_parameters">Bir veya daha fazla kural parametresi eksik veya geçersiz.</string>
     <string name="import_json_error_max_rules">Maksimum kural sayısına ulaştınız.</string>
     <string name="import_json_error_unknown">Bu JSON\'dan kural içe aktarılamadı.</string>
@@ -1596,4 +1593,104 @@
     <string name="mobile_network_5g">5G (NSA veya SA)</string>
     <string name="mobile_network_summary">%1$s → %2$s</string>
     <string name="mobile_network_invalid">Farklı ağ türleri seçin.</string>
+    <string name="pick_subject_wifi">Wi-Fi</string>
+    <string name="pick_subject_bluetooth">Bluetooth</string>
+    <string name="pick_subject_headset">Kulaklık</string>
+    <string name="pick_subject_charger">Şarj cihazı</string>
+    <string name="pick_subject_battery_level">Pil seviyesi</string>
+    <string name="pick_subject_battery_saver">Pil tasarrufu</string>
+    <string name="pick_subject_screen">Ekran</string>
+    <string name="pick_subject_lock">Ekran kilidi</string>
+    <string name="pick_subject_app">Uygulama</string>
+    <string name="pick_subject_area">Konum alanı</string>
+    <string name="pick_subject_torch">El feneri</string>
+    <string name="pick_subject_hotspot">Hotspot</string>
+    <string name="pick_subject_airplane">Uçak modu</string>
+    <string name="pick_subject_mobile_data">Mobil veri</string>
+    <string name="pick_subject_location">Konum</string>
+    <string name="pick_subject_nfc">NFC</string>
+    <string name="pick_subject_dark_theme">Koyu tema</string>
+    <string name="pick_subject_auto_rotate">Otomatik döndürme</string>
+    <string name="pick_subject_auto_brightness">Otomatik parlaklık</string>
+    <string name="pick_subject_dnd">Rahatsız Etmeyin</string>
+    <string name="pick_subject_ringer">Zil modu</string>
+    <string name="pick_subject_call">Aramalar</string>
+    <string name="pick_subject_media">Medya</string>
+    <string name="pick_subject_media_control">Medya kontrolü</string>
+    <string name="pick_subject_light">Ortam ışığı</string>
+    <string name="pick_subject_orientation">Cihaz yönü</string>
+    <string name="pick_opt_on">Açık</string>
+    <string name="pick_opt_off">Kapalı</string>
+    <string name="pick_opt_turn_on">Aç</string>
+    <string name="pick_opt_turn_off">Kapat</string>
+    <string name="pick_opt_toggle">Durumu değiştir</string>
+    <string name="pick_opt_turned_on">Açılınca</string>
+    <string name="pick_opt_turned_off">Kapanınca</string>
+    <string name="pick_opt_connected">Bağlı</string>
+    <string name="pick_opt_disconnected">Bağlı değil</string>
+    <string name="pick_opt_on_connect">Bağlanınca</string>
+    <string name="pick_opt_on_disconnect">Bağlantı kesilince</string>
+    <string name="pick_opt_opened">Açılınca</string>
+    <string name="pick_opt_closed">Kapanınca</string>
+    <string name="pick_opt_foreground">Ön planda</string>
+    <string name="pick_opt_background">Ön planda değil</string>
+    <string name="pick_opt_playing">Çalıyor</string>
+    <string name="pick_opt_paused">Duraklatıldı</string>
+    <string name="pick_opt_starts_playing">Çalmaya başlayınca</string>
+    <string name="pick_opt_on_pause">Duraklatılınca</string>
+    <string name="pick_opt_track_changed">Parça değişince</string>
+    <string name="pick_opt_play">Oynat</string>
+    <string name="pick_opt_pause">Duraklat</string>
+    <string name="pick_opt_play_pause">Oynat/Duraklat</string>
+    <string name="pick_opt_next">Sonraki</string>
+    <string name="pick_opt_previous">Önceki</string>
+    <string name="pick_opt_normal">Normal</string>
+    <string name="pick_opt_vibrate">Titreşim</string>
+    <string name="pick_opt_silent">Sessiz</string>
+    <string name="pick_opt_locked">Kilitli</string>
+    <string name="pick_opt_unlocked">Kilit açık</string>
+    <string name="pick_opt_on_lock">Kilitlenince</string>
+    <string name="pick_opt_on_unlock">Kilit açılınca</string>
+    <string name="pick_opt_below">Altında</string>
+    <string name="pick_opt_above">Üstünde</string>
+    <string name="pick_opt_drops_below">Altına düşünce</string>
+    <string name="pick_opt_rises_above">Üstüne çıkınca</string>
+    <string name="pick_opt_face_up">Yüzü yukarı</string>
+    <string name="pick_opt_face_down">Yüzü aşağı</string>
+    <string name="pick_opt_enter">Girince</string>
+    <string name="pick_opt_exit">Çıkınca</string>
+    <string name="pick_opt_inside">İçinde</string>
+    <string name="pick_opt_outside">Dışında</string>
+    <string name="pick_opt_incoming">Gelen</string>
+    <string name="pick_opt_answered">Cevaplandı</string>
+    <string name="pick_opt_outgoing">Giden</string>
+    <string name="pick_opt_ended">Bitti</string>
+    <string name="pick_opt_ringing">Çalıyor</string>
+    <string name="pick_opt_active">Görüşmede</string>
+    <string name="pick_opt_idle">Arama yok</string>
+    <string name="pick_opt_either">İkisinde de</string>
+    <string name="discard_changes_title">Kaydedilmemiş değişiklikler silinsin mi?</string>
+    <string name="btn_discard">Sil</string>
+    <string name="btn_keep_editing">Düzenlemeye devam et</string>
+    <string name="content_desc_more_options">Diğer seçenekler</string>
+    <string name="action_take_photo">Fotoğraf çek</string>
+    <string name="action_take_photo_desc">Arka veya ön kamerayla fotoğraf çeker</string>
+    <string name="photo_camera_label">Kamera</string>
+    <string name="photo_camera_back">Arka</string>
+    <string name="photo_camera_front">Ön</string>
+    <string name="photo_method_label">Çekim yöntemi</string>
+    <string name="photo_method_automatic">Otomatik</string>
+    <string name="photo_method_phone">Telefonun kamerası</string>
+    <string name="photo_method_flowpilot">FlowPilot</string>
+    <string name="photo_mirror_label">FlowPilot kamerasını aynala</string>
+    <string name="photo_capture_label">FlowPilot fotoğraf çekiyor</string>
+    <string name="perms_camera_title">Kamera</string>
+    <string name="perms_camera_desc">FlowPilot kamerasını kullanan Fotoğraf çek eylemleri için gerekir. Fotoğraf çekilirken kamera ekranı her zaman görünür.</string>
+    <string name="history_diagnostic_camera_permission">Kamera izni gerekiyor</string>
+    <string name="history_diagnostic_overlay_permission">Kamerayı açmak için diğer uygulamaların üzerinde gösterme izni gerekiyor</string>
+    <string name="history_diagnostic_camera_unavailable">Kamera yok, kullanımda veya açılamadı</string>
+    <string name="history_diagnostic_screen_locked">Telefon kilitliydi veya ekran kapalıydı</string>
+    <string name="history_diagnostic_photo_not_saved">Yeni bir fotoğraf kaydedilmedi</string>
+    <string name="history_reason_photo_not_saved">Fotoğraf çekilip kaydedilemedi.</string>
+    <string name="history_fix_photo_not_saved">Telefonun kilidini açın, kamerayı kullanan diğer uygulamaları kapatın ve kuralın izinlerini kontrol edip yeniden deneyin.</string>
 </resources>

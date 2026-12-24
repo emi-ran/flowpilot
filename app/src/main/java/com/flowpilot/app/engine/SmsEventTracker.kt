@@ -73,6 +73,7 @@ object SmsEventTracker {
             }
         }
         eventQueue.addLast(SmsReceivedEvent(sender = sender, body = body, timestamp = timestamp, sequence = sequenceCounter.incrementAndGet()))
+        EngineWake.wake()
         return true
     }
 

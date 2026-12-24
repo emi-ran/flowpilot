@@ -213,18 +213,24 @@ class WifiStateTracker(private val context: Context) {
         }
     }
 
+    private fun publish(found: List<WifiTransition>) {
+        if (found.isEmpty()) return
+        transitions.addAll(found)
+        EngineWake.wake()
+    }
+
     @Synchronized
     private fun handleCapabilitiesChanged(network: Network, ssid: String?) {
         val result = WifiStateReducer.onCapabilitiesChanged(state, network, ssid)
         state = result.state
-        transitions.addAll(result.transitions)
+        publish(result.transitions)
     }
 
     @Synchronized
     private fun handleNetworkLost(network: Network) {
         val result = WifiStateReducer.onNetworkLost(state, network)
         state = result.state
-        transitions.addAll(result.transitions)
+        publish(result.transitions)
     }
 
     @Synchronized
@@ -233,11 +239,11 @@ class WifiStateTracker(private val context: Context) {
         if (currentSsid != null) {
             val result = WifiStateReducer.onCapabilitiesChanged(state, "legacy_wifi", currentSsid)
             state = result.state
-            transitions.addAll(result.transitions)
+            publish(result.transitions)
         } else {
             val result = WifiStateReducer.onLegacyDisconnected(state)
             state = result.state
-            transitions.addAll(result.transitions)
+            publish(result.transitions)
         }
     }
 

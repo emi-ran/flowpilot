@@ -1,6 +1,7 @@
 package com.flowpilot.app.actions
 
 import android.content.Context
+import com.flowpilot.app.engine.EngineWake
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -39,7 +40,7 @@ class PendingRevertStore(context: Context) {
         val entry = if (sameTarget != null) revert.copy(previous = sameTarget.previous) else revert
         val list = existing.filterNot { it.kind == revert.kind && it.target == revert.target } + entry
         if (list.size > MAX_PENDING) return false
-        return write(list)
+        return write(list).also { EngineWake.wake() }
     }
 
     @Synchronized

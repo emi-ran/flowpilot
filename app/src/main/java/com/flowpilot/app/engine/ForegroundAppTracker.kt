@@ -57,8 +57,8 @@ class ForegroundAppTracker(
                     list.add(Transition(event.packageName, isForeground = true, timestamp = event.timeStamp))
                 }
                 UsageEvents.Event.MOVE_TO_BACKGROUND,
-                UsageEvents.Event.ACTIVITY_PAUSED,
-                UsageEvents.Event.ACTIVITY_STOPPED -> {
+                // Not ACTIVITY_STOPPED: an earlier screen of the same app stops after the next one resumed.
+                UsageEvents.Event.ACTIVITY_PAUSED -> {
                     list.add(Transition(event.packageName, isForeground = false, timestamp = event.timeStamp))
                 }
             }

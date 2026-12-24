@@ -159,6 +159,7 @@ class CallStateTracker(private val context: Context) {
             state = result.first
             result.second?.let {
                 transitions.add(it)
+                EngineWake.wake()
                 Log.i(TAG, "Call event transition: ${it.triggerEvent.name}")
             }
         }

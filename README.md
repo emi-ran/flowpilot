@@ -109,7 +109,7 @@ flowchart LR
 ```
 
 ### Relatable Examples:
-- 🌙 **Bedtime Routine:** *When* the clock strikes 23:30 ➔ *Only if* charging ➔ *Turn on* Silent Mode, enable Dark Theme, and dim brightness to 10%.
+- 🌙 **Silent at Night:** *When* the clock strikes 23:00 ➔ *Turn on* Do Not Disturb and Silent Mode, and turn both off again at 07:00.
 - 🔋 **Full Charge Alert:** *When* battery reaches 100% while charging ➔ *Show* a notification and play a chime.
 - 🔕 **Flip to Silence:** *When* phone is placed face-down on a desk ➔ *Immediately* enable Do Not Disturb with a subtle confirmation pulse.
 
@@ -121,22 +121,22 @@ Start automating instantly with built-in recipes designed for everyday life:
 
 | Preset | Trigger | Key Actions |
 | :--- | :--- | :--- |
-| 🌙 **Bedtime Routine** | Time reaches 23:30 | Enables Dark Mode, sets Silent profile, turns on DND, dims screen to 10% |
-| 🔋 **Full Battery Protection** | Battery reaches 100% while charging | Speaks an unplug reminder, shows a notification, and plays a sound |
-| ⚡ **Battery Saver Emergency** | Battery drops below 15% while unplugged | Turns on Battery Saver, disables Bluetooth, lowers brightness, enables Dark Mode |
-| ☀️ **Morning Wake Up** | Charger unplugged OR screen on (weekdays 05:00–10:00) | Turns off DND, restores normal sound, sets brightness to 70% |
-| 🌙 **Night Quiet** | 23:00 schedule OR screen off (22:00–08:00) | Turns on DND, silences sound profile, drops media volume to 20% |
-| 🚗 **Morning Commute** | Home Wi-Fi lost OR charger unplugged (06:00–10:00) | Enables Mobile Data, restores normal sound, sets media volume to 80% |
-| 🎯 **Focus / Work Mode** | Weekdays 09:00, not on home Wi-Fi | Turns on DND and switches sound to vibrate |
-| 🌃 **Night Screen Dimming** | Screen on 00:00–06:00 with battery below 60% | Dims brightness to 10%, enables Dark Theme |
-| 🔕 **Flip to Silence** | Phone placed face-down | Dual sensor check (Proximity + Gravity Z-axis) enables DND with a haptic pulse |
-| 🔦 **Shake for Flashlight** | Firm phone shake | Toggles rear camera torch with tactile haptic feedback |
-| 🎬 **Cinema / Night Reading** | Ambient light drops < 5 lx | Dims brightness to minimum and switches system to Dark Theme |
-| 🚗 **Leaving Home Mode** | Disconnected from Home Wi-Fi | Enables Mobile Data (Shizuku), sets Normal ringer, raises volume to 80% |
-| 🏠 **Welcome Home Mode** | Connected to Home Wi-Fi | Disables Mobile Data (Shizuku) and sets brightness to 50% |
-| 📍 **SMS Emergency Responder** | Incoming SMS with secret phrase | Enables location and replies with a location link if a fix is available; a fix is not guaranteed |
-| 🎧 **Headset Music Start** | Headset connected (wired, USB or Bluetooth) | Starts media playback |
-| ⏸️ **Headset Music Pause** | Last headset disconnected | Pauses media playback |
+| 🌙 **Silent at Night** | 23:00 and 07:00 | DND and silent at night; both off in the morning |
+| 🔕 **Flip to Silence** | Phone turned face down or face up | DND on with a short buzz; off when turned face up |
+| 🎧 **Play Music with Headphones** | Headset connected or disconnected | Plays on connect, pauses on disconnect |
+| 🚗 **Play Music in the Car** | Chosen Bluetooth device connects | Media volume 80% and play |
+| 🎯 **Quiet During Work Hours** | Weekdays 09:00 and 18:00 | DND and vibrate during work; normal sound afterwards |
+| 🚪 **Leaving Home** | Chosen Wi-Fi disconnects | Mobile data on (Shizuku), normal sound, media volume 80% |
+| 🏠 **Arriving Home** | Chosen Wi-Fi connects | Mobile data off (Shizuku), brightness 50% |
+| 🔄 **Rotate Screen for Videos** | Chosen app opened or closed | Auto-rotate on in the app, off outside it |
+| 🔦 **Turn Off Forgotten Flashlight** | Flashlight on for 10 minutes | Turns the flashlight off |
+| 🔦 **Shake for Flashlight** | Firm phone shake | Toggles the flashlight with a double tap buzz |
+| 📸 **Double Tap Back for Screenshot** | Two taps on the back of the phone | Takes a screenshot (Shizuku) |
+| ⚡ **Save Power on Low Battery** | Battery below 15% while unplugged | Battery Saver and Dark Theme on, brightness 15%, Bluetooth off |
+| 🔋 **Full Battery Alert** | Battery reaches 100% while charging | Shows a notification and plays a sound |
+| 📶 **Turn Off Forgotten Hotspot** | Hotspot on for 60 minutes | Turns the hotspot off (Shizuku) |
+| 🆘 **Find My Phone by SMS** | SMS containing FINDMYPHONE | Alarm at full volume until unlocked, flashlight on |
+| 📍 **Send My Location by SMS** | Keyword SMS from a sender you choose | Enables location and replies with a location link if a fix is available; a fix is not guaranteed |
 
 ---
 
@@ -145,7 +145,7 @@ Start automating instantly with built-in recipes designed for everyday life:
 ### 1. Triggers (Events)
 FlowPilot listens to a rich spectrum of hardware, radio, and system events:
 
-A rule can combine up to five independently configured triggers with OR semantics (for example App opened OR Wi-Fi connected). Add, remove and reorder them in Create/Edit. All sources share one rule cooldown and execute the same ordered actions; history identifies the matched source. Existing single-trigger rules and JSON stay compatible.
+A rule can combine up to five independently configured triggers with OR semantics (for example App opened OR Wi-Fi connected). Add and remove them in Create/Edit. All sources share one rule cooldown and execute the same ordered actions; history identifies the matched source. Existing single-trigger rules and JSON stay compatible.
 
 - 📱 **App Lifecycle:** App launched or closed (lightweight `UsageStatsManager` transitions).
 - 🔌 **Power & Battery:** Charger plugged in / unplugged, battery level rises above or drops below custom percentage.
@@ -156,11 +156,13 @@ A rule can combine up to five independently configured triggers with OR semantic
   - **Mobile network type changed (Android 12+):** choose From and To (2G, 3G, LTE, 5G NSA, 5G SA or either 5G mode). Tracks the active data SIM with Phone permission; settled changes can trigger Android 16+ Shizuku hotspot actions. Carrier display policy may report NSA even when the secondary NR channel is idle.
   - **Device states** can be used as triggers and conditions (including Wi-Fi, mobile data, airplane mode, hotspot on Android 16+, NFC, Battery Saver, auto-brightness, dark theme, auto-rotate, location, volume, brightness, screen timeout, and locking). For example, choose Hotspot turned on, check Wi-Fi is on, then turn Wi-Fi off. Hotspot monitoring uses Android 16+ Wi-Fi tethering events. Changing the hotspot needs Shizuku. Volume and brightness use the closest supported step. Opening the engine does not replay current settings.
   - **Named Maps links** use selected markers, structured place metadata or a unique Android address match. Check any result marked as an address match before saving.
-  - **Wi-Fi turned on/off** follows the switch even if no network connects. In a new automation, choose a trigger and action yourself or select a preset. The conditions picker hides matching trigger states. Area conditions need a recent accurate location fix.
+  - **Wi-Fi turned on/off** follows the switch even if no network connects. In a new automation, choose a trigger and action yourself or select a preset. The conditions picker hides matching trigger states, unless the triggers cover both sides of one. Area conditions need a recent accurate location fix.
+  - **Grouped pickers:** variants of one setting or event (on/off/toggle, connected/disconnected, ringer modes) share one row; tap it to choose. For two-sided triggers, **Either** adds both. Search for `wifi off` to jump to a single variant.
 - 🎧 **Headset:** Headset connected/disconnected for wired, USB and Bluetooth audio outputs. Fires when the first headset output appears and when the last one is removed (extra devices and the built-in speaker are ignored); no permission needed and nothing is replayed at startup.
 - 🔄 **Sensors & Motion:**
   - **Device Flip:** Face-down on table or turned face-up (Proximity + Gravity Z-axis with 500ms debounce).
-  - **Shake:** Shake detection with a per-rule strength slider (6–32 m/s²) under the trigger settings; one shake produces one trigger.
+  - **Double tap on back:** Two quick taps on the back of the phone, with a strength slider and a **Test** button; listens only while the screen is on and needs a gyroscope.
+  - **Shake:** Shake detection with a per-rule strength slider (6–60 m/s²) under the trigger settings, and a **Test** button that shows live whether your shake is strong enough before saving; one shake produces one trigger.
   - **Ambient Light:** Lux drops below or rises above target threshold.
 - 📍 **Hardware Geofencing:** Enter or exit defined geographical zones using Google Play Services `GeofencingClient`. Uses no idle CPU wake-lock, keeps up to 50 queued events across engine restarts, and reuses recent transition coordinates for location template variables. Older coordinates trigger a fresh lookup or leave location values empty.
   - Tap **Find a place** to search by address, prioritize nearby results, or paste a Google Maps pin. For a shared link, choose FlowPilot in the Android share sheet, open an entry or exit trigger and tap **Use shared Maps link**. Select a result before saving. Manual coordinates still work.
@@ -200,11 +202,13 @@ When a rule is incomplete, Save points to the invalid trigger or action and expl
 - 🌐 **Connectivity (via Shizuku):** Toggle Wi-Fi, Mobile Data, Airplane Mode, Bluetooth, GPS Location, and Wi-Fi Hotspot (Android 16+).
 - 🖥️ **Display & Device:** Toggle Flashlight (Torch), Dark Theme (Shizuku), Auto-rotate, Auto-brightness, Brightness level, Lock Screen (Shizuku), Battery Saver (Shizuku or `WRITE_SECURE_SETTINGS`), NFC (Shizuku), and Force Stop App (Shizuku).
 - 🔊 **Sound & Alerts:** Do Not Disturb (DND) toggle, Sound Profiles (Normal / Vibrate / Silent), Media, Notification and Alarm Volume (0–100%), Play Sound (Notification, Alarm on the alarm stream, Ringtone, or Custom audio; 1–60s duration, optional stop when unlocked), Haptic Patterns (Pulse, Double Tap, Alert, Heartbeat, Triple Tap, SOS), and Rich Notifications. Each volume action has its own saved percentage per rule. The device's minimum and discrete volume steps limit achievable levels; a request below the minimum or a failed system readback is reported as a failure. Notification and ringtone volumes may be linked by the device.
+- 🔁 **State toggles:** Wi-Fi, Bluetooth, NFC, mobile data, Airplane mode, hotspot, Location, Dark theme, Auto-rotate, Auto-brightness, Battery Saver and Do Not Disturb can also be toggled: off if on, on if off. If the current state cannot be read, nothing is changed.
 - 🎵 **Media Controls:** Play, pause, play/pause toggle, next track, or previous track, optionally targeting a selected media app. Notification access is required to access media sessions; availability depends on the player.
 - 🔔 **Dismiss Notification:** For rules triggered by a received notification, dismiss that notification or every active notification from the same app. Needs notification access and a connected listener; the notification key is a transient event value that is never stored or logged, and removal is requested but not verified. Rules using it must have a Notification received trigger.
 - 🎵 **Find or open a song:** Search Spotify or YouTube Music by title, or open a supported song link in the selected app. Both fields support trigger variables such as `${notification.text}`; a resolved link must match the selected service. YouTube Music links are trimmed at both ends before validation. Automatic playback is not guaranteed and depends on the player, account and Android background-launch restrictions.
   The editor marks missing or disabled music apps; saving and manual execution require the selected app to be installed and enabled.
 - 📸 **Screen timeout and screenshot:** Set the screen timeout (15 s to 10 min) or take a screenshot (Shizuku; completion is not verifiable).
+- 📷 **Take photo:** Back or front camera. **Automatic** uses the phone's camera app through Shizuku and otherwise, or if no new photo appears, FlowPilot's own camera; either method can also be chosen alone. FlowPilot's camera needs Camera and Display over other apps, always shows a preview while it works and saves to `Pictures/FlowPilot`. The phone needs to be unlocked. The phone camera method looks for the new photo in `DCIM` on internal storage. With FlowPilot's front camera, a Mirror switch (off by default) decides whether preview and saved photo are mirrored.
 - 🗣️ **Offline Speech (TTS):** Speak custom messages using Android's on-device TTS engine with speech rate control. The voice picker includes **System default** (the phone's offline TTS voice, or the best offline fallback) and previews sample text in the selected voice's language. Templates can include trigger data such as `${notification.text|stripPrefix:"tts"|trim}`, `${sms.otp}`, `${call.state}`, and `${batteryPercent}`; audio is synthesized on demand and cached.
 - ⏱️ **Clock & Timers:** Request a system alarm with an optional templated label and selected repeat days, or start a timer (1s–24h). The Clock app controls confirmation, actual scheduling, and post-dismissal deletion.
 - 📅 **Calendar event:** Create an event directly in a selected writable calendar with templated details, optional daily, weekly, monthly or yearly recurrence and a preset or custom reminder up to four weeks before. Each trigger creates a new event or series; the calendar provider controls reminders and synchronization. Calendar permissions and an explicit selection are required.
@@ -265,6 +269,7 @@ FlowPilot is engineered with an uncompromised commitment to user privacy:
 FlowPilot declares sensitive permissions solely to power explicit automation features:
 - `QUERY_ALL_PACKAGES`: Required to list installed apps in the App Trigger and App Launcher pickers on Android 11+.
 - `SYSTEM_ALERT_WINDOW`: Optional special access that may allow background automations to open other apps. It also permits drawing over other apps; Android or device restrictions can still block launches, and playback is not guaranteed.
+- `CAMERA` (and `WRITE_EXTERNAL_STORAGE` up to Android 9): requested only for Take photo with FlowPilot's camera, which also requires `SYSTEM_ALERT_WINDOW`. No hidden capture.
 - **Notification access:** Required for notification triggers and media-session triggers and controls; enable FlowPilot in Android's notification access settings.
 - `RECEIVE_SMS` & `SEND_SMS`: Used exclusively by the SMS trigger and direct SMS responder actions.
 - `ACCESS_BACKGROUND_LOCATION`: Supports Google Play Services geofencing (`GeofencingClient`) and location values in user-configured automations; power use depends on device and conditions.
@@ -394,6 +399,6 @@ FlowPilot is free and open-source software licensed under the **[GNU General Pub
   <b>Made with ❤️ for Android Power Users</b>
 </div>
 
-Flow options can wait before continuing, evaluate an if/else condition, and choose whether a new trigger restarts a pending flow. Sustained trigger durations are available for hotspot and flashlight states. Pending flows can be cancelled from history. Else actions share the rule’s action settings; trigger changes reset sustained durations.
+In the editor’s **Do** section, **Wait** pauses for minutes and seconds before continuing and can start over if the trigger happens again, and **If / else** checks conditions then and runs the **Then** or **Otherwise** actions. An action used on both sides shares one set of settings. Hotspot and flashlight triggers have a sustained duration on their own card; changing triggers resets it. Pending flows can be cancelled from history.
 
 Existing rules can be reviewed and edited as JSON from the rule details. Action delays are measured after the preceding action finishes and accumulate. The variable picker groups available placeholders by source.

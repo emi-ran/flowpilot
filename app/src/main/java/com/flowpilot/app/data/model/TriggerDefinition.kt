@@ -162,6 +162,11 @@ sealed interface TriggerDefinition {
         override val event: TriggerEvent get() = TriggerEvent.DEVICE_SHAKE
     }
     @Serializable
+    @SerialName("BACK_DOUBLE_TAP")
+    data class BackDoubleTap(val tapStrength: Float = Automation.DEFAULT_TAP_STRENGTH) : TriggerDefinition {
+        override val event: TriggerEvent get() = TriggerEvent.BACK_DOUBLE_TAP
+    }
+    @Serializable
     @SerialName("DEVICE_UNLOCKED")
     data object Unlocked : TriggerDefinition {
         override val event: TriggerEvent get() = TriggerEvent.DEVICE_UNLOCKED
@@ -288,6 +293,7 @@ fun Automation.legacyTriggerDefinition(): TriggerDefinition = when (triggerEvent
     TriggerEvent.DEVICE_FLIPPED_DOWN -> TriggerDefinition.FlipDown(flipScreenOffDetection)
     TriggerEvent.DEVICE_FLIPPED_UP -> TriggerDefinition.FlipUp(flipScreenOffDetection)
     TriggerEvent.DEVICE_SHAKE -> TriggerDefinition.Shake(shakeThreshold)
+    TriggerEvent.BACK_DOUBLE_TAP -> TriggerDefinition.BackDoubleTap(tapStrength)
     TriggerEvent.DEVICE_UNLOCKED -> TriggerDefinition.Unlocked
     TriggerEvent.LIGHT_BELOW -> TriggerDefinition.LightBelow(lightLux)
     TriggerEvent.LIGHT_ABOVE -> TriggerDefinition.LightAbove(lightLux)
@@ -334,6 +340,7 @@ fun Automation.withTrigger(definition: TriggerDefinition): Automation = when (de
     is TriggerDefinition.FlipDown -> copy(triggerEvent = definition.event, triggerDefinitions = null, flipScreenOffDetection = definition.flipScreenOffDetection)
     is TriggerDefinition.FlipUp -> copy(triggerEvent = definition.event, triggerDefinitions = null, flipScreenOffDetection = definition.flipScreenOffDetection)
     is TriggerDefinition.Shake -> copy(triggerEvent = definition.event, triggerDefinitions = null, shakeThreshold = definition.shakeThreshold)
+    is TriggerDefinition.BackDoubleTap -> copy(triggerEvent = definition.event, triggerDefinitions = null, tapStrength = definition.tapStrength)
     TriggerDefinition.Unlocked -> copy(triggerEvent = definition.event, triggerDefinitions = null)
     is TriggerDefinition.LightBelow -> copy(triggerEvent = definition.event, triggerDefinitions = null, lightLux = definition.lightLux)
     is TriggerDefinition.LightAbove -> copy(triggerEvent = definition.event, triggerDefinitions = null, lightLux = definition.lightLux)
@@ -376,6 +383,7 @@ fun TriggerDefinition.isValidTriggerDefinition(): Boolean {
         TriggerEvent.BATTERY_BELOW, TriggerEvent.BATTERY_ABOVE -> r.batteryLevel in 0..100
         TriggerEvent.LIGHT_BELOW, TriggerEvent.LIGHT_ABOVE -> r.lightLux in 0..1_000_000
         TriggerEvent.DEVICE_SHAKE -> r.shakeThreshold.isFinite() && r.shakeThreshold in Automation.MIN_SHAKE_THRESHOLD..Automation.MAX_SHAKE_THRESHOLD
+        TriggerEvent.BACK_DOUBLE_TAP -> r.tapStrength.isFinite() && r.tapStrength in Automation.MIN_TAP_STRENGTH..Automation.MAX_TAP_STRENGTH
         TriggerEvent.BLUETOOTH_CONNECTED, TriggerEvent.BLUETOOTH_DISCONNECTED -> Regex("(?i)^[0-9a-f]{2}(:[0-9a-f]{2}){5}$").matches(r.bluetoothDeviceAddress)
         TriggerEvent.NFC_TAG_SCANNED -> com.flowpilot.app.engine.NfcTagUtils.isValidTagId(r.nfcTagId)
         TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> com.flowpilot.app.engine.isValidGeofenceConfig(r.geofenceLatitude, r.geofenceLongitude, r.geofenceRadiusMeters)

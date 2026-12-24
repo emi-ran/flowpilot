@@ -29,6 +29,7 @@ class ChargerStateTracker(private val context: Context) {
             if (event != lastEvent) {
                 lastEvent = event
                 events.add(event)
+                EngineWake.wake()
             }
         }
     }

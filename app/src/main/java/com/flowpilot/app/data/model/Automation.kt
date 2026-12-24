@@ -68,18 +68,24 @@ enum class ActionCategory(val label: String) {
 enum class ActionType(val label: String, val category: ActionCategory, val requirement: CapabilityRequirement) {
     BLUETOOTH_ON("Turn Bluetooth on", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     BLUETOOTH_OFF("Turn Bluetooth off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
+    BLUETOOTH_TOGGLE("Toggle Bluetooth", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     NFC_ON("Turn NFC on", ActionCategory.NFC, CapabilityRequirement.SHIZUKU),
     NFC_OFF("Turn NFC off", ActionCategory.NFC, CapabilityRequirement.SHIZUKU),
+    NFC_TOGGLE("Toggle NFC", ActionCategory.NFC, CapabilityRequirement.SHIZUKU),
     BATTERY_SAVER_ON("Turn Battery Saver on", ActionCategory.BATTERY, CapabilityRequirement.WRITE_SECURE_SETTINGS),
     BATTERY_SAVER_OFF("Turn Battery Saver off", ActionCategory.BATTERY, CapabilityRequirement.WRITE_SECURE_SETTINGS),
+    BATTERY_SAVER_TOGGLE("Toggle Battery Saver", ActionCategory.BATTERY, CapabilityRequirement.WRITE_SECURE_SETTINGS),
     DARK_THEME_ON("Turn Dark theme on", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
     DARK_THEME_OFF("Turn Dark theme off", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
+    DARK_THEME_TOGGLE("Toggle Dark theme", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
     AUTO_ROTATE_ON("Turn Auto-rotate on", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     AUTO_ROTATE_OFF("Turn Auto-rotate off", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
+    AUTO_ROTATE_TOGGLE("Toggle Auto-rotate", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SHOW_NOTIFICATION("Show notification", ActionCategory.ALERTS, CapabilityRequirement.NOTIFICATIONS),
     DISMISS_NOTIFICATION("Dismiss notification", ActionCategory.ALERTS, CapabilityRequirement.NOTIFICATION_LISTENER),
     DND_ON("Turn Do Not Disturb on", ActionCategory.ALERTS, CapabilityRequirement.NOTIFICATION_POLICY),
     DND_OFF("Turn Do Not Disturb off", ActionCategory.ALERTS, CapabilityRequirement.NOTIFICATION_POLICY),
+    DND_TOGGLE("Toggle Do Not Disturb", ActionCategory.ALERTS, CapabilityRequirement.NOTIFICATION_POLICY),
     VIBRATE("Vibrate", ActionCategory.ALERTS, CapabilityRequirement.VIBRATION),
     SOUND_PROFILE_NORMAL("Sound profile: Normal", ActionCategory.AUDIO, CapabilityRequirement.NOTIFICATION_POLICY),
     SOUND_PROFILE_VIBRATE("Sound profile: Vibrate", ActionCategory.AUDIO, CapabilityRequirement.NOTIFICATION_POLICY),
@@ -111,28 +117,36 @@ enum class ActionType(val label: String, val category: ActionCategory, val requi
     DRAFT_SMS("Prepare SMS draft", ActionCategory.SMS, CapabilityRequirement.NONE),
     MOBILE_DATA_ON("Turn Mobile Data on", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     MOBILE_DATA_OFF("Turn Mobile Data off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
+    MOBILE_DATA_TOGGLE("Toggle Mobile Data", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     WIFI_ON("Turn Wi-Fi on", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     WIFI_OFF("Turn Wi-Fi off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
+    WIFI_TOGGLE("Toggle Wi-Fi", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     AIRPLANE_MODE_ON("Turn Airplane mode on", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     AIRPLANE_MODE_OFF("Turn Airplane mode off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
+    AIRPLANE_MODE_TOGGLE("Toggle Airplane mode", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     HOTSPOT_ON("Turn hotspot on", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     HOTSPOT_OFF("Turn hotspot off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
+    HOTSPOT_TOGGLE("Toggle hotspot", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     TORCH_ON("Turn Flashlight on", ActionCategory.DISPLAY, CapabilityRequirement.NONE),
     TORCH_OFF("Turn Flashlight off", ActionCategory.DISPLAY, CapabilityRequirement.NONE),
     TORCH_TOGGLE("Toggle Flashlight", ActionCategory.DISPLAY, CapabilityRequirement.NONE),
     SET_SCREEN_BRIGHTNESS("Set screen brightness", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     AUTO_BRIGHTNESS_ON("Turn Auto-brightness on", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     AUTO_BRIGHTNESS_OFF("Turn Auto-brightness off", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
+    AUTO_BRIGHTNESS_TOGGLE("Toggle Auto-brightness", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     LOCK_SCREEN("Lock screen", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
     FORCE_STOP_APP("Force stop app", ActionCategory.APPS_LINKS, CapabilityRequirement.SHIZUKU),
     LOCATION_ON("Turn Location on", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     LOCATION_OFF("Turn Location off", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
+    LOCATION_TOGGLE("Toggle Location", ActionCategory.CONNECTIVITY, CapabilityRequirement.SHIZUKU),
     SCREEN_TIMEOUT_15S("Screen timeout 15 seconds", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SCREEN_TIMEOUT_30S("Screen timeout 30 seconds", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SCREEN_TIMEOUT_1M("Screen timeout 1 minute", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SCREEN_TIMEOUT_5M("Screen timeout 5 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SCREEN_TIMEOUT_10M("Screen timeout 10 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     TAKE_SCREENSHOT("Take screenshot", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
+    /** What it needs depends on the rule's [PhotoMethod]; see requiredPermissions. */
+    TAKE_PHOTO("Take photo", ActionCategory.DISPLAY, CapabilityRequirement.NONE),
     /** JSON-command only: sets a persistent variable. */
     SET_VARIABLE("Set variable", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
     /** JSON-command only: enables or disables another rule by name. */
@@ -141,6 +155,19 @@ enum class ActionType(val label: String, val category: ActionCategory, val requi
     companion object {
         fun fromId(id: String): ActionType? = entries.firstOrNull { it.name == id }
     }
+}
+
+/** Which camera TAKE_PHOTO uses. */
+@Serializable
+enum class PhotoCamera { BACK, FRONT }
+
+/** How TAKE_PHOTO takes the picture. */
+@Serializable
+enum class PhotoMethod {
+    /** The phone's camera app when Shizuku is ready, otherwise or on failure FlowPilot's camera. */
+    AUTOMATIC,
+    PHONE_CAMERA,
+    FLOWPILOT,
 }
 
 /** Which notifications DISMISS_NOTIFICATION removes when a notification rule fires. */
@@ -406,6 +433,7 @@ enum class TriggerEvent(val label: String, val category: TriggerCategory) {
     DEVICE_FLIPPED_DOWN("Device flipped face down", TriggerCategory.MOTION),
     DEVICE_FLIPPED_UP("Device flipped face up", TriggerCategory.MOTION),
     DEVICE_SHAKE("Device shaken", TriggerCategory.MOTION),
+    BACK_DOUBLE_TAP("Double tap on back", TriggerCategory.MOTION),
     DEVICE_UNLOCKED("Device unlocked", TriggerCategory.DISPLAY),
     LIGHT_BELOW("Ambient light below level", TriggerCategory.DISPLAY),
     LIGHT_ABOVE("Ambient light above level", TriggerCategory.DISPLAY),
@@ -458,7 +486,21 @@ data class RuleFlow(
     val elseActions: List<ActionType> = emptyList(),
     val holdMinutes: List<Int> = emptyList(),
     val restart: Boolean = false,
-)
+    /** Seconds on top of [waitMinutes]. Omitted when 0, so minute-only rules serialize as before. */
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val waitSeconds: Int = 0,
+) {
+    /** The one definition of "how long this rule waits"; 0 means it does not wait. */
+    val totalWaitSeconds: Long get() = waitMinutes * 60L + waitSeconds
+
+    /** When a rule triggered at [now] (epoch millis) continues, or null when it runs at once. */
+    fun waitDueAt(now: Long): Long? = totalWaitSeconds.takeIf { it > 0 }?.let { now + it * 1000 }
+
+    companion object {
+        const val MAX_WAIT_SECONDS = 1440 * 60L
+    }
+}
 
 @Serializable
 data class Automation(
@@ -534,6 +576,10 @@ data class Automation(
     val soundName: String = "",
     val soundDurationMs: Int = 3_000,
     val soundStopOnUnlock: Boolean = false,
+    val photoCamera: PhotoCamera = PhotoCamera.BACK,
+    val photoMethod: PhotoMethod = PhotoMethod.AUTOMATIC,
+    /** FlowPilot's front camera only: preview and saved photo are mirrored together. */
+    val photoMirror: Boolean = false,
     val launchPackage: String = "",
     val launchAppName: String = "",
     val url: String = "",
@@ -600,6 +646,8 @@ data class Automation(
      * Each rule keeps its own value, so a gentle shake can drive one automation while another needs a firm shake.
      */
     val shakeThreshold: Float = DEFAULT_SHAKE_THRESHOLD,
+    /** Required force of the softer tap (m/s^2) for the BACK_DOUBLE_TAP trigger. */
+    val tapStrength: Float = DEFAULT_TAP_STRENGTH,
     /** Screen brightness percent (0..100) for SET_SCREEN_BRIGHTNESS action. */
     val screenBrightnessPercent: Int = 50,
     /** Target package for FORCE_STOP_APP action. */
@@ -725,10 +773,14 @@ data class Automation(
 
         /** Softest usable shake force handed to the detector. */
         const val MIN_SHAKE_THRESHOLD = 6f
-        /** Firmest shake force; higher values are unreachable by hand. */
-        const val MAX_SHAKE_THRESHOLD = 32f
+        /** Firmest shake force; about what an 8 g accelerometer can report. */
+        const val MAX_SHAKE_THRESHOLD = 60f
         /** Default required shake force (firm shake). */
         const val DEFAULT_SHAKE_THRESHOLD = 20f
+
+        const val MIN_TAP_STRENGTH = 0.8f
+        const val MAX_TAP_STRENGTH = 6f
+        const val DEFAULT_TAP_STRENGTH = 1f
 
         val LEGACY_SMS_GENERATED_NAME = Regex("SMS from (?=[+0-9 ()./-]*[0-9][+0-9 ()./-]*[0-9][+0-9 ()./-]*[0-9][+0-9 ()./-]* · )[+0-9 ()./-]* · .+")
     }

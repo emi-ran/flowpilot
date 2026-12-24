@@ -276,6 +276,7 @@ class FlowPilotNotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         val stillConnected = markDisconnected(this)
+        EngineWake.wake()
         // In-flight intake jobs only resolve a label and enqueue; let them finish so events are not lost.
         if (!stillConnected) {
             val appContext = applicationContext
@@ -386,6 +387,7 @@ class FlowPilotNotificationListener : NotificationListenerService() {
             if (!engineEnabled || eventQueue.size >= MAX_QUEUE_SIZE ||
                 !deduplicator.shouldProcess(event.key, event.postTime)) return false
             eventQueue.addLast(event)
+            EngineWake.wake()
             true
         }
 

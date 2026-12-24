@@ -218,8 +218,8 @@ jobs:
 
           package_line=$("$aapt2" dump badging "$release_apk_path" | sed -n '1p')
           [[ "$package_line" == *"name='com.flowpilot.app'"* ]] || { echo 'ERROR: APK package ID mismatch'; exit 1; }
-          [[ "$package_line" == *"versionCode='12'"* ]] || { echo 'ERROR: APK versionCode mismatch'; exit 1; }
-          [[ "$package_line" == *"versionName='2.6.0'"* ]] || { echo 'ERROR: APK versionName mismatch'; exit 1; }
+          [[ "$package_line" == *"versionCode='13'"* ]] || { echo 'ERROR: APK versionCode mismatch'; exit 1; }
+          [[ "$package_line" == *"versionName='2.7.0'"* ]] || { echo 'ERROR: APK versionName mismatch'; exit 1; }
           "$apksigner" verify --verbose "$release_apk_path"
           signer_digest=$("$apksigner" verify --print-certs "$release_apk_path" | sed -nE 's/^Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+)$/\1/p' | tr '[:upper:]' '[:lower:]')
           expected_signer_digest='f1e45d3a669954ddfb858d5d3a964a2fa7ba3d00bcb0e65b5ced1ca6d5a79f2b'
@@ -233,7 +233,7 @@ jobs:
           )
           release_sha256=$(awk '{print $1}' "$release_checksum_path")
 
-          release_title="FlowPilot ${GITHUB_REF_NAME} — Rule Tiles, Wait & If/Else Flows and Fixes"
+          release_title="FlowPilot ${GITHUB_REF_NAME} — Simpler Rules, Double Tap on Back & Take Photo"
           release_notes_path="$RUNNER_TEMP/release-notes.md"
           notes_source="docs/releases/release-notes-${GITHUB_REF_NAME#v}.md"
           [[ -s "$notes_source" ]] || { echo "ERROR: missing prepared release notes: $notes_source"; exit 1; }

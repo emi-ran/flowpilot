@@ -9,7 +9,8 @@ private val LOCATION_TOKENS = setOf(
     "location.maps_url", "maps_url", "location.coords", "coords",
 )
 
-fun Automation.requiresLocation(): Boolean = effectiveActions.any { requiresLocation(it) }
+fun Automation.requiresLocation(): Boolean =
+    (effectiveActions + flow?.elseActions.orEmpty()).any { requiresLocation(it) }
 
 fun Automation.requiresLocation(action: ActionType): Boolean = when (action) {
     ActionType.HTTP_WEBHOOK -> webhookHeaders.containsLocationToken() || webhookBody.containsLocationToken()

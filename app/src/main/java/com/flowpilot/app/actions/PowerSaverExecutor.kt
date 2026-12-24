@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.PowerManager
 import android.provider.Settings
 import com.flowpilot.app.data.model.ActionType
 
@@ -38,16 +39,24 @@ class PowerSaverExecutor(
     private val settingsReader: (ContentResolver) -> Int? = { cr ->
         Settings.Global.getInt(cr, LOW_POWER_SETTING, 0)
     },
+    private val currentStateReader: () -> Boolean? = {
+        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode
+    },
     private val waitMillis: (Long) -> Unit = { Thread.sleep(it) },
     private val statePollAttempts: Int = STATE_POLL_ATTEMPTS,
 ) : ActionExecutor {
 
     override val supportedTypes: Set<ActionType> =
-        setOf(ActionType.BATTERY_SAVER_ON, ActionType.BATTERY_SAVER_OFF)
+        setOf(ActionType.BATTERY_SAVER_ON, ActionType.BATTERY_SAVER_OFF, ActionType.BATTERY_SAVER_TOGGLE)
 
     private fun hasWriteSecureSettings(): Boolean = permissionChecker(context)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.BATTERY_SAVER_TOGGLE) {
+            return toggleState("Battery saver", currentStateReader) { enable ->
+                execute(if (enable) ActionType.BATTERY_SAVER_ON else ActionType.BATTERY_SAVER_OFF, parameters)
+            }
+        }
         val target = when (action) {
             ActionType.BATTERY_SAVER_ON -> 1
             ActionType.BATTERY_SAVER_OFF -> 0

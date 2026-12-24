@@ -23,12 +23,12 @@ class HeadsetDeviceTracker(private val context: Context) {
     private val callback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>) {
             if (!registered) return
-            reducer.onDevicesAdded(addedDevices.map(::snapshot))?.let(events::add)
+            reducer.onDevicesAdded(addedDevices.map(::snapshot))?.let { events.add(it); EngineWake.wake() }
         }
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) {
             if (!registered) return
-            reducer.onDevicesRemoved(removedDevices.map(::snapshot))?.let(events::add)
+            reducer.onDevicesRemoved(removedDevices.map(::snapshot))?.let { events.add(it); EngineWake.wake() }
         }
     }
 

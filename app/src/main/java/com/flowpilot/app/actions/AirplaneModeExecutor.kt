@@ -20,13 +20,22 @@ class AirplaneModeExecutor(
             null
         }
     },
+    // Unlike the readback above, a missing setting stays unknown: toggle must not assume "off".
+    private val currentStateReader: () -> Boolean? = {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON) != 0
+    },
     private val waitMillis: (Long) -> Unit = { Thread.sleep(it) },
     private val elapsedRealtimeMillis: () -> Long = { SystemClock.elapsedRealtime() },
 ) : ActionExecutor {
 
-    override val supportedTypes = setOf(ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF)
+    override val supportedTypes = setOf(ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF, ActionType.AIRPLANE_MODE_TOGGLE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.AIRPLANE_MODE_TOGGLE) {
+            return toggleState("Airplane mode", currentStateReader) { enable ->
+                execute(if (enable) ActionType.AIRPLANE_MODE_ON else ActionType.AIRPLANE_MODE_OFF, parameters)
+            }
+        }
         val (command, expectedEnabled, label) = when (action) {
             ActionType.AIRPLANE_MODE_ON -> Triple("cmd connectivity airplane-mode enable", true, "on")
             ActionType.AIRPLANE_MODE_OFF -> Triple("cmd connectivity airplane-mode disable", false, "off")

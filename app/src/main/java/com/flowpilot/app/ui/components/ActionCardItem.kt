@@ -51,10 +51,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
+import com.flowpilot.app.ui.screens.hasSettingsCard
 import com.flowpilot.app.actions.ActionParameters
 import com.flowpilot.app.actions.MusicLinkValidator
 import com.flowpilot.app.actions.WebhookExecutor
+import com.flowpilot.app.camera.hasCameraHardware
+import com.flowpilot.app.camera.showsMirrorSwitch
 import com.flowpilot.app.data.model.ActionType
+import com.flowpilot.app.data.model.PhotoCamera
+import com.flowpilot.app.data.model.PhotoMethod
 import com.flowpilot.app.data.model.SoundPreset
 import com.flowpilot.app.data.model.TriggerEvent
 import com.flowpilot.app.data.model.VibrationPattern
@@ -93,30 +98,33 @@ fun actionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.EXECUTE_JSON_COMMAND -> Icons.Default.Http
     ActionType.SPEAK_TEXT -> Icons.Default.RecordVoiceOver
     ActionType.OPEN_DIALER, ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER -> Icons.Default.Phone
-    ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF -> Icons.Default.Bluetooth
+    ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE -> Icons.Default.Bluetooth
     ActionType.WIFI_ON -> Icons.Default.SignalWifi4Bar
     ActionType.WIFI_OFF -> Icons.Default.SignalWifiOff
+    ActionType.WIFI_TOGGLE -> Icons.Default.SignalWifi4Bar
     ActionType.HOTSPOT_ON -> Icons.Default.WifiTethering
     ActionType.HOTSPOT_OFF -> Icons.Default.WifiTetheringOff
-    ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF -> Icons.Default.SignalCellularAlt
-    ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF -> Icons.Default.AirplanemodeActive
+    ActionType.HOTSPOT_TOGGLE -> Icons.Default.WifiTethering
+    ActionType.MOBILE_DATA_ON, ActionType.MOBILE_DATA_OFF, ActionType.MOBILE_DATA_TOGGLE -> Icons.Default.SignalCellularAlt
+    ActionType.AIRPLANE_MODE_ON, ActionType.AIRPLANE_MODE_OFF, ActionType.AIRPLANE_MODE_TOGGLE -> Icons.Default.AirplanemodeActive
     ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.TORCH_TOGGLE -> Icons.Default.FlashlightOn
-    ActionType.NFC_ON, ActionType.NFC_OFF -> Icons.Default.Nfc
-    ActionType.BATTERY_SAVER_ON, ActionType.BATTERY_SAVER_OFF -> Icons.Default.BatterySaver
-    ActionType.AUTO_ROTATE_ON, ActionType.AUTO_ROTATE_OFF -> Icons.Default.ScreenRotation
-    ActionType.DND_ON, ActionType.DND_OFF -> Icons.Default.DoNotDisturb
-    ActionType.DARK_THEME_ON, ActionType.DARK_THEME_OFF -> Icons.Default.DarkMode
+    ActionType.NFC_ON, ActionType.NFC_OFF, ActionType.NFC_TOGGLE -> Icons.Default.Nfc
+    ActionType.BATTERY_SAVER_ON, ActionType.BATTERY_SAVER_OFF, ActionType.BATTERY_SAVER_TOGGLE -> Icons.Default.BatterySaver
+    ActionType.AUTO_ROTATE_ON, ActionType.AUTO_ROTATE_OFF, ActionType.AUTO_ROTATE_TOGGLE -> Icons.Default.ScreenRotation
+    ActionType.DND_ON, ActionType.DND_OFF, ActionType.DND_TOGGLE -> Icons.Default.DoNotDisturb
+    ActionType.DARK_THEME_ON, ActionType.DARK_THEME_OFF, ActionType.DARK_THEME_TOGGLE -> Icons.Default.DarkMode
     ActionType.SOUND_PROFILE_NORMAL, ActionType.SOUND_PROFILE_VIBRATE, ActionType.SOUND_PROFILE_SILENT -> Icons.Default.Notifications
     ActionType.SET_SCREEN_BRIGHTNESS -> Icons.Default.BrightnessMedium
-    ActionType.AUTO_BRIGHTNESS_ON, ActionType.AUTO_BRIGHTNESS_OFF -> Icons.Default.BrightnessAuto
+    ActionType.AUTO_BRIGHTNESS_ON, ActionType.AUTO_BRIGHTNESS_OFF, ActionType.AUTO_BRIGHTNESS_TOGGLE -> Icons.Default.BrightnessAuto
     ActionType.LOCK_SCREEN -> Icons.Default.Lock
     ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
     ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> Icons.Default.Timer
     ActionType.TAKE_SCREENSHOT -> Icons.Default.Screenshot
+    ActionType.TAKE_PHOTO -> Icons.Default.PhotoCamera
     ActionType.SET_VARIABLE -> Icons.Default.Tune
     ActionType.SET_RULE_ENABLED -> Icons.Default.Hub
     ActionType.FORCE_STOP_APP -> Icons.Default.Cancel
-    ActionType.LOCATION_ON, ActionType.LOCATION_OFF -> Icons.Default.LocationOn
+    ActionType.LOCATION_ON, ActionType.LOCATION_OFF, ActionType.LOCATION_TOGGLE -> Icons.Default.LocationOn
     ActionType.SEND_SMS -> Icons.AutoMirrored.Filled.Send
     ActionType.DRAFT_SMS -> Icons.Default.Drafts
 }
@@ -153,6 +161,13 @@ fun ActionCardItem(
     onSoundDurationChange: (Int) -> Unit = {},
     soundStopOnUnlock: Boolean = false,
     onSoundStopOnUnlockChange: (Boolean) -> Unit = {},
+    // Photo
+    photoCamera: PhotoCamera = PhotoCamera.BACK,
+    onPhotoCameraChange: (PhotoCamera) -> Unit = {},
+    photoMethod: PhotoMethod = PhotoMethod.AUTOMATIC,
+    onPhotoMethodChange: (PhotoMethod) -> Unit = {},
+    photoMirror: Boolean = false,
+    onPhotoMirrorChange: (Boolean) -> Unit = {},
     onPreviewSound: () -> Unit = {},
     onStopPreviewSound: () -> Unit = {},
     onChooseCustomSound: () -> Unit = {},
@@ -254,6 +269,11 @@ fun ActionCardItem(
     isDragging: Boolean = false,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
+    // Otherwise actions have no delay or order, can always be removed and may reuse Then's settings.
+    showDelay: Boolean = true,
+    reorderable: Boolean = totalActions > 1,
+    removable: Boolean = totalActions > 1,
+    settingsNote: String? = null,
 ) {
     val delayKeyboard = LocalSoftwareKeyboardController.current
     var showDelaySlider by remember { mutableStateOf(delaySeconds > 0) }
@@ -274,12 +294,16 @@ fun ActionCardItem(
             containerColor = if (isDragging) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow
         ),
     ) {
-        Column(Modifier.padding(16.dp)) {
-            // Header Row: Badge, Icon, Title, Actions
+        val hasSettings = settingsNote != null || action.hasSettingsCard()
+        Column {
+            // Header Row: Badge, Icon, Title, Actions. Tapping it changes the action;
+            // the padding sits inside the click area so the press highlight fills the card.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(dragModifier),
+                    .then(dragModifier)
+                    .clickable(onClick = onChangeAction)
+                    .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (showDelay || hasSettings) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -317,8 +341,6 @@ fun ActionCardItem(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onChangeAction)
                         .padding(horizontal = 4.dp, vertical = 2.dp),
                 ) {
                     Text(
@@ -327,7 +349,7 @@ fun ActionCardItem(
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                if (totalActions > 1) {
+                if (reorderable) {
                     Box {
                         IconButton(
                             onClick = { showReorderMenu = true },
@@ -368,6 +390,8 @@ fun ActionCardItem(
                             }
                         }
                     }
+                }
+                if (removable) {
                     Spacer(Modifier.width(4.dp))
                     IconButton(
                         onClick = { confirmRemoveAction = true },
@@ -383,103 +407,111 @@ fun ActionCardItem(
                 }
             }
 
-            // Delay row: compact chip instead of giant permanent slider
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            if (showDelay || hasSettings) Column(
+                Modifier.then(if (showDelay) Modifier else Modifier.pullUp(8.dp))
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             ) {
-                Surface(
-                    onClick = { showDelaySlider = !showDelaySlider },
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-                    color = if (delaySeconds > 0) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            Icons.Default.Schedule,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            if (delaySeconds == 0) stringResource(R.string.action_no_delay) else stringResource(R.string.action_wait_seconds, delaySeconds),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Icon(
-                            Icons.Default.KeyboardArrowDown,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = showDelaySlider,
-                enter = expandVertically(
-                    animationSpec = tween(durationMillis = 250, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
-                ) + fadeIn(animationSpec = tween(150)),
-                exit = shrinkVertically(
-                    animationSpec = tween(durationMillis = 200, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
-                ) + fadeOut(animationSpec = tween(100)),
-            ) {
-                Column {
-                Text(stringResource(R.string.flow_delay_explanation), style = MaterialTheme.typography.bodySmall)
+            if (showDelay) {
+                // Delay row: compact chip instead of giant permanent slider
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf(0, 1, 2, 3, 5, 10, 15, 30, 60, 120, 300).forEach { sec ->
-                        FilterChip(
-                            selected = delaySeconds == sec,
-                            onClick = { delayInput = sec.toString(); onDelayChange(sec) },
-                            label = { Text(if (sec == 0) stringResource(R.string.action_no_delay) else if (sec >= 60) "${sec / 60}m" else "${sec}s") },
-                        )
+                    Surface(
+                        onClick = { showDelaySlider = !showDelaySlider },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                        color = if (delaySeconds > 0) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Default.Schedule,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                if (delaySeconds == 0) stringResource(R.string.action_no_delay) else stringResource(R.string.action_wait_seconds, delaySeconds),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Icon(
+                                Icons.Default.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
-                OutlinedTextField(
-                    value = delayInput,
-                    onValueChange = { input ->
-                        if (input.length <= 3 && input.all(Char::isDigit)) {
-                            delayInput = input
-                            input.toIntOrNull()?.takeIf { it in 0..300 }?.let(onDelayChange)
+
+                AnimatedVisibility(
+                    visible = showDelaySlider,
+                    enter = expandVertically(
+                        animationSpec = tween(durationMillis = 250, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                    ) + fadeIn(animationSpec = tween(150)),
+                    exit = shrinkVertically(
+                        animationSpec = tween(durationMillis = 200, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                    ) + fadeOut(animationSpec = tween(100)),
+                ) {
+                    Column {
+                    Text(stringResource(R.string.flow_delay_explanation), style = MaterialTheme.typography.bodySmall)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(0, 1, 2, 3, 5, 10, 15, 30, 60, 120, 300).forEach { sec ->
+                            FilterChip(
+                                selected = delaySeconds == sec,
+                                onClick = { delayInput = sec.toString(); onDelayChange(sec) },
+                                label = { Text(if (sec == 0) stringResource(R.string.action_no_delay) else if (sec >= 60) "${sec / 60}m" else "${sec}s") },
+                            )
                         }
-                    },
-                    label = { Text(stringResource(R.string.action_delay_custom)) },
-                    supportingText = {
-                        if (delayInput.toIntOrNull()?.let { it in 0..300 } != true) Text(stringResource(R.string.action_delay_invalid))
-                    },
-                    isError = delayInput.toIntOrNull()?.let { it in 0..300 } != true,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        if (delayInput.toIntOrNull()?.let { it in 0..300 } != true) delayInput = delaySeconds.toString()
-                        delayKeyboard?.hide()
-                    }),
-                    trailingIcon = {
-                        IconButton(onClick = { delayInput = "0"; onDelayChange(0) }) {
-                            Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_delay_clear))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                    }
+                    OutlinedTextField(
+                        value = delayInput,
+                        onValueChange = { input ->
+                            if (input.length <= 3 && input.all(Char::isDigit)) {
+                                delayInput = input
+                                input.toIntOrNull()?.takeIf { it in 0..300 }?.let(onDelayChange)
+                            }
+                        },
+                        label = { Text(stringResource(R.string.action_delay_custom)) },
+                        supportingText = {
+                            if (delayInput.toIntOrNull()?.let { it in 0..300 } != true) Text(stringResource(R.string.action_delay_invalid))
+                        },
+                        isError = delayInput.toIntOrNull()?.let { it in 0..300 } != true,
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            if (delayInput.toIntOrNull()?.let { it in 0..300 } != true) delayInput = delaySeconds.toString()
+                            delayKeyboard?.hide()
+                        }),
+                        trailingIcon = {
+                            IconButton(onClick = { delayInput = "0"; onDelayChange(0) }) {
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.action_delay_clear))
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    }
                 }
             }
 
             // Action-specific embedded parameters
-            when (action) {
+            if (settingsNote != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(settingsNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else when (action) {
                 ActionType.SHOW_NOTIFICATION -> {
                     Spacer(Modifier.height(8.dp))
                     TemplateTextField(
@@ -622,6 +654,58 @@ fun ActionCardItem(
                         }
                     }
                 }
+                ActionType.TAKE_PHOTO -> {
+                    val context = LocalContext.current
+                    val hasFront = remember(context) { context.hasCameraHardware(PhotoCamera.FRONT) }
+                    PhotoSetting(stringResource(R.string.photo_camera_label)) {
+                        OptionSegments(
+                            PhotoCamera.entries.map { camera ->
+                                OptionCell(
+                                    label = stringResource(
+                                        if (camera == PhotoCamera.BACK) R.string.photo_camera_back else R.string.photo_camera_front,
+                                    ),
+                                    selected = camera == photoCamera,
+                                    enabled = camera == PhotoCamera.BACK || hasFront,
+                                ) { onPhotoCameraChange(camera) }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    PhotoSetting(stringResource(R.string.photo_method_label)) {
+                        OptionSegments(
+                            PhotoMethod.entries.map { method ->
+                                OptionCell(
+                                    label = stringResource(
+                                        when (method) {
+                                            PhotoMethod.AUTOMATIC -> R.string.photo_method_automatic
+                                            PhotoMethod.PHONE_CAMERA -> R.string.photo_method_phone
+                                            PhotoMethod.FLOWPILOT -> R.string.photo_method_flowpilot
+                                        },
+                                    ),
+                                    selected = method == photoMethod,
+                                ) { onPhotoMethodChange(method) }
+                            },
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = showsMirrorSwitch(photoCamera, photoMethod),
+                        enter = expandVertically(
+                            animationSpec = tween(durationMillis = 220, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                        ) + fadeIn(animationSpec = tween(140)),
+                        exit = shrinkVertically(
+                            animationSpec = tween(durationMillis = 180, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                        ) + fadeOut(animationSpec = tween(100)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                .toggleable(value = photoMirror, role = Role.Switch, onValueChange = onPhotoMirrorChange),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.photo_mirror_label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            FollowSwitch(photoMirror, onPhotoMirrorChange)
+                        }
+                    }
+                }
                 ActionType.SET_MEDIA_VOLUME, ActionType.SET_NOTIFICATION_VOLUME, ActionType.SET_ALARM_VOLUME -> {
                     val volumePercent = when (action) {
                         ActionType.SET_NOTIFICATION_VOLUME -> notificationVolumePercent
@@ -678,7 +762,7 @@ fun ActionCardItem(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
-                    OutlinedCard(onClick = onChooseMediaTarget, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
+                    InsetCard(onClick = onChooseMediaTarget, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             AppIconImage(packageName = mediaTargetPackage, modifier = Modifier.size(28.dp), fallbackIcon = Icons.Default.MusicNote)
                             Spacer(Modifier.width(10.dp))
@@ -737,7 +821,7 @@ fun ActionCardItem(
                 }
                 ActionType.LAUNCH_APP -> {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedCard(
+                    InsetCard(
                         onClick = onChooseLaunchApp,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -815,7 +899,7 @@ fun ActionCardItem(
                 }
                 ActionType.CREATE_ALARM -> {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedCard(
+                    InsetCard(
                         onClick = onChooseAlarmTime,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -1178,7 +1262,7 @@ fun ActionCardItem(
                 }
                 ActionType.FORCE_STOP_APP -> {
                     Spacer(Modifier.height(8.dp))
-                    OutlinedCard(
+                    InsetCard(
                         onClick = onOpenForceStopAppPicker,
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -1204,6 +1288,7 @@ fun ActionCardItem(
                     }
                 }
                 else -> Unit
+            }
             }
         }
     }
@@ -1348,7 +1433,7 @@ private fun CalendarReminderSelector(selectedMinutes: Int, onSelect: (Int) -> Un
         modifier = Modifier.padding(top = 16.dp),
     )
     Box(Modifier.padding(top = 6.dp)) {
-        OutlinedCard(
+        InsetCard(
             onClick = { expanded = !expanded },
             modifier = Modifier
                 .fillMaxWidth()
@@ -1540,7 +1625,7 @@ private fun CalendarDateTimeField(label: Int, value: Long, defaultValue: Long, d
     }
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        OutlinedCard(onClick = {
+        InsetCard(onClick = {
             val selected = Calendar.getInstance().apply { timeInMillis = if (value == 0L) defaultValue else value }
             DatePickerDialog(context, { _, year, month, day ->
                 selected.set(year, month, day)
@@ -1584,4 +1669,11 @@ private fun CalendarDateTimeField(label: Int, value: Long, defaultValue: Long, d
             ) { Text(stringResource(R.string.calendar_reset), style = MaterialTheme.typography.labelMedium) }
         }
     }
+}
+
+/** A titled choice inside an action card. */
+@Composable
+private fun PhotoSetting(title: String, content: @Composable () -> Unit) {
+    Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 6.dp))
+    content()
 }

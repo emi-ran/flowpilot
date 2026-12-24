@@ -78,6 +78,7 @@ class BluetoothDeviceTracker(private val context: Context) {
                 state = result.first
                 result.second?.let {
                     transitions.add(it)
+                    EngineWake.wake()
                     Log.i(TAG, "Reduced Bluetooth event=${it.event}")
                 }
             }
@@ -111,7 +112,7 @@ class BluetoothDeviceTracker(private val context: Context) {
 
     fun drainTransitions(): List<BluetoothDeviceTransition> = buildList {
         while (true) add(transitions.poll() ?: break)
-    }.also { Log.i(TAG, "Drained transitions=${it.size}") }
+    }.also { if (it.isNotEmpty()) Log.i(TAG, "Drained transitions=${it.size}") }
 
     fun stop() {
         if (registered) {

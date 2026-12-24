@@ -4,11 +4,40 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-24
+
 ### Added
+- **Double tap on back** trigger (Motion): tap the back of the phone twice while the screen is on. Adjustable strength with a **Test** button; needs an accelerometer and a gyroscope.
+- **Take photo** action with the back or front camera, through the phone's camera app (Shizuku) or FlowPilot's own always visible camera screen (saved to Pictures/FlowPilot). Automatic picks between them. A Mirror switch for FlowPilot's front camera (off by default) mirrors preview and saved photo together. New Camera permission, requested only for this action.
+- A **Test** button under the shake strength slider: shake the phone to see the live strength and whether it would trigger, before saving. The slider now names its gentle and hard ends and goes up to 60 m/s² (was 32), limited to what the phone's sensor can measure.
 - Add the Mobile network type changed trigger (Android 12+) with independent From/To filters for 2G, 3G, LTE, 5G NSA and SA, active data SIM tracking and settled-transition deduplication.
+- Add toggle actions for Wi-Fi, Bluetooth, NFC, mobile data, airplane mode, hotspot, location, dark theme, auto-rotate, auto-brightness, battery saver and Do Not Disturb. The current state is read when the action runs; an unreadable state fails without changing anything.
+- Add an **Either** option to two-sided events in the trigger picker (plugged in/unplugged, on/off, connected/disconnected and so on). It adds both triggers to the rule and needs two free trigger slots. A network, Bluetooth device, app or area picked for the first is copied to the second until the second is changed.
 
 ### Changed
-- Flow options is a collapsible card; else actions are listed under the Do actions so a rule reads top to bottom, and editor switches match the home screen.
+- The ready-made presets are reworked into 16 everyday ones, named after what they do and ordered by usefulness. Silent at Night, Flip to Silence, Quiet During Work Hours, Play Music with Headphones and Rotate Screen for Videos also undo what they turn on. New: Double Tap Back for Screenshot, Play Music in the Car, Rotate Screen for Videos, Turn Off Forgotten Flashlight and Turn Off Forgotten Hotspot. Bedtime, Night Quiet, Night dimming, Morning Wake Up, Morning Commute and Cinema mode are removed. Saved rules do not change.
+- Presets that need your home Wi-Fi, a trusted SMS sender, an app or a Bluetooth device no longer fill in a placeholder: the editor opens that field and Save waits until you choose.
+- The presets sheet has one scrolling row of categories and compact cards with full descriptions.
+- The trigger, condition and action pickers show variants of one subject (Wi-Fi on/off/toggle, device connected/disconnected, ringer modes, screen timeout durations and so on) as one row that expands into its options; Wi-Fi and Bluetooth each hold their switch and connection events in one row. Search opens straight on a single variant when the query names it, such as `wifi off`. Stored rules are unchanged.
+- The Create and Edit screens are simpler: Presets and Import JSON moved to a three-dot menu (Create), the order is name, When, Only if, Do, then one **Advanced** section with cooldown, label, shortcut and tile, every Add button and the collapsible row share one style, Add buttons sit under their cards, Save stays fixed at the bottom and Cancel is gone. Editor switches match the home screen.
+- The **Do** section reads top to bottom: an optional Wait card, then If / Then / Otherwise. Sustained hotspot and flashlight times moved into their trigger card. Otherwise accepts every action, with its settings on its card (an action used on both sides has one set of settings).
+- Waits can be set in minutes and seconds (new optional `flow.waitSeconds`; existing rules are unchanged). "Restart when triggered again" is now "Start the wait over if it happens again".
+- **If / else** and **Wait** are small outlined buttons, the Add buttons are slightly lower, and the **Only if** label matches When and Do.
+- Cooldown is a 3x2 segmented control with a **Custom** value of 1 to 1440 minutes; the description line under it is gone and the Advanced summary reads "1 hour" or "30 min".
+- Conditions join with a tappable **and** / **or** between cards. A nested group is one card with a readable sentence that opens on its own screen; **Not** and **Add group** are in the card menu.
+- Grouped picker options are now one full-width segmented control with equal cells (four options form a 2x2 grid) instead of loose chips.
+- The trigger list shows one card per trigger with its name, a short summary and a remove button; tapping it opens its settings in place (one at a time), with "or" between cards. "Trigger 1/2" numbers, the shared-cooldown line and trigger reordering are gone: order never changed whether a rule ran, only the number `${trigger.index}` reports.
+- Import JSON on the Create screen also accepts a rule copied from the editor's JSON dialog, not only a `CREATE_RULE` command. It arrives turned off with a new ID; a copy that still contains `[REDACTED]` values is refused. External commands are unchanged. The dialog text is shorter and "Copy AI prompt" is an outlined button.
+- While the engine is paused, every rule on the home screen looks dimmed; each switch still shows and changes the rule's own state.
+- Leaving the rule editor with unsaved changes (Back gesture or button, top-left arrow) now asks whether to discard them or keep editing.
+
+### Fixed
+- Lower idle CPU and battery use: rules are decoded and decrypted only when their stored text changes, the Wi-Fi name is read only for rules that use it, and with the screen off the engine waits for events when no rule needs the clock or polling.
+- Shizuku `:command` processes now exit when released, and a reinstalled build never reuses an older one.
+- The first-run tour says that some presets ask for a detail first, and replaying it with saved rules points at the visible create button.
+- Pressing a trigger or action card in the rule editor highlights the card area up to its edges instead of a smaller inner rectangle.
+- The **Device flipped face up** trigger also fires when the phone rested tilted between face down and face up.
+- App conditions know that no app is in front while the screen is off, and switching screens inside one app no longer counts as closing it.
 
 ## [2.6.0] - 2026-12-22
 

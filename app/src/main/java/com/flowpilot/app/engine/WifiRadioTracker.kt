@@ -40,7 +40,7 @@ internal class WifiRadioTracker(private val context: Context) {
                 synchronized(this@WifiRadioTracker) {
                     if (receiver !== this || intent.action != WifiManager.WIFI_STATE_CHANGED_ACTION) return
                     val raw = intent.getIntExtra(WifiManager.EXTRA_WIFI_STATE, WifiManager.WIFI_STATE_UNKNOWN)
-                    reducer.update(raw)?.let { changes.add(it) }
+                    reducer.update(raw)?.let { changes.add(it); EngineWake.wake() }
                 }
             }
         }

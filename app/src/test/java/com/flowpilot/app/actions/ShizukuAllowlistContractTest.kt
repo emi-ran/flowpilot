@@ -51,18 +51,18 @@ class ShizukuAllowlistContractTest {
         val cases: List<Triple<String, (FakeShell) -> ActionExecutor, List<Pair<ActionType, ActionParameters>>>> = listOf(
             Triple(
                 "AirplaneModeExecutor",
-                { shell -> AirplaneModeExecutor(context, shell, airplaneStateReader = { null }, waitMillis = {}, elapsedRealtimeMillis = { 10_000L }) },
-                listOf(ActionType.AIRPLANE_MODE_ON to ActionParameters(), ActionType.AIRPLANE_MODE_OFF to ActionParameters()),
+                { shell -> AirplaneModeExecutor(context, shell, airplaneStateReader = { null }, currentStateReader = { false }, waitMillis = {}, elapsedRealtimeMillis = { 10_000L }) },
+                listOf(ActionType.AIRPLANE_MODE_ON to ActionParameters(), ActionType.AIRPLANE_MODE_OFF to ActionParameters(), ActionType.AIRPLANE_MODE_TOGGLE to ActionParameters()),
             ),
             Triple(
                 "BluetoothExecutor",
                 { shell -> BluetoothExecutor(context, shell, enabledStateReader = { false }, waitMillis = {}, elapsedRealtimeMillis = { 10_000L }) },
-                listOf(ActionType.BLUETOOTH_ON to ActionParameters(), ActionType.BLUETOOTH_OFF to ActionParameters()),
+                listOf(ActionType.BLUETOOTH_ON to ActionParameters(), ActionType.BLUETOOTH_OFF to ActionParameters(), ActionType.BLUETOOTH_TOGGLE to ActionParameters()),
             ),
             Triple(
                 "DarkThemeExecutor",
                 { shell -> DarkThemeExecutor(context, shell, settingsReader = { _, _, _ -> -1 }) },
-                listOf(ActionType.DARK_THEME_ON to ActionParameters(), ActionType.DARK_THEME_OFF to ActionParameters()),
+                listOf(ActionType.DARK_THEME_ON to ActionParameters(), ActionType.DARK_THEME_OFF to ActionParameters(), ActionType.DARK_THEME_TOGGLE to ActionParameters()),
             ),
             Triple(
                 "ForceStopExecutor",
@@ -72,7 +72,7 @@ class ShizukuAllowlistContractTest {
             Triple(
                 "LocationExecutor",
                 { shell -> LocationExecutor(context, shell, enabledStateReader = { false }, waitMillis = {}, elapsedRealtimeMillis = { 10_000L }) },
-                listOf(ActionType.LOCATION_ON to ActionParameters(), ActionType.LOCATION_OFF to ActionParameters()),
+                listOf(ActionType.LOCATION_ON to ActionParameters(), ActionType.LOCATION_OFF to ActionParameters(), ActionType.LOCATION_TOGGLE to ActionParameters()),
             ),
             Triple(
                 "LockScreenExecutor",
@@ -81,13 +81,13 @@ class ShizukuAllowlistContractTest {
             ),
             Triple(
                 "MobileDataExecutor",
-                { shell -> MobileDataExecutor(context, shell, enabledStateReader = { null }, waitMillis = {}, elapsedRealtimeMillis = { 10_000L }) },
-                listOf(ActionType.MOBILE_DATA_ON to ActionParameters(), ActionType.MOBILE_DATA_OFF to ActionParameters()),
+                { shell -> MobileDataExecutor(context, shell, enabledStateReader = { false }, waitMillis = {}, elapsedRealtimeMillis = { 10_000L }) },
+                listOf(ActionType.MOBILE_DATA_ON to ActionParameters(), ActionType.MOBILE_DATA_OFF to ActionParameters(), ActionType.MOBILE_DATA_TOGGLE to ActionParameters()),
             ),
             Triple(
                 "NfcExecutor",
-                { shell -> NfcExecutor(context, shell, nfcEnabledProvider = { null }, waitMillis = {}, statePollAttempts = 1) },
-                listOf(ActionType.NFC_ON to ActionParameters(), ActionType.NFC_OFF to ActionParameters()),
+                { shell -> NfcExecutor(context, shell, nfcEnabledProvider = { false }, waitMillis = {}, statePollAttempts = 1) },
+                listOf(ActionType.NFC_ON to ActionParameters(), ActionType.NFC_OFF to ActionParameters(), ActionType.NFC_TOGGLE to ActionParameters()),
             ),
             Triple(
                 "PowerSaverExecutor",
@@ -102,7 +102,24 @@ class ShizukuAllowlistContractTest {
                         statePollAttempts = 1,
                     )
                 },
-                listOf(ActionType.BATTERY_SAVER_ON to ActionParameters(), ActionType.BATTERY_SAVER_OFF to ActionParameters()),
+                listOf(ActionType.BATTERY_SAVER_ON to ActionParameters(), ActionType.BATTERY_SAVER_OFF to ActionParameters(), ActionType.BATTERY_SAVER_TOGGLE to ActionParameters()),
+            ),
+            Triple(
+                "PhotoExecutor",
+                // Key and Home commands are covered by PhotoExecutorTest, which scripts a camera in front.
+                { shell ->
+                    PhotoExecutor(
+                        context, shell,
+                        ownCamera = { _, _ -> null },
+                        device = object : PhotoDevice {
+                            override fun hasCamera(camera: com.flowpilot.app.data.model.PhotoCamera) = true
+                            override fun isLocked() = false
+                            override fun cameraPackage() = "com.android.camera"
+                        },
+                        pause = {},
+                    )
+                },
+                listOf(ActionType.TAKE_PHOTO to ActionParameters()),
             ),
             Triple(
                 "ScreenshotExecutor",
@@ -112,7 +129,7 @@ class ShizukuAllowlistContractTest {
             Triple(
                 "WifiExecutor",
                 { shell -> WifiExecutor(context, shell, enabledStateReader = { false }, waitMillis = {}, elapsedRealtimeMillis = { 10_000L }) },
-                listOf(ActionType.WIFI_ON to ActionParameters(), ActionType.WIFI_OFF to ActionParameters()),
+                listOf(ActionType.WIFI_ON to ActionParameters(), ActionType.WIFI_OFF to ActionParameters(), ActionType.WIFI_TOGGLE to ActionParameters()),
             ),
         )
 
@@ -166,6 +183,7 @@ class ShizukuAllowlistContractTest {
             "LockScreenExecutor",
             "MobileDataExecutor",
             "NfcExecutor",
+            "PhotoExecutor",
             "PowerSaverExecutor",
             "ScreenshotExecutor",
             "WifiExecutor",

@@ -12,6 +12,10 @@ class CommandUserService : ICommandService.Stub {
     constructor() : super()
     constructor(context: Context) : super()
 
+    override fun destroy() {
+        kotlin.system.exitProcess(0)
+    }
+
     override fun run(command: String): String {
         if (!isCommandAllowed(command)) {
             return "126\ncommand not allowed"
@@ -26,7 +30,12 @@ class CommandUserService : ICommandService.Stub {
             val inThread = Thread {
                 try {
                     BufferedReader(InputStreamReader(started.inputStream)).use { r ->
-                        r.forEachLine { synchronized(output) { output.appendLine(it) } }
+                        r.forEachLine {
+                            // The activity dump can exceed what one binder reply carries.
+                            if (command != PhotoCommands.FOREGROUND || "ResumedActivity" in it) {
+                                synchronized(output) { output.appendLine(it) }
+                            }
+                        }
                     }
                 } catch (_: Throwable) {}
             }.apply { isDaemon = true }
@@ -67,7 +76,7 @@ class CommandUserService : ICommandService.Stub {
 
     companion object {
         fun isCommandAllowed(command: String): Boolean {
-            if (command in allowedCommands) return true
+            if (command in allowedCommands || PhotoCommands.isStartCommand(command)) return true
             if (command.startsWith("am force-stop ")) {
                 val pkg = command.removePrefix("am force-stop ").trim()
                 return pkg.matches(Regex("""^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$"""))
@@ -101,6 +110,10 @@ class CommandUserService : ICommandService.Stub {
             "cmd location set-location-enabled false",
             "input keyevent 26",
             "input keyevent 120",
+            PhotoCommands.FOREGROUND,
+            PhotoCommands.RECENT_PHOTOS,
+            PhotoCommands.SHUTTER,
+            PhotoCommands.HOME,
             "settings put system POWER_SAVE_MODE_OPEN 1",
             "settings put system POWER_SAVE_MODE_OPEN 0",
             "settings put global low_power 1",

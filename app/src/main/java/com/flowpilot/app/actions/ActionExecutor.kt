@@ -63,6 +63,11 @@ enum class ActionDiagnosticReason {
     NOTIFICATION_LISTENER_DISCONNECTED,
     NETWORK_TIMEOUT,
     NETWORK_FAILURE,
+    CAMERA_PERMISSION_REQUIRED,
+    OVERLAY_PERMISSION_REQUIRED,
+    CAMERA_UNAVAILABLE,
+    SCREEN_LOCKED,
+    PHOTO_NOT_SAVED,
 }
 
 /** Locale-neutral outcome metadata persisted by execution history. */
@@ -100,6 +105,9 @@ data class ActionParameters(
     val soundUri: String = "",
     val soundDurationMs: Int = 3_000,
     val soundStopOnUnlock: Boolean = false,
+    val photoCamera: com.flowpilot.app.data.model.PhotoCamera = com.flowpilot.app.data.model.PhotoCamera.BACK,
+    val photoMethod: com.flowpilot.app.data.model.PhotoMethod = com.flowpilot.app.data.model.PhotoMethod.AUTOMATIC,
+    val photoMirror: Boolean = false,
     val launchPackage: String = "",
     val url: String = "",
     val ttsText: String = "",

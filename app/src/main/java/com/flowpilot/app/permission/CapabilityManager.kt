@@ -10,7 +10,10 @@ import android.os.Build
 import android.os.Process
 import android.provider.Settings
 import com.flowpilot.app.actions.ShizukuShell
+import com.flowpilot.app.camera.hasCameraHardware
+import com.flowpilot.app.camera.hasCameraRuntimePermissions
 import com.flowpilot.app.data.model.ActionType
+import com.flowpilot.app.data.model.PhotoMethod
 import com.flowpilot.app.data.model.CapabilityRequirement
 
 /** Runtime status of an action, what the UI shows as Available / Permission required / Shizuku required / Unsupported. */
@@ -217,8 +220,9 @@ class CapabilityManager(private val context: Context) {
      * Effective status for an action, given the current device state and the
      * optional override "granted via ADB" flag (recomputed from the permission itself).
      */
-    fun statusFor(action: ActionType): CapabilityStatus = when (action.requirement) {
+    fun statusFor(action: ActionType, photoMethod: PhotoMethod = PhotoMethod.AUTOMATIC): CapabilityStatus = when (action.requirement) {
         CapabilityRequirement.NONE -> when (action) {
+            ActionType.TAKE_PHOTO -> photoStatus(photoMethod)
             ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.TORCH_TOGGLE ->
                 if (hasCameraFlash()) CapabilityStatus.AVAILABLE else CapabilityStatus.UNSUPPORTED
             else -> CapabilityStatus.AVAILABLE
@@ -237,9 +241,9 @@ class CapabilityManager(private val context: Context) {
         CapabilityRequirement.SHIZUKU ->
             when {
                 action.category == com.flowpilot.app.data.model.ActionCategory.NFC && !hasNfcHardware() -> CapabilityStatus.UNSUPPORTED
-                (action == ActionType.HOTSPOT_ON || action == ActionType.HOTSPOT_OFF) && !hasHotspotControl() -> CapabilityStatus.UNSUPPORTED
-                (action == ActionType.BLUETOOTH_ON || action == ActionType.BLUETOOTH_OFF) && !hasBluetoothAdapter() -> CapabilityStatus.UNSUPPORTED
-                (action == ActionType.BLUETOOTH_ON || action == ActionType.BLUETOOTH_OFF) && !hasBluetoothConnectPermission() -> CapabilityStatus.PERMISSION_REQUIRED
+                action in setOf(ActionType.HOTSPOT_ON, ActionType.HOTSPOT_OFF, ActionType.HOTSPOT_TOGGLE) && !hasHotspotControl() -> CapabilityStatus.UNSUPPORTED
+                action in setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE) && !hasBluetoothAdapter() -> CapabilityStatus.UNSUPPORTED
+                action in setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE) && !hasBluetoothConnectPermission() -> CapabilityStatus.PERMISSION_REQUIRED
                 shizukuState() == ShizukuState.READY -> CapabilityStatus.AVAILABLE
                 else -> CapabilityStatus.SHIZUKU_REQUIRED
             }
@@ -269,6 +273,18 @@ class CapabilityManager(private val context: Context) {
             if (hasSendSmsPermission()) CapabilityStatus.AVAILABLE else CapabilityStatus.PERMISSION_REQUIRED
 
         CapabilityRequirement.UNSUPPORTED -> CapabilityStatus.UNSUPPORTED
+    }
+
+    private fun photoStatus(method: PhotoMethod): CapabilityStatus {
+        if (!context.hasCameraHardware()) return CapabilityStatus.UNSUPPORTED
+        val phoneReady = method != PhotoMethod.FLOWPILOT && shizukuState() == ShizukuState.READY
+        val ownReady = method != PhotoMethod.PHONE_CAMERA &&
+            context.hasCameraRuntimePermissions() && Settings.canDrawOverlays(context)
+        return when {
+            phoneReady || ownReady -> CapabilityStatus.AVAILABLE
+            method == PhotoMethod.PHONE_CAMERA -> CapabilityStatus.SHIZUKU_REQUIRED
+            else -> CapabilityStatus.PERMISSION_REQUIRED
+        }
     }
 
     /** open system Settings for Usage Access */

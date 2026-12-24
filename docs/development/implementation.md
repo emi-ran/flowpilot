@@ -1,6 +1,8 @@
 # FlowPilot — Implementation Plan
 
-Rule flows persist delayed continuations in DataStore using rule ID, execution revision, trigger index and deadline; transient event payloads are not persisted. Due entries are consumed before dispatch, and authorization and cooldown are checked again. Branches use current readings; unavailable readings prevent either branch from dispatching. Hotspot and torch holds reset after a lost reading or intervening callback change and do not survive an engine restart. Manual runs bypass waits and require sufficient state to evaluate a branch.
+Rule flows wait `RuleFlow.totalWaitSeconds` (`waitMinutes` plus the optional `waitSeconds`) and persist delayed continuations in DataStore using rule ID, execution revision, trigger index and deadline; transient event payloads are not persisted. Due entries are consumed before dispatch, and authorization and cooldown are checked again. Branches use current readings; unavailable readings prevent either branch from dispatching. Hotspot and torch holds reset after a lost reading or intervening callback change and do not survive an engine restart. Manual runs bypass waits and require sufficient state to evaluate a branch.
+
+The editor mirrors the engine order: trigger (and hold), rule conditions, wait, branch, then `effectiveActions` or `elseActions`. `ConditionTree.kt` holds the pure list/sentence helpers and `ConditionList.kt` the single editor used for rule conditions, the branch and nested groups; stored condition structure is rewritten only when the user edits it. `AutomationConflictAnalyzer` looks at `effectiveActions` only.
 
 Real native Android automation app. Kotlin, Jetpack Compose, Material 3, Gradle Kotlin DSL.
 Builds on a proven toolchain: Gradle 9.5.0, AGP 9.3.2, Kotlin 2.2.10, compileSdk 36 (Android 16),
@@ -16,7 +18,7 @@ each schedule occurrence once, and restarts on boot/app update when the engine-s
 
 Additional media triggers cover playing, paused, and track changes; actions include media playback controls and Spotify/YouTube Music search and song links. See Media automation below for permission and playback limitations.
 
-The current enum surface spans **68 triggers**, **64 conditions**, and **69 actions** (including recurring interval schedules, headset/ringer/DND, device-state triggers/conditions added in PR #111, clipboard, dismiss notification, screen timeout, screenshot, calendar, SMS, variables, rule control, and `soundStopOnUnlock`).
+The current enum surface spans **70 triggers**, **64 conditions**, and **82 actions** (including recurring interval schedules, headset/ringer/DND, device-state triggers/conditions added in PR #111, clipboard, dismiss notification, screen timeout, screenshot, take photo, calendar, SMS, variables, rule control, and `soundStopOnUnlock`).
 
 Actions can have a per-action pre-execution delay of 0-300 seconds. Configured actions can be reordered in Create and Edit screens using Move Up / Move Down controls (`ReorderableActionList`). Actions execute strictly sequentially in the configured order; each action waits for its own configured delay before executing. Engine stop cancels any pending delay and records cancellation in execution history.
 
@@ -61,7 +63,11 @@ Unit tests cover legacy normalization and omitted-null JSON, heterogeneous match
 
 ## Presets
 
-`AutomationPresets.all` holds the ready-to-use templates rendered by `PresetsBottomSheet`. Each template is a normal `Automation` the editor copies on selection, so multi-trigger templates carry `TriggerDefinitions` and nested logic carries `conditionTree` with `conditions` kept as the flattened leaf list. Battery Saver Emergency intentionally leaves flat conditions empty and expresses "not charging" as a negated group, so a reader that ignores the tree keeps the older unguarded behaviour instead of inverting it. Cards summarize templates from `normalizedTriggers()`, showing the first trigger, a `+N` count, an AND/OR marker when a tree is present, and the action count. Preset titles and descriptions are localized through `titleRes`/`descriptionRes`; every new preset ships EN and TR strings.
+`AutomationPresets.all` holds the ready-to-use templates, ordered by everyday usefulness, rendered by `PresetsBottomSheet`. Each template is a normal `Automation` the editor copies on selection. Rules that switch something on also switch it off with `flow.branch` and `elseActions`; none has a cooldown. `TIME_BETWEEN` includes its end minute, so those ranges end one minute before the second schedule. Forgotten flashlight and hotspot use `flow.holdMinutes`. Battery Saver Emergency intentionally leaves flat conditions empty and expresses "not charging" as a negated group, so a reader that ignores the tree keeps the older unguarded behaviour instead of inverting it.
+
+A preset may leave one value for the user (`PresetChoice`: home Wi-Fi, SMS sender, app, Bluetooth device). The editor opens that trigger after applying it and blocks Save while the value is empty; one picked app fills both triggers and the condition. The requirement lives only in the editor and ends when those triggers are removed or replaced, so "any" stays valid in hand-made, saved and imported rules.
+
+App foreground state: the live read reports an empty package when usage events show no app in front (screen off), and unknown only when there are no events. `ACTIVITY_STOPPED` is ignored because an earlier screen of an app stops after its next one resumed.
 
 ## Tutorial
 
@@ -97,6 +103,8 @@ Steps whose anchor is not registered are skipped by Next and Back and excluded f
 | Mobile Data on/off| NO (modern Android restriction) | NO | YES: Shizuku `svc data enable\|disable` + `Settings.Global.mobile_data` readback | YES |
 | Airplane mode     | NO (modern Android restriction) | NO | YES: Shizuku `cmd connectivity airplane-mode enable\|disable` + `Settings.Global` readback | YES |
 | Wi-Fi hotspot     | NO | NO | YES (Android 16+ only): Shizuku `newProcess` + `app_process` `HotspotBridge` registers as `com.android.shell` and calls public `TetheringManager.startTethering`/`stopTethering`; exit code 0 after `onTetheringStarted`/`onTetheringStopped` | VERIFIED on Xiaomi 15T Pro (Android 16), including screen-off and full app path |
+
+Each on/off pair above (and Do Not Disturb, Dark theme, auto-rotate, auto-brightness, Location) also has a `*_TOGGLE` action: it reads the current state, then runs the same on or off path. An unreadable state is never treated as off. Hotspot state comes from one `TetheringEventCallback` delivery (2 s timeout).
 
 - Do Not Disturb and Sound Profile toggling require user-grantable Notification Policy Access
   special access checked via `NotificationManager.isNotificationPolicyAccessGranted` and opened with
@@ -136,10 +144,12 @@ app/src/main/java/com/flowpilot/app/
       HomeScreen.kt                  list + FAB
       CreateScreen.kt                WHEN -> DO flow, app picker, and IME-safe form scrolling
       DetailScreen.kt                rule detail, manual run test action, delete, and IME-safe form scrolling
+      ConditionTree.kt / ConditionList.kt  condition sentences, list edits and the condition editor
       PermissionsScreen.kt           setup wizard and background location guide
       SettingsScreen.kt
       HistoryScreen.kt               execution history, status/rule filters, single-cause failure grouping, action/template diagnostics
     components/                      toggle, cards, picker controls, action reordering, conflict warning dialog, focus-gated bring-into-view modifier
+      PickerGroups.kt                subject rows for trigger/condition/action pickers and their search
       TemplateTextField.kt           shared template action field backed by the trigger-aware variable picker
   analysis/
     AutomationConflictAnalyzer.kt    opposing-action analysis aligned with runtime trigger matching
@@ -294,7 +304,7 @@ MainActivity enables `NfcAdapter.ReaderMode` while resumed. Its Android NFC-stac
 
 Phone call triggers (`CALL_RINGING`, `CALL_ANSWERED`, `CALL_OUTGOING`, `CALL_ENDED`) evaluate state transitions without phone-number filtering. Android 12+ / HyperOS does not expose outgoing numbers to apps without the default-dialer role; call triggers match every call of that state. Legacy filter-configured rules operate as state-only / any-number rules. Device validation for this removal has not been run on device. Direct call and dial actions (`CALL_NUMBER`, `DIAL_NUMBER`) preserve phone number inputs and normalization/masking safeguards.
 
-DeviceFlipTracker tracks device physical placement and orientation changes using Sensor.TYPE_PROXIMITY and Sensor.TYPE_GRAVITY / Sensor.TYPE_ACCELEROMETER. DeviceFlipReducer verifies both proximity coverage (isNear) and earth-gravity Z-axis pull (Z <= -6.5 m/s^2 with lateral horizontal stability <= 6.0 m/s^2) to classify DEVICE_FLIPPED_DOWN, and reverse orientation with clear proximity to classify DEVICE_FLIPPED_UP. A 500ms debounce stability window avoids false triggers during casual hand movements. The tracker uses a demand-driven lifecycle: sensors are unmounted when no active flip rules exist, automatically unregistered when screen turns off (unless flipScreenOffDetection is enabled), and sample at low-power SENSOR_DELAY_NORMAL (~5Hz). Unit tests and Xiaomi 15T Pro / HyperOS 3 device smoke testing passed.
+DeviceFlipTracker tracks device physical placement and orientation changes using Sensor.TYPE_PROXIMITY and Sensor.TYPE_GRAVITY / Sensor.TYPE_ACCELEROMETER. DeviceFlipReducer verifies both proximity coverage (isNear) and earth-gravity Z-axis pull (Z <= -6.5 m/s^2 with lateral horizontal stability <= 6.0 m/s^2) to classify DEVICE_FLIPPED_DOWN, and reverse orientation with clear proximity to classify DEVICE_FLIPPED_UP. DEVICE_FLIPPED_UP fires on the first settled face-up position after face down, even if the phone settled tilted in between. A 500ms debounce stability window avoids false triggers during casual hand movements. The tracker uses a demand-driven lifecycle: sensors are unmounted when no active flip rules exist, automatically unregistered when screen turns off (unless flipScreenOffDetection is enabled), and sample at low-power SENSOR_DELAY_NORMAL (~5Hz). Unit tests and Xiaomi 15T Pro / HyperOS 3 device smoke testing passed.
 
 GeofenceTracker integrates with Google Play Services GeofencingClient to register, synchronize, and tear down circular hardware geofences. Geofencing is completely event-driven with zero idle CPU wake-locks. GeofenceState provides pure domain logic for config validation (isValidGeofenceConfig: latitude in -90..90, longitude in -180..180, excluding 0.0,0.0; radius in 50..1000m), registration diff calculation (calculateGeofenceDiff), and location prerequisites evaluation (evaluateGeofencePrerequisites: ACCESS_FINE_LOCATION, ACCESS_BACKGROUND_LOCATION "Allow all the time", and system location enabled). Update synchronization unregisters modified or removed geofences first, waiting for unregister completion before re-registering modified rules to prevent request ID collisions in Google Play Services. When a boundary is crossed, Google Play Services delivers ACTION_GEOFENCE_TRANSITION to GeofenceBroadcastReceiver via explicit PendingIntent, exempting the app from API 31+ background foreground service start restrictions. GeofenceBroadcastReceiver extracts transitions, enqueues them into DataStore (geofence_event_queue, capped at 50 entries to prevent unbounded storage), updates diagnostics, and calls AutomationService.reconcileEnabled. Transitions older than 2 hours are discarded on drain. RuleEvaluator.evaluateGeofence matches rules on automation ID, trigger event (GEOFENCE_ENTER vs GEOFENCE_EXIT), cooldown, and conditions. On engine shutdown, if the engine remains enabled, geofences stay active in the OS to wake the service upon arrival; geofences are fully unregistered from Google Play Services only when the engine is explicitly turned off. Live registration diagnostics (REGISTERED, UNREGISTERED, TRANSITION_ENTER, TRANSITION_EXIT, REGISTRATION_FAILED, RECEIVER_ERROR) are published to DataStore and displayed on Home and Detail screens.
 
@@ -308,7 +318,9 @@ AutoRotateExecutor writes `Settings.System.ACCELEROMETER_ROTATION` to `1` (free 
 (portrait lock), then reads back the value. It requires `android.permission.WRITE_SETTINGS` checked via
 `Settings.System.canWrite(context)` and returns explicit honest failures for permission blocks or write mismatches.
 
-DeviceShakeTracker listens to Sensor.TYPE_ACCELEROMETER only while an enabled DEVICE_SHAKE rule exists and the screen is on. Each rule stores its own required force (`Automation.shakeThreshold`, 6..32 m/s^2 above gravity, default 20); the tracker listens at the softest enabled value (clamped), emits `ShakeEvent(timestampMs, magnitude)`, and `RuleEvaluator.evaluateShake` executes only rules whose threshold is at or below the measured magnitude. The detector disarms after a trigger and re-arms only when the signal falls below 50% of the listening threshold, so one continuous shake produces a single event; an 800ms debounce additionally separates distinct shakes. Rule edits are picked up by the engine's rule-collection policy loop, which resets the detector when the listening threshold changes.
+DeviceShakeTracker listens to Sensor.TYPE_ACCELEROMETER only while an enabled DEVICE_SHAKE rule exists and the screen is on. Each rule stores its own required force (`Automation.shakeThreshold`, 6..60 m/s^2 above gravity, default 20); the tracker listens at the softest enabled value (clamped), emits `ShakeEvent(timestampMs, magnitude)`, and `RuleEvaluator.evaluateShake` executes only rules whose threshold is at or below the measured magnitude. The detector disarms after a trigger and re-arms only when the signal falls below 50% of the listening threshold, so one continuous shake produces a single event; an 800ms debounce additionally separates distinct shakes. Rule edits are picked up by the engine's rule-collection policy loop, which resets the detector when the listening threshold changes. The editor's shake test (`ShakeTest`, `ShakeStrengthEditor`) reads the same tracker's raw samples and runs them through `ShakeReducer` with the edited strength; it runs no actions, ignores samples during its own feedback vibration, and stops on collapse, pause or 30 s without a shake. It does not pause the engine, so a saved, enabled shake rule still fires during a test.
+
+`DoubleTapTracker` feeds accelerometer and gyroscope (200 Hz, 100 ms maximum report latency) into the pure `DoubleTapDetector`, only while an enabled `BACK_DOUBLE_TAP` rule exists and the screen is on. The detector works on sensor timestamps: high-passed acceleration, two positive z spikes 0.12–0.32 s apart and of similar strength, quiet before, between and after, and gyroscope limits for a turning or a resting phone; below 100 Hz it detects nothing. It listens at the softest enabled `tapStrength`, and detections reach the engine through a channel rather than the 500 ms poll, so an action starts roughly 0.3–0.45 s after the second tap. `DoubleTapRecordingsTest` replays local recordings when `FLOWPILOT_TAP_RECORDINGS` is set.
 
 DndExecutor sets `NotificationManager.setInterruptionFilter` to `INTERRUPTION_FILTER_NONE` (total silence) or
 `INTERRUPTION_FILTER_ALL` (all interruptions), then verifies `currentInterruptionFilter`. It requires
@@ -420,3 +432,19 @@ Enabled rules request only their watched settings. The first valid sample seeds 
 ### Mobile network type changes
 
 The engine registers the active-data-subscription callback and one subscription-scoped display-info callback on Android 12+ only while an enabled rule needs them. The first settled reading seeds the reducer. Unknown readings (no service, IWLAN) keep the last known type, so a handoff across a coverage gap still fires. Swapping data SIMs discards pending changes and reseeds. The two-second settlement window suppresses short oscillations. LTE with an NR NSA/advanced override maps to NSA. Raw NR maps to SA. A carrier can display NSA when NR is available even without an active NR bearer. The trigger requires READ_PHONE_STATE and reuses the existing Shizuku hotspot dispatcher.
+
+## Take photo
+
+`photoMirror` affects only FlowPilot's front camera. Android mirrors that preview by itself, so with the switch off the preview view is flipped back and the camera's JPEG is saved untouched. With it on the preview is left alone and the JPEG is decoded, turned upright from its EXIF orientation, flipped and re-encoded at quality 95; the rewritten file has no EXIF metadata. Running out of memory fails the action instead of saving a reduced or unmirrored photo.
+
+`PhotoExecutor` runs one photo at a time. Phone camera method: resolve the system camera package, note the files in `/sdcard/DCIM` changed in the last three minutes, `am start` the still camera, wait for that package to be in front, settle 1.5 s, check again, `input keyevent 27`, then poll up to 10 s for a new file. No key is sent unless the camera is in front, and Home is pressed only if that camera is still in front and was not before. All shell commands are fixed strings in the `CommandUserService` allowlist; the package name is pattern checked. Automatic falls back to `PhotoCaptureActivity` only after that wait, and never when the folder could not be read after the key.
+
+`PhotoCaptureActivity` needs Camera and Display over other apps (a background start is otherwise blocked without an error). It shows a 4:3 preview, waits up to 1.2 s for exposure, rotates the JPEG to how the phone is held, saves through MediaStore to `Pictures/FlowPilot` and always closes.
+
+## Engine idle cost
+
+`RulesCache` memoises the last decoded and last decrypted rules by the stored text, shared by all `AutomationRepository` instances. A read that finds an undecryptable secret is not remembered, so it retries. Every DataStore read still happens, so reads are as fresh as before. Write paths decode strictly and are not cached.
+
+The engine loops run every 500 ms while the screen is on. With the screen off, `engineMayIdle` allows a wait of up to 5 s that `EngineWake.wake()` ends (after a 250 ms settle). It does not allow this with app open/close, time schedule, mobile network type or device state triggers, a pending wait or revert, or a needed but disconnected notification listener: a long wait after deep sleep could outlast a short wake-up. **A new event source must call `EngineWake.wake()` after queueing its event.**
+
+The Shizuku user service implements `destroy()` (transaction 16777114) and its version is the app's install time.

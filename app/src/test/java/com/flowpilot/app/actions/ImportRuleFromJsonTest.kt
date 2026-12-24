@@ -1,5 +1,7 @@
 package com.flowpilot.app.actions
 
+import com.flowpilot.app.data.backup.BackupManager
+import com.flowpilot.app.data.backup.ImportValidator
 import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.TriggerEvent
@@ -19,13 +21,38 @@ class ImportRuleFromJsonTest {
         enabled = true,
     )
 
-    @Test
-    fun wellFormedPlainRuleIsNotReportedAsASyntaxError() {
-        val (rule, reason) = parseCreateRuleJsonForImport(
-            """{"name":"x","triggerEvent":"CHARGER_CONNECTED","actions":["TAKE_SCREENSHOT"],"action":"TAKE_SCREENSHOT"}""",
-        )
+    @Test fun exportedBareRuleImportsTurnedOffWithoutItsIdentity() {
+        val exported = BackupManager.exportSingleToString(sampleRule.copy(lastTriggeredAt = 5L, executionRevision = 7L))
+        val (rule, reason) = parseCreateRuleJsonForImport(exported)
+        assertThat(reason).isNull()
+        assertThat(rule!!.name).isEqualTo("Imported rule")
+        assertThat(rule.enabled).isFalse()
+        assertThat(rule.id).isNotEqualTo("original-id")
+        assertThat(rule.lastTriggeredAt).isEqualTo(0L)
+        assertThat(rule.executionRevision).isEqualTo(0L)
+        ImportValidator.validate(listOf(rule))
+    }
+
+    @Test fun redactedBareRuleIsRejected() {
+        val exported = BackupManager.exportSingleToString(sampleRule.copy(phoneNumber = "+905551112233"))
+        val (rule, reason) = parseCreateRuleJsonForImport(exported)
         assertThat(rule).isNull()
-        assertThat(reason).isEqualTo(JsonRuleImportOutcome.Reason.NOT_CREATE_RULE)
+        assertThat(reason).isEqualTo(JsonRuleImportOutcome.Reason.REDACTED_VALUES)
+    }
+
+    @Test fun bareRuleKeepsTheCommandLimits() {
+        fun reason(json: String) = parseCreateRuleJsonForImport(json).second
+        val big = """{"name":"${"a".repeat(JsonCommandParser.MAX_INPUT_LENGTH)}","triggerEvent":"SCREEN_ON"}"""
+        assertThat(reason(big)).isEqualTo(JsonRuleImportOutcome.Reason.INPUT_TOO_LARGE)
+        val deep = """{"triggerEvent":"SCREEN_ON","x":${"[".repeat(100)}${"]".repeat(100)}}"""
+        assertThat(reason(deep)).isEqualTo(JsonRuleImportOutcome.Reason.INVALID_SCHEMA)
+        assertThat(reason("""{"name":"x","triggerEvent":"SCREEN_ON","unknown":1}"""))
+            .isEqualTo(JsonRuleImportOutcome.Reason.INVALID_PARAMETERS)
+    }
+
+    @Test fun externalCommandParserStillRejectsABareRule() {
+        val parsed = JsonCommandParser.parse(BackupManager.exportSingleToString(sampleRule))
+        assertThat(parsed).isInstanceOf(JsonCommandParser.Result.Error::class.java)
     }
 
     private fun createRuleCommand(

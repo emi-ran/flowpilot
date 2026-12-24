@@ -62,6 +62,7 @@ val TriggerEvent.labelRes: Int
         TriggerEvent.DEVICE_FLIPPED_DOWN -> R.string.trigger_device_flipped_down
         TriggerEvent.DEVICE_FLIPPED_UP -> R.string.trigger_device_flipped_up
         TriggerEvent.DEVICE_SHAKE -> R.string.trigger_device_shake
+        TriggerEvent.BACK_DOUBLE_TAP -> R.string.trigger_back_double_tap
         TriggerEvent.DEVICE_UNLOCKED -> R.string.trigger_device_unlocked
         TriggerEvent.LIGHT_BELOW -> R.string.trigger_light_below
         TriggerEvent.LIGHT_ABOVE -> R.string.trigger_light_above
@@ -85,17 +86,23 @@ val ActionType.labelRes: Int
     get() = when (this) {
         ActionType.BLUETOOTH_ON -> R.string.action_bluetooth_on
         ActionType.BLUETOOTH_OFF -> R.string.action_bluetooth_off
+        ActionType.BLUETOOTH_TOGGLE -> R.string.action_bluetooth_toggle
         ActionType.NFC_ON -> R.string.action_nfc_on
         ActionType.NFC_OFF -> R.string.action_nfc_off
+        ActionType.NFC_TOGGLE -> R.string.action_nfc_toggle
         ActionType.BATTERY_SAVER_ON -> R.string.action_battery_saver_on
         ActionType.BATTERY_SAVER_OFF -> R.string.action_battery_saver_off
+        ActionType.BATTERY_SAVER_TOGGLE -> R.string.action_battery_saver_toggle
         ActionType.DARK_THEME_ON -> R.string.action_dark_theme_on
         ActionType.DARK_THEME_OFF -> R.string.action_dark_theme_off
+        ActionType.DARK_THEME_TOGGLE -> R.string.action_dark_theme_toggle
         ActionType.AUTO_ROTATE_ON -> R.string.action_auto_rotate_on
         ActionType.AUTO_ROTATE_OFF -> R.string.action_auto_rotate_off
+        ActionType.AUTO_ROTATE_TOGGLE -> R.string.action_auto_rotate_toggle
         ActionType.SHOW_NOTIFICATION -> R.string.action_show_notification
         ActionType.DND_ON -> R.string.action_dnd_on
         ActionType.DND_OFF -> R.string.action_dnd_off
+        ActionType.DND_TOGGLE -> R.string.action_dnd_toggle
         ActionType.VIBRATE -> R.string.action_vibrate
         ActionType.SOUND_PROFILE_NORMAL -> R.string.action_sound_profile_normal
         ActionType.SOUND_PROFILE_VIBRATE -> R.string.action_sound_profile_vibrate
@@ -128,18 +135,23 @@ val ActionType.labelRes: Int
         ActionType.DRAFT_SMS -> R.string.action_draft_sms
         ActionType.MOBILE_DATA_ON -> R.string.action_mobile_data_on
         ActionType.MOBILE_DATA_OFF -> R.string.action_mobile_data_off
+        ActionType.MOBILE_DATA_TOGGLE -> R.string.action_mobile_data_toggle
         ActionType.WIFI_ON -> R.string.action_wifi_on
         ActionType.WIFI_OFF -> R.string.action_wifi_off
+        ActionType.WIFI_TOGGLE -> R.string.action_wifi_toggle
         ActionType.HOTSPOT_ON -> R.string.action_hotspot_on
         ActionType.HOTSPOT_OFF -> R.string.action_hotspot_off
+        ActionType.HOTSPOT_TOGGLE -> R.string.action_hotspot_toggle
         ActionType.AIRPLANE_MODE_ON -> R.string.action_airplane_mode_on
         ActionType.AIRPLANE_MODE_OFF -> R.string.action_airplane_mode_off
+        ActionType.AIRPLANE_MODE_TOGGLE -> R.string.action_airplane_mode_toggle
         ActionType.TORCH_ON -> R.string.action_torch_on
         ActionType.TORCH_OFF -> R.string.action_torch_off
         ActionType.TORCH_TOGGLE -> R.string.action_torch_toggle
         ActionType.SET_SCREEN_BRIGHTNESS -> R.string.action_set_screen_brightness
         ActionType.AUTO_BRIGHTNESS_ON -> R.string.action_auto_brightness_on
         ActionType.AUTO_BRIGHTNESS_OFF -> R.string.action_auto_brightness_off
+        ActionType.AUTO_BRIGHTNESS_TOGGLE -> R.string.action_auto_brightness_toggle
         ActionType.LOCK_SCREEN -> R.string.action_lock_screen
         ActionType.SCREEN_TIMEOUT_15S -> R.string.action_screen_timeout_15s
         ActionType.SCREEN_TIMEOUT_30S -> R.string.action_screen_timeout_30s
@@ -147,11 +159,13 @@ val ActionType.labelRes: Int
         ActionType.SCREEN_TIMEOUT_5M -> R.string.action_screen_timeout_5m
         ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_10m
         ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot
+        ActionType.TAKE_PHOTO -> R.string.action_take_photo
         ActionType.SET_VARIABLE -> R.string.action_set_variable
         ActionType.SET_RULE_ENABLED -> R.string.action_set_rule_enabled
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app
         ActionType.LOCATION_ON -> R.string.action_location_on
         ActionType.LOCATION_OFF -> R.string.action_location_off
+        ActionType.LOCATION_TOGGLE -> R.string.action_location_toggle
     }
 
 @get:StringRes
@@ -354,6 +368,7 @@ val TriggerEvent.descriptionRes: Int
         TriggerEvent.DEVICE_FLIPPED_DOWN -> R.string.trigger_device_flipped_down_desc
         TriggerEvent.DEVICE_FLIPPED_UP -> R.string.trigger_device_flipped_up_desc
         TriggerEvent.DEVICE_SHAKE -> R.string.trigger_device_shake_desc
+        TriggerEvent.BACK_DOUBLE_TAP -> R.string.trigger_back_double_tap_desc
         TriggerEvent.DEVICE_UNLOCKED -> R.string.trigger_device_unlocked_desc
         TriggerEvent.LIGHT_BELOW -> R.string.trigger_light_below_desc
         TriggerEvent.LIGHT_ABOVE -> R.string.trigger_light_above_desc
@@ -377,17 +392,23 @@ val ActionType.descriptionRes: Int
     get() = when (this) {
         ActionType.BLUETOOTH_ON -> R.string.action_bluetooth_on_desc
         ActionType.BLUETOOTH_OFF -> R.string.action_bluetooth_off_desc
+        ActionType.BLUETOOTH_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.NFC_ON -> R.string.action_nfc_on_desc
         ActionType.NFC_OFF -> R.string.action_nfc_off_desc
+        ActionType.NFC_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.BATTERY_SAVER_ON -> R.string.action_battery_saver_on_desc
         ActionType.BATTERY_SAVER_OFF -> R.string.action_battery_saver_off_desc
+        ActionType.BATTERY_SAVER_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.DARK_THEME_ON -> R.string.action_dark_theme_on_desc
         ActionType.DARK_THEME_OFF -> R.string.action_dark_theme_off_desc
+        ActionType.DARK_THEME_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.AUTO_ROTATE_ON -> R.string.action_auto_rotate_on_desc
         ActionType.AUTO_ROTATE_OFF -> R.string.action_auto_rotate_off_desc
+        ActionType.AUTO_ROTATE_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.SHOW_NOTIFICATION -> R.string.action_show_notification_desc
         ActionType.DND_ON -> R.string.action_dnd_on_desc
         ActionType.DND_OFF -> R.string.action_dnd_off_desc
+        ActionType.DND_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.VIBRATE -> R.string.action_vibrate_desc
         ActionType.SOUND_PROFILE_NORMAL -> R.string.action_sound_profile_normal_desc
         ActionType.SOUND_PROFILE_VIBRATE -> R.string.action_sound_profile_vibrate_desc
@@ -420,27 +441,34 @@ val ActionType.descriptionRes: Int
         ActionType.DRAFT_SMS -> R.string.action_draft_sms_desc
         ActionType.MOBILE_DATA_ON -> R.string.action_mobile_data_on_desc
         ActionType.MOBILE_DATA_OFF -> R.string.action_mobile_data_off_desc
+        ActionType.MOBILE_DATA_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.WIFI_ON -> R.string.action_wifi_on_desc
         ActionType.WIFI_OFF -> R.string.action_wifi_off_desc
+        ActionType.WIFI_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.HOTSPOT_ON -> R.string.action_hotspot_on_desc
         ActionType.HOTSPOT_OFF -> R.string.action_hotspot_off_desc
+        ActionType.HOTSPOT_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.AIRPLANE_MODE_ON -> R.string.action_airplane_mode_on_desc
         ActionType.AIRPLANE_MODE_OFF -> R.string.action_airplane_mode_off_desc
+        ActionType.AIRPLANE_MODE_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.TORCH_ON -> R.string.action_torch_on_desc
         ActionType.TORCH_OFF -> R.string.action_torch_off_desc
         ActionType.TORCH_TOGGLE -> R.string.action_torch_toggle_desc
         ActionType.SET_SCREEN_BRIGHTNESS -> R.string.action_set_screen_brightness_desc
         ActionType.AUTO_BRIGHTNESS_ON -> R.string.action_auto_brightness_on_desc
         ActionType.AUTO_BRIGHTNESS_OFF -> R.string.action_auto_brightness_off_desc
+        ActionType.AUTO_BRIGHTNESS_TOGGLE -> R.string.action_state_toggle_desc
         ActionType.LOCK_SCREEN -> R.string.action_lock_screen_desc
         ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
         ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_desc
         ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot_desc
+        ActionType.TAKE_PHOTO -> R.string.action_take_photo_desc
         ActionType.SET_VARIABLE -> R.string.action_set_variable_desc
         ActionType.SET_RULE_ENABLED -> R.string.action_set_rule_enabled_desc
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app_desc
         ActionType.LOCATION_ON -> R.string.action_location_on_desc
         ActionType.LOCATION_OFF -> R.string.action_location_off_desc
+        ActionType.LOCATION_TOGGLE -> R.string.action_state_toggle_desc
     }
 
 @get:StringRes

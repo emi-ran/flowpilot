@@ -29,7 +29,7 @@ class RingerModeTracker(private val context: Context) {
 
     @Synchronized
     private fun accept(state: RingerState?) {
-        reducer.observe(state, System.currentTimeMillis(), OwnSoundChangeGuard.lastMark())?.let(events::add)
+        reducer.observe(state, System.currentTimeMillis(), OwnSoundChangeGuard.lastMark())?.let { events.add(it); EngineWake.wake() }
     }
 
     @Synchronized
@@ -86,7 +86,7 @@ class DndStateTracker(private val context: Context) {
 
     @Synchronized
     private fun accept(state: DndState?) {
-        reducer.observe(state, System.currentTimeMillis(), OwnSoundChangeGuard.lastMark())?.let(events::add)
+        reducer.observe(state, System.currentTimeMillis(), OwnSoundChangeGuard.lastMark())?.let { events.add(it); EngineWake.wake() }
     }
 
     @Synchronized

@@ -31,9 +31,14 @@ class NfcExecutor(
     private val statePollAttempts: Int = STATE_POLL_ATTEMPTS,
 ) : ActionExecutor {
 
-    override val supportedTypes: Set<ActionType> = setOf(ActionType.NFC_ON, ActionType.NFC_OFF)
+    override val supportedTypes: Set<ActionType> = setOf(ActionType.NFC_ON, ActionType.NFC_OFF, ActionType.NFC_TOGGLE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.NFC_TOGGLE) {
+            return toggleState("NFC", nfcEnabledProvider) { enable ->
+                execute(if (enable) ActionType.NFC_ON else ActionType.NFC_OFF, parameters)
+            }
+        }
         if (!shell.isShizukuRunning()) {
             return ActionResult(false, "Shizuku not running — NFC can't be toggled", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SHIZUKU_NOT_RUNNING))
         }

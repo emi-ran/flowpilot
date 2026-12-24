@@ -134,25 +134,35 @@ object ConditionStateDecoders {
 class ConditionStateReader(context: Context) {
     private val appContext = context.applicationContext
 
-    /** Replays recent usage events to find the app currently on screen; null without Usage Access. */
+    /**
+     * Replays recent usage events to find the app currently on screen. Empty when events show none is
+     * (screen off, or between two apps); null when there are no events, e.g. without Usage Access.
+     * ACTIVITY_STOPPED is ignored: it can follow the next screen of the same app and always trails a pause.
+     */
     private fun currentForegroundPackage(): String? {
         val usm = appContext.getSystemService(Context.USAGE_STATS_SERVICE) as? android.app.usage.UsageStatsManager ?: return null
         val now = System.currentTimeMillis()
         val events = usm.queryEvents(now - 60 * 60_000L, now) ?: return null
         var current: String? = null
+        var seen = false
         val event = android.app.usage.UsageEvents.Event()
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             @Suppress("DEPRECATION")
             when (event.eventType) {
                 android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND,
-                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> current = event.packageName
+                android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    current = event.packageName
+                    seen = true
+                }
                 android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND,
-                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED,
-                android.app.usage.UsageEvents.Event.ACTIVITY_STOPPED -> if (current == event.packageName) current = null
+                android.app.usage.UsageEvents.Event.ACTIVITY_PAUSED -> {
+                    if (current == event.packageName) current = null
+                    seen = true
+                }
             }
         }
-        return current
+        return current ?: "".takeIf { seen }
     }
 
     fun read(

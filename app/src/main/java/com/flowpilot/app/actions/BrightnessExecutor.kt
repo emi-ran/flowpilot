@@ -34,9 +34,22 @@ class BrightnessExecutor(
             ActionType.SET_SCREEN_BRIGHTNESS,
             ActionType.AUTO_BRIGHTNESS_ON,
             ActionType.AUTO_BRIGHTNESS_OFF,
+            ActionType.AUTO_BRIGHTNESS_TOGGLE,
         )
 
+    private fun isAutoBrightnessOn(): Boolean? =
+        when (settingsReader(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, -1)) {
+            Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC -> true
+            Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL -> false
+            else -> null
+        }
+
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.AUTO_BRIGHTNESS_TOGGLE) {
+            return toggleState("Auto-brightness", ::isAutoBrightnessOn) { enable ->
+                execute(if (enable) ActionType.AUTO_BRIGHTNESS_ON else ActionType.AUTO_BRIGHTNESS_OFF, parameters)
+            }
+        }
         if (action !in supportedTypes) {
             return ActionResult(false, "Unsupported action for brightness executor")
         }

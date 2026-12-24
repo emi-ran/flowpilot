@@ -168,7 +168,7 @@ internal object ImportValidator {
             checkStrings(json.encodeToJsonElement(Automation.serializer(), r))
             require(com.flowpilot.app.data.model.validStateTarget(r.triggerEvent.name, r.stateValue)) { "Invalid device-state target" }
             r.flow?.let { flow ->
-                require(flow.waitMinutes in 0..1440 && flow.holdMinutes.size <= TriggerDefinitions.MAX_TRIGGERS && flow.holdMinutes.all { it in 0..1440 }) { "Invalid flow duration" }
+                require(flow.waitMinutes in 0..1440 && flow.waitSeconds in 0..59 && flow.totalWaitSeconds <= com.flowpilot.app.data.model.RuleFlow.MAX_WAIT_SECONDS && flow.holdMinutes.size <= TriggerDefinitions.MAX_TRIGGERS && flow.holdMinutes.all { it in 0..1440 }) { "Invalid flow duration" }
                 require(flow.elseActions.size <= MAX_ITEMS) { "Too many flow actions" }
                 require(flow.branch != null || flow.elseActions.isEmpty()) { "Else requires a branch" }
                 flow.branch?.let { require(it.children.isNotEmpty()) { "Empty branch" }; validateConditionTree(it) }
@@ -212,6 +212,12 @@ internal object ImportValidator {
                         com.flowpilot.app.data.model.Automation.MIN_SHAKE_THRESHOLD..
                         com.flowpilot.app.data.model.Automation.MAX_SHAKE_THRESHOLD,
                 ) { "Invalid shake threshold" }
+                TriggerEvent.BACK_DOUBLE_TAP -> require(
+                    r.tapStrength.isFinite() &&
+                        r.tapStrength in
+                        com.flowpilot.app.data.model.Automation.MIN_TAP_STRENGTH..
+                        com.flowpilot.app.data.model.Automation.MAX_TAP_STRENGTH,
+                ) { "Invalid tap strength" }
                 TriggerEvent.GEOFENCE_ENTER, TriggerEvent.GEOFENCE_EXIT -> require(r.geofenceLatitude.isFinite() && r.geofenceLatitude in -90.0..90.0 && r.geofenceLongitude.isFinite() && r.geofenceLongitude in -180.0..180.0 && r.geofenceRadiusMeters in 50..1000) { "Invalid location range" }
                 else -> Unit
             }

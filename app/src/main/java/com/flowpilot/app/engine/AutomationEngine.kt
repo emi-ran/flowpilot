@@ -1,6 +1,10 @@
 package com.flowpilot.app.engine
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.util.Log
 import com.flowpilot.app.actions.ActionDispatcher
 import com.flowpilot.app.actions.ActionParametersFactory
@@ -162,6 +166,13 @@ internal object EventTemplateContext {
             timestamp = event.timestampMs,
             liveState = liveState,
             values = mapOf("shake.magnitude" to String.format(Locale.US, "%.1f", event.magnitude)),
+        )
+
+    fun backTap(timestampMs: Long, liveState: LiveSystemState): TemplateContext =
+        base(
+            trigger = TriggerEvent.BACK_DOUBLE_TAP.name,
+            timestamp = timestampMs,
+            liveState = liveState,
         )
 
     fun light(
@@ -375,14 +386,26 @@ class AutomationEngine(
     private val deviceReader = DeviceSettingsReader(appContext)
     private val deviceTransitions = DeviceTransitions()
     private val radioTracker = WifiRadioTracker(appContext)
+    private val backTaps = Channel<DoubleTap>(capacity = 8, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val tapTracker = DoubleTapTracker(appContext) { if (it.strongEnough) backTaps.trySend(it) }
+    // The screen state decides how long the loops wait, so it is watched even without screen rules.
+    private val screenWake = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = EngineWake.wake()
+    }
+    private var screenWakeRegistered = false
+    @Volatile private var wifiSsidNeeded = true
     private val mobileNetworkTracker = MobileNetworkTracker(appContext)
     private val repository = AutomationRepository(appContext)
     private val dispatcher = ActionDispatcher.get(appContext)
     private val mediaEvents = Channel<MediaSessionEvent>(capacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    private val mediaTracker = MediaSessionTracker(appContext) { mediaEvents.trySend(it) }
+    private val mediaTracker = MediaSessionTracker(appContext) {
+        mediaEvents.trySend(it)
+        EngineWake.wake()
+    }
     private var mediaEventSequence = 0L
     private val conditionStateReader = ConditionStateReader(appContext)
     @Volatile private var conditionDemand = ConditionStateDemand()
+    private val reverts = com.flowpilot.app.actions.PendingRevertStore(appContext)
     private val revertProcessor = RevertProcessor(appContext)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -430,28 +453,51 @@ class AutomationEngine(
         intervalScheduleWindow.reset(java.time.Instant.now(), java.time.ZoneId.systemDefault())
         tracker.reset()
         state = ForegroundState()
-        reconcileListeners(repository.automations.first())
+        repository.automations.first().let { rules ->
+            wifiSsidNeeded = needsWifiSsid(rules)
+            reconcileListeners(rules)
+        }
+        watchScreen()
         onRunningChanged(true)
         Log.i(TAG, "Starting FlowPilot Automation Engine")
         // Policy stays responsive while action execution suspends (including long action delays).
         launch {
+            var previous: List<com.flowpilot.app.data.model.Automation>? = null
             repository.automations.collectLatest { rules ->
+                // The main loop may be idling on the old rules.
+                if (rules != previous) EngineWake.wake()
+                previous = rules
+                wifiSsidNeeded = needsWifiSsid(rules)
                 while (isActive) {
+                    val seen = EngineWake.mark()
                     val pm = appContext.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
                     val liveState = LiveSystemState(isScreenOn = pm?.isInteractive)
                     reconcileListeners(rules)
                     updateFlipListeningPolicy(rules, liveState)
                     updateShakeListeningPolicy(rules, liveState)
+                    updateTapListeningPolicy(rules, liveState)
                     updateLightListeningPolicy(rules, liveState)
                     geofenceTracker.updateListeningPolicy(rules)
                     // Geofence request IDs identify both parent rule and definition.
-                    delay(POLL_INTERVAL_MS)
+                    awaitNextRound(seen, liveState.isScreenOn) { rules }
                 }
             }
         }
         executionScope = this
+        // Taps are handled as they arrive instead of waiting for the next poll.
+        while (backTaps.tryReceive().isSuccess) Unit
+        launch {
+            for (tap in backTaps) {
+                runIsolatedPolls(
+                    polls = listOf(pollStep("backTap") { handleBackTap(tap) }),
+                    failures = pollFailures,
+                    onFailure = ::handlePollFailure,
+                )
+            }
+        }
         try {
             while (isActive) {
+                val seen = EngineWake.mark()
                 val liveState = try {
                     getLiveSystemState()
                 } catch (e: CancellationException) {
@@ -492,11 +538,46 @@ class AutomationEngine(
                         onFailure = ::handlePollFailure,
                     )
                 }
-                delay(POLL_INTERVAL_MS)
+                awaitNextRound(seen, liveState?.isScreenOn) { repository.automations.first() }
             }
         } finally {
             executionScope = null
         }
+    }
+
+    private suspend fun awaitNextRound(
+        seen: Long,
+        screenOn: Boolean?,
+        rules: suspend () -> List<com.flowpilot.app.data.model.Automation>,
+    ) {
+        // Anything unreadable keeps today's polling.
+        val idle = screenOn == false && try {
+            engineMayIdle(
+                screenOn = screenOn,
+                rules = rules(),
+                hasPendingDeadline = repository.hasPendingFlows() || reverts.all().isNotEmpty(),
+                listenerConnected = FlowPilotNotificationListener.isConnected,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        EngineWake.awaitNextRound(seen, idle, POLL_INTERVAL_MS)
+    }
+
+    private fun watchScreen() {
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            appContext.registerReceiver(screenWake, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            appContext.registerReceiver(screenWake, filter)
+        }
+        screenWakeRegistered = true
     }
 
     private fun handlePollFailure(name: String, errorClass: String, count: Int) {
@@ -514,12 +595,16 @@ class AutomationEngine(
     }
 
     private fun stopTrackers(teardownGeofences: Boolean = false) {
+        if (screenWakeRegistered) {
+            runCatching { appContext.unregisterReceiver(screenWake) }
+            screenWakeRegistered = false
+        }
         deviceReader.watch(emptySet())
         deviceTransitions.reset()
         listOf<() -> Unit>(
             chargerTracker::stop, batteryTracker::stop, screenTracker::stop,
             radioTracker::stop, mobileNetworkTracker::stop, wifiTracker::stop, bluetoothTracker::stop, headsetTracker::stop, callTracker::stop,
-            flipTracker::stop, shakeTracker::stop, lightTracker::stop,
+            flipTracker::stop, shakeTracker::stop, tapTracker::stop, lightTracker::stop,
             mediaTracker::stop, ringerTracker::stop, dndTracker::stop,
         ).forEach { stop ->
             try { stop() } catch (e: Exception) {
@@ -568,7 +653,7 @@ class AutomationEngine(
         val pm = appContext.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
         val isScreenOn = pm?.isInteractive
 
-        val connectedWifi = wifiTracker.getCurrentConnectedSsid()
+        val connectedWifi = if (wifiSsidNeeded) wifiTracker.getCurrentConnectedSsid() else null
 
         val base = LiveSystemState(
             settings = if (conditionDemand.settings.isEmpty()) emptyMap() else deviceReader.read(conditionDemand.settings),
@@ -656,7 +741,8 @@ class AutomationEngine(
     }
 
     private suspend fun pollSchedules(liveState: LiveSystemState) {
-        val intervalRules = repository.automations.first().triggerViews().filter {
+        val rules = repository.automations.first()
+        val intervalRules = rules.triggerViews().filter {
             it.enabled && it.triggerEvent == TriggerEvent.TIME_SCHEDULE && it.intervalMinutes != null
         }
         val now = java.time.Instant.now()
@@ -669,7 +755,7 @@ class AutomationEngine(
                 executeAll(listOf(rule), liveState = liveState, eventContext = EventTemplateContext.live(liveState), eventId = occurrence.toString())
             }
         }
-        if (!TriggerListenerDemand.from(repository.automations.first()).needs(TriggerEvent.TIME_SCHEDULE)) {
+        if (!TriggerListenerDemand.from(rules).needs(TriggerEvent.TIME_SCHEDULE)) {
             scheduleWindow.advance(LocalDateTime.now())
             return
         }
@@ -920,6 +1006,36 @@ class AutomationEngine(
         )
     }
 
+    private fun updateTapListeningPolicy(
+        rules: List<com.flowpilot.app.data.model.Automation>,
+        liveState: LiveSystemState,
+    ) {
+        val softest = rules.triggerViews()
+            .filter { it.enabled && it.triggerEvent == TriggerEvent.BACK_DOUBLE_TAP }
+            .minOfOrNull { DoubleTapDetector.clampThreshold(it.tapStrength) }
+        if (softest != null) tapTracker.updateThreshold(softest)
+        tapTracker.updateListeningPolicy(
+            hasActiveRules = softest != null,
+            isScreenOn = liveState.isScreenOn != false,
+        )
+    }
+
+    private suspend fun handleBackTap(tap: DoubleTap) {
+        val liveState = getLiveSystemState()
+        if (liveState.isScreenOn == false) return
+        val now = System.currentTimeMillis()
+        val matches = RuleEvaluator.evaluateBackTap(repository.automations.first(), liveState, now, tap.strength)
+        if (matches.isNotEmpty()) {
+            Log.i(TAG, "Executing double tap rules (${matches.size} rule(s))")
+            executeAll(
+                matches,
+                liveState = liveState,
+                eventContext = EventTemplateContext.backTap(now, liveState),
+                eventId = tap.timeNs.toString(),
+            )
+        }
+    }
+
     private fun updateLightListeningPolicy(
         rules: List<com.flowpilot.app.data.model.Automation>,
         liveState: LiveSystemState,
@@ -1129,8 +1245,9 @@ class AutomationEngine(
         for (candidate in rules.distinctBy { it.id }) {
             if (!triggerDeduplicator.accept(candidate.id, candidate.executionRevision, candidate.triggerEvent, candidate.matchedTriggerIndex, eventId)) continue
             val flow = candidate.flow
-            if (flow != null && flow.waitMinutes > 0) {
-                suspend fun enqueue() = repository.enqueueFlow(candidate.id, candidate.executionRevision, System.currentTimeMillis() + flow.waitMinutes * 60_000L, flow.restart, candidate.matchedTriggerIndex)
+            val dueAt = flow?.waitDueAt(System.currentTimeMillis())
+            if (flow != null && dueAt != null) {
+                suspend fun enqueue() = repository.enqueueFlow(candidate.id, candidate.executionRevision, dueAt, flow.restart, candidate.matchedTriggerIndex)
                 if (eventAuthorization != null) AutomationService.executeIfEventAuthorized(eventAuthorization) { enqueue() }
                 else enqueue()
                 continue

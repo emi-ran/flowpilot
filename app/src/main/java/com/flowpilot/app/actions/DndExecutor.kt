@@ -33,9 +33,23 @@ class DndExecutor(
     },
 ) : ActionExecutor {
 
-    override val supportedTypes: Set<ActionType> = setOf(ActionType.DND_ON, ActionType.DND_OFF)
+    override val supportedTypes: Set<ActionType> = setOf(ActionType.DND_ON, ActionType.DND_OFF, ActionType.DND_TOGGLE)
+
+    private fun isDndOn(): Boolean? = when (interruptionFilterReader(context)) {
+        NotificationManager.INTERRUPTION_FILTER_ALL -> false
+        NotificationManager.INTERRUPTION_FILTER_NONE,
+        NotificationManager.INTERRUPTION_FILTER_PRIORITY,
+        NotificationManager.INTERRUPTION_FILTER_ALARMS,
+        -> true
+        else -> null
+    }
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.DND_TOGGLE) {
+            return toggleState("Do Not Disturb", ::isDndOn) { enable ->
+                execute(if (enable) ActionType.DND_ON else ActionType.DND_OFF, parameters)
+            }
+        }
         val targetFilter = when (action) {
             ActionType.DND_ON -> NotificationManager.INTERRUPTION_FILTER_NONE
             ActionType.DND_OFF -> NotificationManager.INTERRUPTION_FILTER_ALL

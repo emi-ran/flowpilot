@@ -5,6 +5,8 @@
     <string name="validation_trigger_nfc">Scan or enter a valid NFC tag.</string>
     <string name="validation_trigger_geofence">Choose a valid location and radius.</string>
     <string name="validation_trigger_schedule">Enter a valid schedule interval and time range.</string>
+    <string name="validation_trigger_wifi">Choose your home Wi-Fi network.</string>
+    <string name="validation_trigger_sender">Enter the number you trust to ask for your location.</string>
     <string name="validation_trigger_generic">Complete the trigger configuration before saving.</string>
     <string name="validation_action_generic">Add at least one action before saving.</string>
     <string name="validation_action_calendar">Choose a writable calendar and a valid start and end time.</string>
@@ -18,11 +20,12 @@
     <string name="validation_action_phone">Enter a phone number.</string>
     <string name="validation_action_sms">Enter the required SMS recipient and message.</string>
     <string name="validation_action_clipboard">Enter the text to copy (up to 4000 characters).</string>
-    <string name="triggers_any_summary">Match ANY trigger · one shared cooldown</string>
-    <string name="trigger_add">Add trigger (up to 5)</string>
+    <string name="trigger_or">or</string>
+    <string name="trigger_change">Change trigger</string>
+    <string name="trigger_show_settings">Show trigger settings</string>
+    <string name="trigger_hide_settings">Hide trigger settings</string>
+    <string name="trigger_add">Add trigger</string>
     <string name="trigger_remove">Remove trigger</string>
-    <string name="trigger_move_up">Move trigger up</string>
-    <string name="trigger_move_down">Move trigger down</string>
     <string name="trigger_source_index">Trigger %1$d</string>
     <string name="app_name">FlowPilot</string>
     <string name="notif_channel_engine">Automation engine (silent)</string>
@@ -93,7 +96,7 @@
     <string name="tutorial_welcome_title">Welcome to FlowPilot</string>
     <string name="tutorial_welcome_desc">A quick tour of the controls you will use most. Each step spotlights the part of the screen it explains.</string>
     <string name="tutorial_presets_title">Ready-made templates</string>
-    <string name="tutorial_presets_desc">Open ready-made automations you can use in one tap.</string>
+    <string name="tutorial_presets_desc">Pick a ready-made automation. Some ask you for a detail first, such as your home Wi-Fi.</string>
     <string name="tutorial_create_title">Create your first automation</string>
     <string name="tutorial_create_desc">Use this button to combine a trigger, conditions, and actions into a single rule.</string>
     <string name="tutorial_status_title">Engine status</string>
@@ -147,21 +150,21 @@
     <string name="create_title">Create automation</string>
     <string name="edit_title">Edit</string>
     <string name="presets_banner_title">Presets</string>
-    <string name="presets_banner_desc">Ready-to-use rules</string>
     <string name="automation_name_label">Automation name</string>
     <string name="section_when">WHEN</string>
     <string name="section_do">DO (%1$d actions)</string>
-    <string name="section_conditions_title">CONDITIONS</string>
+    <string name="section_conditions_title">ONLY IF</string>
     <string name="section_conditions_hint">optional</string>
     <string name="section_do_single">DO (1 action)</string>
     <string name="hold_to_reorder">Hold to reorder</string>
     <string name="advanced_options">Advanced options</string>
     <string name="cooldown_prefix">Cooldown: %1$s</string>
     <string name="cooldown_none">None</string>
-    <string name="cooldown_1m">1 minute</string>
-    <string name="cooldown_5m">5 minutes</string>
-    <string name="cooldown_15m">15 minutes</string>
     <string name="cooldown_60m">1 hour</string>
+    <string name="cooldown_custom">Custom</string>
+    <string name="cooldown_custom_label">Minutes</string>
+    <string name="cooldown_custom_limit">Up to 24 hours (1440 min)</string>
+    <string name="cooldown_invalid">Enter a cooldown of 1–1440 minutes under Advanced options.</string>
     <string name="screen_off_detection">Detect when screen is off</string>
     <string name="screen_off_detection_desc">Keeps sensors active while screen is off (may use slightly more battery)</string>
     <string name="preset_applied_snackbar">\'%1$s\' preset applied.</string>
@@ -177,7 +180,6 @@
 
     <!-- Presets Bottom Sheet -->
     <string name="presets_sheet_title">Ready-to-use Presets</string>
-    <string name="presets_sheet_desc">Pre-configured scenarios to get started quickly</string>
     <string name="preset_cat_routine">Routines</string>
     <string name="preset_cat_battery">Battery &amp; Power</string>
     <string name="preset_cat_gestures">Sensors &amp; Gestures</string>
@@ -185,62 +187,42 @@
     <string name="preset_cat_connectivity">Network &amp; Connectivity</string>
 
     <!-- Preset Items -->
-    <string name="preset_bedtime_title">Bedtime / Night Routine</string>
-    <string name="preset_bedtime_desc" formatted="false">At 23:30, turns on dark theme, Do Not Disturb, silent profile, and lowers screen brightness to 10%.</string>
-
-    <string name="preset_full_battery_title" formatted="false">Full Battery Alert (100%)</string>
-    <string name="preset_full_battery_desc" formatted="false">When charging and battery reaches 100%, shows a notification and plays a notification sound.</string>
-    <string name="preset_full_battery_tts">Battery fully charged, please unplug the charger.</string>
+    <string name="preset_night_mode_title">Silent at Night</string>
+    <string name="preset_night_mode_desc">At 23:00, turns on Do Not Disturb and silent mode. At 07:00, turns both off.</string>
+    <string name="preset_flip_silence_title">Flip to Silence</string>
+    <string name="preset_flip_silence_desc">Face down turns on Do Not Disturb with a short buzz. Turning it face up turns it off.</string>
+    <string name="preset_headphones_title">Play Music with Headphones</string>
+    <string name="preset_headphones_desc">Connecting headphones resumes your music. Disconnecting them pauses it.</string>
+    <string name="preset_in_car_title">Play Music in the Car</string>
+    <string name="preset_in_car_desc" formatted="false">When your car\'s Bluetooth connects, sets media volume to 80% and resumes your music.</string>
+    <string name="preset_focus_title">Quiet During Work Hours</string>
+    <string name="preset_focus_desc">On weekdays at 09:00, turns on Do Not Disturb and vibrate. At 18:00, turns off Do Not Disturb and restores normal sound.</string>
+    <string name="preset_leaving_home_title">Leaving Home</string>
+    <string name="preset_leaving_home_desc" formatted="false">Leaving your home Wi-Fi turns on mobile data, normal sound and 80% media volume.</string>
+    <string name="preset_welcome_home_title">Arriving Home</string>
+    <string name="preset_welcome_home_desc" formatted="false">Joining your home Wi-Fi turns off mobile data and sets brightness to 50%.</string>
+    <string name="preset_rotate_video_title">Rotate Screen for Videos</string>
+    <string name="preset_rotate_video_desc">Auto-rotate turns on while the app you choose is open, and off when you leave it.</string>
+    <string name="preset_forgotten_flashlight_title">Turn Off Forgotten Flashlight</string>
+    <string name="preset_forgotten_flashlight_desc">If the flashlight stays on for 10 minutes, turns it off.</string>
+    <string name="preset_shake_torch_title">Shake for Flashlight</string>
+    <string name="preset_shake_torch_desc">Shake the phone to turn the flashlight on. Shake again to turn it off.</string>
+    <string name="preset_back_tap_screenshot_title">Double Tap Back for Screenshot</string>
+    <string name="preset_back_tap_screenshot_desc">Tap the back of the phone twice to take a screenshot. Requires Shizuku.</string>
+    <string name="preset_battery_emergency_title">Save Power on Low Battery</string>
+    <string name="preset_battery_emergency_desc" formatted="false">Below 15% and not charging, turns on Battery Saver and dark theme, dims the screen and turns off Bluetooth. You turn them back yourself.</string>
+    <string name="preset_full_battery_title" formatted="false">Full Battery Alert</string>
+    <string name="preset_full_battery_desc" formatted="false">At 100% while charging, shows a notification and plays a sound.</string>
+    <string name="preset_forgotten_hotspot_title">Turn Off Forgotten Hotspot</string>
+    <string name="preset_forgotten_hotspot_desc">If the hotspot stays on for 60 minutes, turns it off. Needs Shizuku.</string>
+    <string name="preset_find_phone_title">Find My Phone by SMS</string>
+    <string name="preset_find_phone_desc">An SMS with FINDMYPHONE sounds the alarm at full volume and turns on the flashlight. Unlocking stops the alarm.</string>
+    <string name="preset_sms_location_title">Send My Location by SMS</string>
+    <string name="preset_sms_location_desc">When a sender you trust texts WHEREAREYOU, replies with your location.</string>
     <string name="preset_full_battery_notif_title">Battery Fully Charged</string>
     <string name="preset_full_battery_notif_body" formatted="false">Battery has reached 100%. You can disconnect your charger.</string>
-
-    <string name="preset_battery_emergency_title">Battery Saver Emergency</string>
-    <string name="preset_battery_emergency_desc" formatted="false">When battery drops below 15% while unplugged, turns on Battery Saver, sets brightness to 15%, turns off Bluetooth, and enables dark theme.</string>
-
-    <string name="preset_flip_silence_title">Flip to Silence</string>
-    <string name="preset_flip_silence_desc">When placed face down on a surface, turns on Do Not Disturb and gives a subtle confirmation pulse.</string>
-
-    <string name="preset_shake_torch_title">Shake for Flashlight</string>
-    <string name="preset_shake_torch_desc">Shaking the phone turns the camera flashlight on or off, with double-tap vibration feedback.</string>
-
-    <string name="preset_cinema_title">Cinema / Night Reading Mode</string>
-    <string name="preset_cinema_desc" formatted="false">When ambient light drops below 5 lux and screen is on, lowers brightness to 5% and enables dark theme.</string>
-
-    <string name="preset_leaving_home_title">Leaving Home Mode</string>
-    <string name="preset_leaving_home_desc" formatted="false">When disconnected from home Wi-Fi, turns on mobile data, sets sound profile to normal, and raises volume to 80%.</string>
-
-    <string name="preset_welcome_home_title">Welcome Home Mode</string>
-    <string name="preset_welcome_home_desc" formatted="false">When connected to home Wi-Fi, turns off mobile data for power saving and sets brightness to 50%.</string>
-
-    <string name="preset_sms_location_title">SMS Emergency Location Responder</string>
-    <string name="preset_sms_location_desc">When incoming SMS matches the keyword, turns on GPS, waits 5 seconds for satellite lock, and replies with live Google Maps coordinates. Add a trusted sender filter before enabling.</string>
     <string name="preset_sms_location_message" formatted="false">My current location: ${location.maps_url} (Battery: %${batteryPercent})</string>
-    <string name="preset_home_wifi_placeholder">Home Wi-Fi</string>
     <string name="preset_sms_location_keyword">WHEREAREYOU</string>
-    <string name="preset_find_phone_title">Find My Phone Alarm</string>
-    <string name="preset_find_phone_desc">When an SMS contains FINDMYPHONE, sets alarm volume to 100%, plays the alarm until unlocked, and turns on the flashlight.</string>
-
-    <string name="preset_wake_up_title">Morning Wake Up</string>
-    <string name="preset_wake_up_desc" formatted="false">On weekdays between 05:00 and 10:00, unplugging the charger or turning the screen on turns off Do Not Disturb, restores normal sound, and sets brightness to 70%.</string>
-
-    <string name="preset_night_quiet_title">Night Quiet</string>
-    <string name="preset_night_quiet_desc" formatted="false">At 23:00 or when the screen turns off at night, turns on Do Not Disturb, silences the sound profile, and drops media volume to 20%.</string>
-
-    <string name="preset_commute_title">Morning Commute</string>
-    <string name="preset_commute_desc" formatted="false">Between 06:00 and 10:00, leaving home Wi-Fi or unplugging the charger turns on mobile data, restores normal sound, and sets media volume to 80%.</string>
-
-    <string name="preset_focus_title">Focus / Work Mode</string>
-    <string name="preset_focus_desc" formatted="false">On weekdays at 09:00, when it is between 09:00 and 18:00 and you are not on home Wi-Fi, turns on Do Not Disturb and switches sound to vibrate.</string>
-
-    <string name="preset_night_dim_title">Night Screen Dimming</string>
-    <string name="preset_night_dim_desc" formatted="false">When the screen turns on between 00:00 and 06:00 and the battery is below 60%, lowers brightness to 10% and enables dark theme.</string>
-    <string name="preset_headset_music_title">Start Music When Headset Connects</string>
-    <string name="preset_headset_music_desc">When a wired, USB or Bluetooth headset connects, starts media playback.</string>
-    <string name="preset_headset_pause_title">Pause Music When Headset Disconnects</string>
-    <string name="preset_headset_pause_desc">When the last wired, USB or Bluetooth headset is removed, pauses media playback.</string>
-
-    <string name="preset_more_triggers">+%1$d</string>
-    <string name="preset_logic_and_or">AND/OR</string>
 
     <!-- TriggerEvent Labels -->
     <string name="trigger_app_opened">App opened</string>
@@ -275,17 +257,23 @@
     <!-- ActionType Labels -->
     <string name="action_bluetooth_on">Turn Bluetooth on</string>
     <string name="action_bluetooth_off">Turn Bluetooth off</string>
+    <string name="action_bluetooth_toggle">Toggle Bluetooth</string>
     <string name="action_nfc_on">Turn NFC on</string>
     <string name="action_nfc_off">Turn NFC off</string>
+    <string name="action_nfc_toggle">Toggle NFC</string>
     <string name="action_battery_saver_on">Turn Battery Saver on</string>
     <string name="action_battery_saver_off">Turn Battery Saver off</string>
+    <string name="action_battery_saver_toggle">Toggle Battery Saver</string>
     <string name="action_dark_theme_on">Turn Dark theme on</string>
     <string name="action_dark_theme_off">Turn Dark theme off</string>
+    <string name="action_dark_theme_toggle">Toggle Dark theme</string>
     <string name="action_auto_rotate_on">Turn Auto-rotate on</string>
     <string name="action_auto_rotate_off">Turn Auto-rotate off</string>
+    <string name="action_auto_rotate_toggle">Toggle Auto-rotate</string>
     <string name="action_show_notification">Show notification</string>
     <string name="action_dnd_on">Turn Do Not Disturb on</string>
     <string name="action_dnd_off">Turn Do Not Disturb off</string>
+    <string name="action_dnd_toggle">Toggle Do Not Disturb</string>
     <string name="action_vibrate">Vibrate</string>
     <string name="action_sound_profile_normal">Sound profile: Normal</string>
     <string name="action_sound_profile_vibrate">Sound profile: Vibrate</string>
@@ -308,18 +296,23 @@
     <string name="action_draft_sms">Prepare SMS draft</string>
     <string name="action_mobile_data_on">Turn Mobile Data on</string>
     <string name="action_mobile_data_off">Turn Mobile Data off</string>
+    <string name="action_mobile_data_toggle">Toggle Mobile Data</string>
     <string name="action_wifi_on">Turn Wi-Fi on</string>
     <string name="action_wifi_off">Turn Wi-Fi off</string>
+    <string name="action_wifi_toggle">Toggle Wi-Fi</string>
     <string name="action_hotspot_on">Turn Hotspot on</string>
     <string name="action_hotspot_off">Turn Hotspot off</string>
+    <string name="action_hotspot_toggle">Toggle Hotspot</string>
     <string name="action_airplane_mode_on">Turn Airplane mode on</string>
     <string name="action_airplane_mode_off">Turn Airplane mode off</string>
+    <string name="action_airplane_mode_toggle">Toggle Airplane mode</string>
     <string name="action_torch_on">Turn Flashlight on</string>
     <string name="action_torch_off">Turn Flashlight off</string>
     <string name="action_torch_toggle">Toggle Flashlight</string>
     <string name="action_set_screen_brightness">Set screen brightness</string>
     <string name="action_auto_brightness_on">Turn Auto-brightness on</string>
     <string name="action_auto_brightness_off">Turn Auto-brightness off</string>
+    <string name="action_auto_brightness_toggle">Toggle Auto-brightness</string>
     <string name="action_lock_screen">Lock screen</string>
     <string name="action_screen_timeout_15s">Screen timeout: 15 seconds</string>
     <string name="action_screen_timeout_30s">Screen timeout: 30 seconds</string>
@@ -331,11 +324,11 @@
     <string name="action_set_rule_enabled">Enable or disable rule</string>
     <string name="action_set_rule_enabled_desc">Turn another rule on or off by name (JSON command only)</string>
     <string name="action_screen_timeout_group">Screen timeout</string>
-    <string name="action_screen_timeout_group_desc">Choose how long the screen stays on before sleeping</string>
     <string name="action_take_screenshot">Take screenshot</string>
     <string name="action_force_stop_app">Force stop app</string>
     <string name="action_location_on">Turn Location on</string>
     <string name="action_location_off">Turn Location off</string>
+    <string name="action_location_toggle">Toggle Location</string>
 
     <!-- ConditionType Labels -->
     <string name="cond_battery_below">Battery below level</string>
@@ -497,7 +490,6 @@
     <string name="search_triggers_hint">Search triggers (e.g. battery, call, sms, screen, time)...</string>
     <string name="search_actions_hint">Search actions (e.g. bluetooth, wifi, volume, notification)...</string>
     <string name="search_conditions_hint">Search conditions...</string>
-    <string name="execution_cooldown">Execution cooldown</string>
 
     <!-- Trigger Descriptions -->
     <string name="trigger_app_opened_desc">When selected foreground app starts</string>
@@ -570,6 +562,7 @@
     <string name="action_torch_on_desc">Turn camera flash on as flashlight</string>
     <string name="action_torch_off_desc">Turn camera flash / flashlight off</string>
     <string name="action_torch_toggle_desc">Turn the flashlight on when it is off, and off when it is on</string>
+    <string name="action_state_toggle_desc">Turns it off when it is on, and on when it is off</string>
     <string name="action_battery_saver_on_desc">Enable Android low-power saver mode</string>
     <string name="action_battery_saver_off_desc">Disable Android low-power saver mode</string>
     <string name="action_bluetooth_on_desc">Turn Bluetooth radio on (requires Shizuku)</string>
@@ -652,7 +645,27 @@
     <string name="shake_level_medium">Medium shake</string>
     <string name="shake_level_firm">Firm shake</string>
     <string name="shake_level_strong">Vigorous shake</string>
-    <string name="unlock_hint">Triggers each time the phone is unlocked with fingerprint, face, or PIN.</string>
+    <string name="shake_end_gentle">Gentle shake</string>
+    <string name="shake_end_hard">Hard shake</string>
+    <string name="shake_test">Test</string>
+    <string name="shake_test_stop">Stop</string>
+    <string name="shake_test_waiting">Shake the phone</string>
+    <string name="shake_test_detected">Detected</string>
+    <string name="shake_test_weak">Not strong enough</string>
+    <string name="shake_test_meter">Live shake strength with the chosen strength marked</string>
+    <string name="trigger_back_double_tap">Double tap on back</string>
+    <string name="trigger_back_double_tap_desc">Tap the back of the phone twice</string>
+    <string name="detail_back_tap">Tap the back twice</string>
+    <string name="tap_strength">Tap strength</string>
+    <string name="tap_level_light">Light tap</string>
+    <string name="tap_level_medium">Medium tap</string>
+    <string name="tap_level_firm">Firm tap</string>
+    <string name="tap_end_gentle">Gentle tap</string>
+    <string name="tap_end_hard">Hard tap</string>
+    <string name="tap_test_waiting">Tap the back twice</string>
+    <string name="tap_test_meter">Strength of the last double tap with the chosen strength marked</string>
+    <string name="tap_unavailable">This phone lacks an accelerometer or gyroscope, so this trigger will not run.</string>
+    <string name="tap_hint">Works while the screen is on and the phone is in your hand.</string>
     <string name="sms_sender_filter_label">Sender filter (optional)</string>
     <string name="sms_sender_filter_placeholder">e.g. +90555... or leave blank for any</string>
     <string name="sms_match_mode_label">Message Match Mode</string>
@@ -740,29 +753,16 @@
     <string name="time_end">End time</string>
     <string name="time_overnight_window">🌙 Overnight window (crosses midnight)</string>
     <string name="btn_remove_condition">Remove condition</string>
-    <string name="condition_match_label">Match</string>
-    <string name="condition_combinator_and">AND</string>
-    <string name="condition_combinator_or">OR</string>
-    <string name="condition_not">NOT</string>
-    <string name="condition_all_of">All of</string>
-    <string name="condition_any_of">Any of</string>
-    <string name="condition_nested_groups">Nested groups</string>
+    <string name="condition_not">Not</string>
+    <string name="condition_not_sentence">Not %1$s</string>
+    <string name="condition_and">and</string>
+    <string name="condition_or">or</string>
+    <string name="condition_switch_join">Switch between and / or</string>
+    <string name="condition_more">Condition options</string>
+    <string name="condition_group_title">Group</string>
     <string name="btn_add_condition_group">Add group</string>
     <string name="btn_remove_condition_group">Remove group</string>
-    <string name="btn_collapse_condition_group">Collapse group</string>
-    <string name="btn_expand_condition_group">Expand group</string>
     <string name="condition_group_empty">Empty group</string>
-    <string name="condition_group_empty_negated">NOT · empty group</string>
-    <plurals name="condition_group_summary">
-        <item quantity="one">%1$s · %2$d item</item>
-        <item quantity="other">%1$s · %2$d items</item>
-    </plurals>
-    <plurals name="condition_group_summary_negated">
-        <item quantity="one">NOT %1$s · %2$d item</item>
-        <item quantity="other">NOT %1$s · %2$d items</item>
-    </plurals>
-    <string name="cooldown_rule_description_none">Rule triggers on every matching event.</string>
-    <string name="cooldown_rule_description_minutes">Rule will wait %1$d minute(s) after a successful run before triggering automatically again.</string>
 
     <!-- Capabilities & Status -->
     <string name="capability_available">Available</string>
@@ -825,7 +825,7 @@
     <string name="perms_modify_settings_title">Modify system settings</string>
     <string name="perms_modify_settings_desc">Allows FlowPilot to change system settings such as Auto-rotate. Grant in Android special access settings.</string>
     <string name="perms_overlay_title">Display over other apps</string>
-    <string name="perms_overlay_desc">Optional: may allow automations to open other apps while FlowPilot is in the background. This special access also permits drawing over other apps. Android or your device may still block launches.</string>
+    <string name="perms_overlay_desc">Optional: may allow automations to open other apps while FlowPilot is in the background. This special access also permits drawing over other apps. Take photo with FlowPilot\'s camera requires it. Android or your device may still block launches.</string>
     <string name="history_result_unverified">Unverified</string>
     <string name="history_result_unverified_detail">Request sent; the final outcome was not verified and may have been blocked.</string>
     <string name="history_result_legacy_unverified">The original command outcome cannot be verified from this older record.</string>
@@ -1134,7 +1134,6 @@
     <string name="trigger_ringer_silent_desc">When the ringer changes to silent</string>
     <string name="trigger_dnd_enabled_desc">When Do Not Disturb is turned on (any mode)</string>
     <string name="trigger_dnd_disabled_desc">When Do Not Disturb is turned off</string>
-    <string name="sound_trigger_hint">Fires only when the state really changes. Changes made by FlowPilot\'s own sound or Do Not Disturb actions are ignored for a few seconds so rules cannot loop.</string>
     <string name="trigger_headset_connected">Headset connected</string>
     <string name="trigger_headset_disconnected">Headset disconnected</string>
     <string name="trigger_headset_connected_desc">When a wired, USB or Bluetooth audio output becomes available (not for each extra device)</string>
@@ -1284,9 +1283,7 @@
     <string name="create_play_for">Play for  %1$ds</string>
     <string name="create_stop_preview">Stop preview</string>
     <string name="create_cooldown">Cooldown</string>
-    <string name="create_cooldown_minutes">%1$dm</string>
-    <string name="create_cooldown_none_desc">Rule triggers on every matching event.</string>
-    <string name="create_cooldown_wait_desc">Rule will wait %1$d minute(s) after a successful run before triggering automatically again.</string>
+    <string name="create_cooldown_minutes">%1$d min</string>
     <string name="create_time_label">Time</string>
     <string name="bt_picker_default_name">Bluetooth device</string>
     <string name="bt_picker_choose_paired">Choose paired device</string>
@@ -1461,7 +1458,7 @@
     <string name="state_inside_area_desc">Requires a recent, accurate location fix</string>
     <string name="state_outside_area_desc">Requires a recent, accurate location fix</string>
     <string name="condition_light_lux">Light level (lux)</string>
-    <string name="condition_incomplete">Choose the missing place, light level or app in Conditions.</string>
+    <string name="condition_incomplete">Choose the missing place, light level or app in the conditions.</string>
     <string name="place_link_unverified">This link did not identify a single place. Try the place name and city or paste coordinates.</string>
     <string name="when_hotspot_on">Hotspot turned on</string>
     <string name="watch_hotspot_on">When Wi-Fi sharing starts on Android 16 or later</string>
@@ -1566,9 +1563,8 @@
     <string name="places_by_name">Search by name</string>
     <string name="places_android_source">Android results</string>
     <string name="import_json_entry_title">Import JSON</string>
-    <string name="import_json_entry_desc">JSON or AI prompt</string>
     <string name="import_json_dialog_title">Import from JSON</string>
-    <string name="import_json_dialog_desc">The rule will be created disabled so you can review its permissions before enabling it.</string>
+    <string name="import_json_dialog_desc">The rule is created turned off.</string>
     <string name="import_json_copy_prompt_btn">Copy AI prompt</string>
     <string name="import_json_prompt_copied">Prompt copied</string>
     <string name="import_json_ai_prompt_placeholder">&lt;describe what you want&gt;</string>
@@ -1580,7 +1576,8 @@
     <string name="import_json_error_invalid_schema">JSON does not match the FlowPilot command schema.</string>
     <string name="import_json_error_unsupported_version">Unsupported schema version.</string>
     <string name="import_json_error_unsupported_action">Unsupported action type in this JSON.</string>
-    <string name="import_json_error_not_create_rule">Only CREATE_RULE commands can be imported here.</string>
+    <string name="import_json_error_not_create_rule">Paste a rule or a CREATE_RULE command.</string>
+    <string name="import_json_error_redacted">Replace the [REDACTED] values with real ones first.</string>
     <string name="import_json_error_invalid_parameters">One or more rule parameters are missing or invalid.</string>
     <string name="import_json_error_max_rules">You have reached the maximum number of rules.</string>
     <string name="import_json_error_unknown">Could not import rule from this JSON.</string>
@@ -1596,4 +1593,104 @@
     <string name="mobile_network_5g">5G (NSA or SA)</string>
     <string name="mobile_network_summary">%1$s → %2$s</string>
     <string name="mobile_network_invalid">Choose different network types.</string>
+    <string name="pick_subject_wifi">Wi-Fi</string>
+    <string name="pick_subject_bluetooth">Bluetooth</string>
+    <string name="pick_subject_headset">Headset</string>
+    <string name="pick_subject_charger">Charger</string>
+    <string name="pick_subject_battery_level">Battery level</string>
+    <string name="pick_subject_battery_saver">Battery saver</string>
+    <string name="pick_subject_screen">Screen</string>
+    <string name="pick_subject_lock">Screen lock</string>
+    <string name="pick_subject_app">App</string>
+    <string name="pick_subject_area">Location area</string>
+    <string name="pick_subject_torch">Flashlight</string>
+    <string name="pick_subject_hotspot">Hotspot</string>
+    <string name="pick_subject_airplane">Airplane mode</string>
+    <string name="pick_subject_mobile_data">Mobile data</string>
+    <string name="pick_subject_location">Location</string>
+    <string name="pick_subject_nfc">NFC</string>
+    <string name="pick_subject_dark_theme">Dark theme</string>
+    <string name="pick_subject_auto_rotate">Auto-rotate</string>
+    <string name="pick_subject_auto_brightness">Auto-brightness</string>
+    <string name="pick_subject_dnd">Do Not Disturb</string>
+    <string name="pick_subject_ringer">Ringer mode</string>
+    <string name="pick_subject_call">Calls</string>
+    <string name="pick_subject_media">Media</string>
+    <string name="pick_subject_media_control">Media control</string>
+    <string name="pick_subject_light">Ambient light</string>
+    <string name="pick_subject_orientation">Device face</string>
+    <string name="pick_opt_on">On</string>
+    <string name="pick_opt_off">Off</string>
+    <string name="pick_opt_turn_on">On</string>
+    <string name="pick_opt_turn_off">Off</string>
+    <string name="pick_opt_toggle">Toggle</string>
+    <string name="pick_opt_turned_on">Turned on</string>
+    <string name="pick_opt_turned_off">Turned off</string>
+    <string name="pick_opt_connected">Connected</string>
+    <string name="pick_opt_disconnected">Disconnected</string>
+    <string name="pick_opt_on_connect">Connected</string>
+    <string name="pick_opt_on_disconnect">Disconnected</string>
+    <string name="pick_opt_opened">Opened</string>
+    <string name="pick_opt_closed">Closed</string>
+    <string name="pick_opt_foreground">In foreground</string>
+    <string name="pick_opt_background">Not in foreground</string>
+    <string name="pick_opt_playing">Playing</string>
+    <string name="pick_opt_paused">Paused</string>
+    <string name="pick_opt_starts_playing">Starts playing</string>
+    <string name="pick_opt_on_pause">Paused</string>
+    <string name="pick_opt_track_changed">Track changed</string>
+    <string name="pick_opt_play">Play</string>
+    <string name="pick_opt_pause">Pause</string>
+    <string name="pick_opt_play_pause">Play/Pause</string>
+    <string name="pick_opt_next">Next</string>
+    <string name="pick_opt_previous">Previous</string>
+    <string name="pick_opt_normal">Normal</string>
+    <string name="pick_opt_vibrate">Vibrate</string>
+    <string name="pick_opt_silent">Silent</string>
+    <string name="pick_opt_locked">Locked</string>
+    <string name="pick_opt_unlocked">Unlocked</string>
+    <string name="pick_opt_on_lock">Locked</string>
+    <string name="pick_opt_on_unlock">Unlocked</string>
+    <string name="pick_opt_below">Below</string>
+    <string name="pick_opt_above">Above</string>
+    <string name="pick_opt_drops_below">Drops below</string>
+    <string name="pick_opt_rises_above">Rises above</string>
+    <string name="pick_opt_face_up">Face up</string>
+    <string name="pick_opt_face_down">Face down</string>
+    <string name="pick_opt_enter">Enter</string>
+    <string name="pick_opt_exit">Exit</string>
+    <string name="pick_opt_inside">Inside</string>
+    <string name="pick_opt_outside">Outside</string>
+    <string name="pick_opt_incoming">Incoming</string>
+    <string name="pick_opt_answered">Answered</string>
+    <string name="pick_opt_outgoing">Outgoing</string>
+    <string name="pick_opt_ended">Ended</string>
+    <string name="pick_opt_ringing">Ringing</string>
+    <string name="pick_opt_active">Active</string>
+    <string name="pick_opt_idle">No call</string>
+    <string name="pick_opt_either">Either</string>
+    <string name="discard_changes_title">Discard unsaved changes?</string>
+    <string name="btn_discard">Discard</string>
+    <string name="btn_keep_editing">Keep editing</string>
+    <string name="content_desc_more_options">More options</string>
+    <string name="action_take_photo">Take photo</string>
+    <string name="action_take_photo_desc">Take a photo with the back or front camera</string>
+    <string name="photo_camera_label">Camera</string>
+    <string name="photo_camera_back">Back</string>
+    <string name="photo_camera_front">Front</string>
+    <string name="photo_method_label">Take with</string>
+    <string name="photo_method_automatic">Automatic</string>
+    <string name="photo_method_phone">Phone\'s camera</string>
+    <string name="photo_method_flowpilot">FlowPilot</string>
+    <string name="photo_mirror_label">Mirror FlowPilot\'s camera</string>
+    <string name="photo_capture_label">FlowPilot is taking a photo</string>
+    <string name="perms_camera_title">Camera</string>
+    <string name="perms_camera_desc">Used by Take photo actions that use FlowPilot\'s camera. The camera screen is always visible while it takes a photo.</string>
+    <string name="history_diagnostic_camera_permission">Camera permission is required</string>
+    <string name="history_diagnostic_overlay_permission">Display over other apps is required to open the camera</string>
+    <string name="history_diagnostic_camera_unavailable">The camera is missing, in use or could not be opened</string>
+    <string name="history_diagnostic_screen_locked">The phone was locked or the screen was off</string>
+    <string name="history_diagnostic_photo_not_saved">No new photo was saved</string>
+    <string name="history_reason_photo_not_saved">No photo could be taken and saved.</string>
+    <string name="history_fix_photo_not_saved">Unlock the phone, close other apps using the camera, and check the rule\'s permissions. Then try again.</string>
 </resources>

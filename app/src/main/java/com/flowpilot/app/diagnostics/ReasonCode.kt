@@ -28,6 +28,7 @@ enum class ReasonCode(val description: String) {
     STATE_MISMATCH("The system state after the change differs from the requested one."),
     VOLUME_BELOW_MINIMUM("The requested volume is below the minimum the device allows."),
     MEDIA_SESSION_UNAVAILABLE("No suitable media session was available."),
+    PHOTO_NOT_SAVED("No photo could be taken and saved."),
     NETWORK_TIMEOUT("The network request timed out."),
     NETWORK_FAILURE("The network request failed."),
     HTTP_ERROR("The server answered with an HTTP error status."),
@@ -73,6 +74,11 @@ enum class ReasonCode(val description: String) {
             ActionDiagnosticReason.MEDIA_SESSION_UNAVAILABLE -> MEDIA_SESSION_UNAVAILABLE
             ActionDiagnosticReason.NETWORK_TIMEOUT -> NETWORK_TIMEOUT
             ActionDiagnosticReason.NETWORK_FAILURE -> NETWORK_FAILURE
+            ActionDiagnosticReason.CAMERA_PERMISSION_REQUIRED,
+            ActionDiagnosticReason.OVERLAY_PERMISSION_REQUIRED -> PERMISSION_MISSING
+            ActionDiagnosticReason.CAMERA_UNAVAILABLE,
+            ActionDiagnosticReason.SCREEN_LOCKED,
+            ActionDiagnosticReason.PHOTO_NOT_SAVED -> PHOTO_NOT_SAVED
             ActionDiagnosticReason.NOT_NOTIFICATION_TRIGGER -> INVALID_INPUT
             ActionDiagnosticReason.NOTIFICATION_LISTENER_DISCONNECTED -> PERMISSION_MISSING
         }

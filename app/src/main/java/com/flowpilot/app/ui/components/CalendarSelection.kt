@@ -130,7 +130,11 @@ fun CalendarSelectionEditor(state: CalendarSelectionState, account: String, type
 
     Column(Modifier.fillMaxWidth().animateContentSize()) {
         if (!state.hasPermissions) {
-            OutlinedCard(shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Column(Modifier.padding(14.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Icon(Icons.Default.Event, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
@@ -153,7 +157,8 @@ fun CalendarSelectionEditor(state: CalendarSelectionState, account: String, type
                 }
             }
         } else {
-            OutlinedCard(
+            Card(
+                colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerHigh),
                 onClick = { showPicker = true },
                 enabled = !state.loading && !state.queryFailed && state.calendars.isNotEmpty(),
                 shape = RoundedCornerShape(12.dp),

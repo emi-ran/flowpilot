@@ -28,9 +28,14 @@ class BluetoothExecutor(
     private val elapsedRealtimeMillis: () -> Long = { SystemClock.elapsedRealtime() },
 ) : ActionExecutor {
 
-    override val supportedTypes = setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF)
+    override val supportedTypes = setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
+        if (action == ActionType.BLUETOOTH_TOGGLE) {
+            return toggleState("Bluetooth", enabledStateReader) { enable ->
+                execute(if (enable) ActionType.BLUETOOTH_ON else ActionType.BLUETOOTH_OFF, parameters)
+            }
+        }
         val (command, expectedEnabled, label) = when (action) {
             ActionType.BLUETOOTH_ON -> Triple("svc bluetooth enable", true, "on")
             ActionType.BLUETOOTH_OFF -> Triple("svc bluetooth disable", false, "off")

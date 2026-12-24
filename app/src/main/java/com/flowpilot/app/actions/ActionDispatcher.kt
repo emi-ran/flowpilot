@@ -38,6 +38,7 @@ class ActionDispatcher private constructor(
     private val clipboard: ClipboardExecutor,
     private val screenTimeout: ScreenTimeoutExecutor,
     private val screenshot: ScreenshotExecutor,
+    private val photo: PhotoExecutor,
     private val variable: VariableExecutor,
     private val ruleControl: RuleControlExecutor,
 ) {
@@ -47,7 +48,7 @@ class ActionDispatcher private constructor(
             vibration, sound, soundProfile, mediaVolume, mediaControl, music, launcher, tts, dnd,
             clock, calendar, webhook, phone, wifi, mobileData, airplaneMode, hotspot, torch,
             brightness, lockScreen, forceStop, location, sms,
-            dismissNotification, clipboard, screenTimeout, screenshot,
+            dismissNotification, clipboard, screenTimeout, screenshot, photo,
             variable, ruleControl,
         )
             .flatMap { e -> e.supportedTypes.map { it to e } }
@@ -116,7 +117,10 @@ class ActionDispatcher private constructor(
                     WifiExecutor(context.applicationContext, ShizukuShell.instance),
                     MobileDataExecutor(context.applicationContext, ShizukuShell.instance),
                     AirplaneModeExecutor(context.applicationContext, ShizukuShell.instance),
-                    HotspotExecutor(ShizukuShell.instance),
+                    HotspotExecutor(
+                        ShizukuShell.instance,
+                        currentStateReader = { readHotspotEnabled(context.applicationContext) },
+                    ),
                     TorchExecutor(context.applicationContext),
                     BrightnessExecutor(context.applicationContext),
                     LockScreenExecutor(context.applicationContext, ShizukuShell.instance),
@@ -127,6 +131,7 @@ class ActionDispatcher private constructor(
                     ClipboardExecutor(context.applicationContext),
                     ScreenTimeoutExecutor(context.applicationContext),
                     ScreenshotExecutor(context.applicationContext),
+                    PhotoExecutor(context.applicationContext),
                     VariableExecutor(context.applicationContext),
                     RuleControlExecutor(context.applicationContext),
                 ).also { instance = it }

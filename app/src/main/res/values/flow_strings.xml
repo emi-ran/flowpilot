@@ -1,18 +1,23 @@
 <resources>
-    <string name="flow_options">Flow options</string>
-    <string name="flow_wait_minutes">Wait before continuing (minutes)</string>
-    <string name="flow_restart">Restart when triggered again</string>
+    <string name="flow_minutes_label">min</string>
+    <string name="flow_seconds_label">sec</string>
+    <string name="flow_part_minutes">%1$d min</string>
+    <string name="flow_part_seconds">%1$d sec</string>
+    <string name="flow_restart">Start the wait over if it happens again</string>
     <string name="flow_branch">If / else</string>
-    <string name="flow_add_branch">Add if / else</string>
+    <string name="flow_wait">Wait</string>
+    <string name="flow_wait_title">Wait %1$s</string>
+    <string name="flow_remove_wait">Remove wait</string>
+    <string name="flow_if">If</string>
+    <string name="flow_then">Then</string>
     <string name="flow_else">Otherwise</string>
     <string name="flow_remove">Remove</string>
-    <string name="flow_add_else">Add else action</string>
-    <string name="flow_shared_parameters">Else actions share this rule’s action settings.</string>
+    <string name="flow_remove_if">Remove If / else</string>
+    <string name="flow_remove_if_message">The Otherwise actions are removed. The Then actions stay.</string>
+    <string name="flow_if_needs_condition">Add a condition under If, or remove If / else.</string>
+    <string name="flow_same_settings">Same settings as Then</string>
+    <string name="flow_hold_minutes">Sustained for (minutes)</string>
+    <string name="flow_hold_summary">For %1$d min</string>
     <string name="flow_delay_explanation">Wait after the previous action finishes. Delays add up.</string>
-    <string name="flow_hold_minutes">%1$s: sustained for minutes</string>
-    <string name="flow_remove_branch">Remove branch</string>
     <string name="flow_pending">Pending flows</string>
-    <string name="flow_summary_wait">Wait: %1$d min</string>
-    <string name="flow_summary_branch">If / else active</string>
-    <string name="flow_summary_hold">Sustained trigger</string>
 </resources>
