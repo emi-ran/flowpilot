@@ -12,6 +12,10 @@ class CommandUserService : ICommandService.Stub {
     constructor() : super()
     constructor(context: Context) : super()
 
+    override fun destroy() {
+        kotlin.system.exitProcess(0)
+    }
+
     override fun run(command: String): String {
         if (!isCommandAllowed(command)) {
             return "126\ncommand not allowed"

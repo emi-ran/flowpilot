@@ -30,6 +30,7 @@ object NfcTagHandoff {
         val tagId = NfcTagUtils.formatTagId(rawId)
         if (tagId.isEmpty()) return false
         queue.add(NfcTagScannedEvent(tagId = tagId))
+        EngineWake.wake()
         _latestScannedTagId.value = tagId
         return true
     }

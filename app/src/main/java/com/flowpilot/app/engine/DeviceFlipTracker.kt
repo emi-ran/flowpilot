@@ -98,6 +98,7 @@ class DeviceFlipTracker(
         if (flipEvent != null) {
             Log.d(TAG, "Flip event detected: $flipEvent")
             events.add(flipEvent)
+                        EngineWake.wake()
         }
     }
 

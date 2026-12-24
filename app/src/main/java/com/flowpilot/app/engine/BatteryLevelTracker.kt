@@ -27,6 +27,7 @@ class BatteryLevelTracker(private val context: Context) {
             currentLevel = next
             if (previous != null && previous != next) {
                 transitions.add(BatteryLevelTransition(previous, next))
+                EngineWake.wake()
             }
         }
     }

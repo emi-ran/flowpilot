@@ -13,6 +13,7 @@ import com.flowpilot.app.data.model.normalizeTriggerStorage
 import com.flowpilot.app.data.model.normalizedTriggers
 import com.flowpilot.app.data.model.ExecutionHistoryEntry
 import com.flowpilot.app.data.security.SecretCipher
+import com.flowpilot.app.engine.EngineWake
 import com.flowpilot.app.engine.AutomationService
 import com.flowpilot.app.engine.GeofenceTransition
 import com.flowpilot.app.engine.GeofenceDiagnostic
@@ -60,6 +61,10 @@ class AutomationRepository(private val context: Context) {
         try { decodePendingFlows(context.dataStore.data.first()[pendingFlowKey]).any { it.dueAt <= now } }
         catch (_: Exception) { false }
 
+    suspend fun hasPendingFlows(): Boolean =
+        try { decodePendingFlows(context.dataStore.data.first()[pendingFlowKey]).isNotEmpty() }
+        catch (_: Exception) { true }
+
     /** Only identifiers, revision and deadline are persisted; event payload is never stored. */
     suspend fun enqueueFlow(id: String, revision: Long, dueAt: Long, restart: Boolean, triggerIndex: Int) = withStateLock {
         context.dataStore.edit { prefs ->
@@ -71,6 +76,7 @@ class AutomationRepository(private val context: Context) {
             if (!restart && pending.any { it.id == id }) return@edit
             prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, pending.filterNot { it.id == id } + PendingFlow(id, revision, dueAt, triggerIndex))
         }
+        EngineWake.wake()
     }
 
     suspend fun cancelPendingFlow(id: String) = withStateLock {
@@ -251,9 +257,10 @@ class AutomationRepository(private val context: Context) {
 
     val automations: Flow<List<Automation>> = context.dataStore.data.map { prefs ->
         prefs[key]?.let { raw ->
-            val list = safeDecode(raw)
-            list.map { stored ->
-                stored.withDecryptedSecretsPreservingUndecryptable().copy(name = stored.normalizedName)
+            RulesCache.opened(raw) {
+                safeDecode(raw).map { stored ->
+                    stored.withDecryptedSecretsPreservingUndecryptable().copy(name = stored.normalizedName)
+                }
             }
         } ?: emptyList()
     }
@@ -299,10 +306,13 @@ class AutomationRepository(private val context: Context) {
             val updated = (current + events).takeLast(50)
             prefs[geofenceQueueKey] = json.encodeToString(geofenceTransitionListSerializer, updated)
         }
+        EngineWake.wake()
     }
 
     suspend fun drainGeofenceEvents(): List<GeofenceTransition> {
         var drained: List<GeofenceTransition> = emptyList()
+        // Polled twice a second; open an edit only when something is queued.
+        if (context.dataStore.data.first()[geofenceQueueKey].isNullOrBlank()) return drained
         context.dataStore.edit { prefs ->
             val raw = prefs[geofenceQueueKey]
             if (!raw.isNullOrBlank()) {
@@ -1051,7 +1061,7 @@ class AutomationRepository(private val context: Context) {
 
     /** Read path: tolerant. Unreadable data shows as an empty list but is never written back. */
     private fun safeDecode(raw: String): List<Automation> = try {
-        decodeRules(raw)
+        RulesCache.decoded(raw, ::decodeRules)
     } catch (_: Exception) {
         emptyList()
     }
