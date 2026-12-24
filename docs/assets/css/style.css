@@ -1074,6 +1074,12 @@ html:not(.js) .preloader {
   color: var(--text-dim);
 }
 
+.cap-note + .cap-note {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .priv-dot {
   width: 6px;
   height: 6px;

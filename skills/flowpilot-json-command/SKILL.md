@@ -7,13 +7,13 @@ description: Create, validate, or explain FlowPilot version 1 JSON commands for 
 
 Generate a single JSON object without Markdown or extra text when a ready-to-send payload is requested. Identify the intended action and collect all required details rather than guessing, especially a writable calendar identity, times, destination or recipient. Use placeholders only for an explicitly requested template. Never request real credentials. Ask for explicit permission before any potentially billable SMS or other paid operation, including tests; generating a payload is not permission to execute it.
 
-In the FlowPilot repository, consult `skills/flowpilot-json-command/references/json-commands.md` and the current `JsonCommandParser.kt` and `JsonCommandExecution.kt`; the parser is authoritative if the documentation differs. The schema below summarizes the contract; the bundled [full reference](references/json-commands.md) provides details; check the installed FlowPilot version and do not assume unreleased actions exist in it. If a version's schema cannot be verified, say so rather than inventing a payload.
+In the FlowPilot repository, consult `skills/flowpilot-json-command/references/json-commands.md` and the current `JsonCommandParser.kt` and `JsonCommandExecution.kt`; the parser is authoritative if the documentation differs. This describes `main`: the released app is 2.6.0, so read "Version check" in the full reference first and assume 2.6.0 unless the user has a newer build. The schema below summarizes the contract; the bundled [full reference](references/json-commands.md) provides details; check the installed FlowPilot version and do not assume unreleased actions exist in it. If a version's schema cannot be verified, say so rather than inventing a payload.
 
 ## Routing and envelope
 
 Choose the exact case-sensitive action matching the user's intent from the tables below, then supply only its allowed parameters. Do not equate opening a system or external app with completing the requested operation. `EXECUTE_JSON_COMMAND` is excluded to prevent recursion; no arbitrary shell or intent action is supported.
 
-`{"version":1,"id":"optional-id","token":"optional-token","action":"TORCH_ON","params":{}}`. Only these five root keys are allowed; `id` is optional, nonblank and at most 128 UTF-16 units; `token` is optional, at most 128 UTF-16 units (checked only when the receiving rule source starts with `@token=`). `version` is the literal JSON number `1`. Entire input is at most 16,384 UTF-16 units and each string parameter at most 4,096. Surrounding whitespace is allowed; reject extra keys, duplicate keys, wrong types, unexpected nested objects (only `CREATE_RULE.params.rule` allows nested objects), unexpected arrays (only `CREATE_ALARM.days` and fields inside `CREATE_RULE.params.rule` accept arrays), and surrounding prose. Integers are signed 64-bit JSON integer literals, not fractions or exponent notation. Booleans are JSON `true`/`false` literals (e.g. `PLAY_SOUND.stopOnUnlock`, `SET_RULE_ENABLED.enabled`). All parameter names and enums are case-sensitive. Optional string defaults are empty unless stated otherwise; null is not a string. Parser acceptance does not bypass runtime capability or permission checks.
+`{"version":1,"id":"optional-id","token":"optional-token","action":"TORCH_ON","params":{}}`. Only these five root keys are allowed; `id` is optional, nonblank and at most 128 UTF-16 units; `token` is optional, at most 128 UTF-16 units (checked only when the receiving rule source starts with `@token=`). `version` is the literal JSON number `1`. Entire input is at most 16,384 UTF-16 units and each string parameter at most 4,096. Surrounding whitespace is allowed; reject extra keys, duplicate keys (`CREATE_RULE` silently keeps the last value, so never send them), wrong types, unexpected nested objects (only `CREATE_RULE.params.rule` allows nested objects), unexpected arrays (only `CREATE_ALARM.days` and fields inside `CREATE_RULE.params.rule` accept arrays), and surrounding prose. Integers are signed 64-bit JSON integer literals, not fractions or exponent notation. Booleans are JSON `true`/`false` literals (e.g. `PLAY_SOUND.stopOnUnlock`, `SET_RULE_ENABLED.enabled`). All parameter names and enums are case-sensitive. Optional string defaults are empty unless stated otherwise; null is not a string. Parser acceptance does not bypass runtime capability or permission checks.
 
 ## Action schemas
 
@@ -32,9 +32,10 @@ Use `{}` for each of these actions (no parameters):
 | `CREATE_ALARM` | integer `hour` 0–23, integer `minute` 0–59 | `days`: array of up to seven distinct integers 1–7 (default `[]`); string `message` |
 | `START_TIMER` | integer `durationSeconds` 1–86400 | string `message` |
 | `LAUNCH_APP`, `FORCE_STOP_APP` | nonblank string `package` | none |
-| `OPEN_URL` | nonblank `url`: HTTP or HTTPS URI with host | none |
+| `OPEN_URL` | nonblank `url`: HTTP or HTTPS URI with host, without user info | none |
 | `COPY_TO_CLIPBOARD` | nonblank `text`, at most 4000 characters | none |
 | `DISMISS_NOTIFICATION` | none | string `scope`: `THIS` (default, the notification that triggered the rule) or `ALL_FROM_PACKAGE`; other values are rejected. Requires a notification-received trigger and notification access. |
+| `TAKE_PHOTO` | none | string `camera`: `BACK` (default) or `FRONT`; string `method`: `AUTOMATIC` (default), `PHONE_CAMERA` or `FLOWPILOT`; boolean `mirror` (`false`); other values are rejected |
 | `HTTP_WEBHOOK` | `url`: HTTPS URI with host | strings `method` (default `POST`), `headers`, `body`; integer `timeoutSeconds` 1–60 (10). Method, header and body must also satisfy webhook validation. |
 | `DIAL_NUMBER`, `CALL_NUMBER` | nonblank string `number` | none |
 | `SEND_SMS` | nonblank strings `recipient`, `message` | none |
@@ -43,6 +44,8 @@ Use `{}` for each of these actions (no parameters):
 | `MUSIC_PLAY_LINK` | strings `appPackage`, nonblank valid `link` | none |
 | `SHOW_NOTIFICATION` | strings `title`, `body` (may be empty at parsing) | none |
 | `CREATE_CALENDAR_EVENT` | nonblank strings `title`, `accountName`, `accountType`, `calendarName`; integer `startMillis`, `endMillis` | strings `description`, `location`, `repeat` (default `NONE`); integer `reminderMinutes` (default `-1`) |
+
+For `TAKE_PHOTO`, `AUTOMATIC` uses the phone's camera app through Shizuku when Shizuku is running and authorized, and otherwise (or when that app verifiably saved nothing) FlowPilot's own camera screen. `mirror` affects only FlowPilot's front camera: `false` saves an unmirrored photo, `true` mirrors preview and photo.
 
 `SET_NOTIFICATION_VOLUME` and `SET_ALARM_VOLUME` set the corresponding Android stream, for example `{"version":1,"action":"SET_NOTIFICATION_VOLUME","params":{"percent":35}}` or `{"version":1,"action":"SET_ALARM_VOLUME","params":{"percent":50}}`. The percentage is converted to a rounded device volume step, so the resulting level may not be the exact percentage. An alarm request below the device-reported minimum fails; the minimum varies by device, and on Android before 9 the executor assumes zero. Notification and ringtone volumes may be linked by the device. If the level cannot be read back or differs from the requested step, the command fails; a failed readback does not prove the setting was unchanged. Permission or Do Not Disturb restrictions can also prevent a change.
 
@@ -56,12 +59,12 @@ Webhook `method` is trimmed and case-normalized to `GET`, `POST`, `PUT`, `PATCH`
 
 ## Variables and rule control
 
-- `SET_VARIABLE`: `{"name":"mode","value":"night","revertAfterMinutes":30}`. `name` is 1-40 of `A-Za-z0-9_.-`, `value` may be empty and at most 200 characters (up to 64 variables stored), `revertAfterMinutes` optional 0-1440 (restores the previous value, or unsets it). Rules read variables with the Variable equals condition.
-- `SET_RULE_ENABLED`: `{"ruleName":"Night mode","enabled":false,"revertAfterMinutes":60}`. `ruleName` must be nonblank, at most 200 UTF-16 units, and match exactly one rule (case-insensitive). A rule that disables itself revokes its own remaining actions.
+- `SET_VARIABLE`: `{"version":1,"action":"SET_VARIABLE","params":{"name":"mode","value":"night","revertAfterMinutes":30}}`. `name` is 1-40 of `A-Za-z0-9_.-`, `value` may be empty and at most 200 characters (up to 64 variables stored), `revertAfterMinutes` optional 0-1440 (restores the previous value, or unsets it). Rules read variables with the Variable equals condition.
+- `SET_RULE_ENABLED`: `{"version":1,"action":"SET_RULE_ENABLED","params":{"ruleName":"Night mode","enabled":false,"revertAfterMinutes":60}}`. `ruleName` must be nonblank, at most 200 UTF-16 units, and match exactly one rule (case-insensitive). A rule that disables itself revokes its own remaining actions.
 
 ## Creating rules (`CREATE_RULE`)
 
-`{"version":1,"action":"CREATE_RULE","params":{"rule":{...}}}`. `params` has exactly one key, `rule`: a rule object in the same schema as one entry of a FlowPilot backup export (`name`, trigger fields such as `triggerEvent`, `actions`, `conditions`, `conditionTree`, per-action fields). Omit `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state; they are ignored. A token is optional: only when the receiving rule has an `@token=` first line must the command carry the same `token`. The rule is always created **disabled** and passes the same validation as a backup import (invalid or unsafe rules are rejected whole); the user reviews permissions and enables it in the app. Never invent credentials or webhook secrets; tell the user what to fill in.
+`{"version":1,"action":"CREATE_RULE","params":{"rule":{...}}}`. `params` has exactly one key, `rule`: a rule object in the same schema as one entry of a FlowPilot backup export (`name`, trigger fields such as `triggerEvent`, `actions`, `conditions`, `conditionTree`, per-action fields). Omit `id`, `createdAt`, `lastTriggeredAt`, `enabled` and execution state; they are ignored. A token is optional: only when the receiving rule has an `@token=` first line must the command carry the same `token`. The rule is always created **disabled** and passes the same validation as a backup import (invalid or unsafe rules are rejected whole; `SET_VARIABLE`, `SET_RULE_ENABLED` and `EXECUTE_JSON_COMMAND` are allowed as rule actions); the user reviews permissions and enables it in the app. Never invent credentials or webhook secrets; tell the user what to fill in.
 
 ## Configure and reply safely
 

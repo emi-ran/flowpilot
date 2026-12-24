@@ -97,9 +97,9 @@ Do not bundle unrelated features. One feature family at a time.
     - Playing, paused, and track-changed triggers support an optional app filter and require notification access.
     - Existing sessions are seeded without replay when observation starts; a newly observed playing session can emit a playing event.
 
-14. **Shipped v2.4.0 & Unreleased trigger expansions** (implemented; device validation partial/pending)
+14. **Shipped v2.4.0 & v2.5.0 trigger expansions** (implemented; device validation partial/pending)
     - Repeating interval schedules (with optional daily/overnight window), ringer mode (normal/vibrate/silent), and Do Not Disturb (on/off) triggers shipped in `v2.4.0`.
-    - Device-state triggers and conditions (PR #111, `[Unreleased]`): Wi-Fi on/off, mobile data, airplane mode, Android 16+ hotspot sharing, NFC, Battery Saver, auto-brightness, dark theme, auto-rotate, location, volume, brightness, screen timeout, and lock state, plus keyless place search and Maps link import.
+    - Device-state triggers and conditions (PR #111, shipped in `v2.5.0`): Wi-Fi on/off, mobile data, airplane mode, Android 16+ hotspot sharing, NFC, Battery Saver, auto-brightness, dark theme, auto-rotate, location, volume, brightness, screen timeout, and lock state, plus keyless place search and Maps link import.
 
 ## Planned Actions
 
@@ -165,13 +165,13 @@ Do not bundle unrelated features. One feature family at a time.
     - Play, pause, toggle, next and previous can target a media app. Spotify and YouTube Music search and song links use the selected app; playback and background launch are not guaranteed.
     - Missing or disabled music apps block saving and manual runs; existing and imported rules remain intact.
 
-17. **Shipped v2.4.0 & Unreleased action expansions** (implemented; device validation partial/pending)
+17. **Shipped v2.4.0 & v2.5.0 action expansions** (implemented; device validation partial/pending)
     - Volume streams: Media, notification, and alarm volume (`0–100%`) with minimum-level checks and readback.
     - Screen timeout (`15 s–10 min`) and screenshot (Shizuku; unverified completion).
     - Clipboard (`COPY_TO_CLIPBOARD`, marked sensitive on Android 13+) and dismiss notification (`DISMISS_NOTIFICATION`, `THIS` / `ALL_FROM_PACKAGE`).
     - Calendar event creation (writable calendar, optional recurrence and reminder) and SMS sending/draft actions.
     - JSON commands: `CREATE_RULE` (always disabled), `SET_VARIABLE`, and `SET_RULE_ENABLED` (JSON-only, optional `revertAfterMinutes`), plus optional `@token` authentication.
-    - Play sound (PR #107, `[Unreleased]`): optional `soundStopOnUnlock` (`ACTION_USER_PRESENT` stop) and `ALARM` preset on `AudioAttributes.USAGE_ALARM`.
+    - Play sound (PR #107, shipped in `v2.5.0`): optional `soundStopOnUnlock` (`ACTION_USER_PRESENT` stop) and `ALARM` preset on `AudioAttributes.USAGE_ALARM`.
 
 ### Phase 2 — HyperOS 3 system controls
 

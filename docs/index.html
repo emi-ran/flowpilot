@@ -273,8 +273,12 @@
               <li data-i18n="trig_headset">Kulaklık takıldı / çıkarıldı</li>
               <li data-i18n="trig_ringer">Zil modu / Rahatsız Etmeyin</li>
               <li data-i18n="trig_device_state">Hotspot / Wi-Fi / cihaz durumu tetikleyicileri ve koşulları</li>
+              <li><span data-i18n="trig_tile">Hızlı Ayarlar kutucuğundan çalıştırma</span></li>
+              <li><span data-i18n="trig_double_tap">Arkaya çift dokunma (jiroskop gerekir)</span> <span class="tag tag-ui" data-i18n="soon_tag">Yakında</span></li>
+              <li><span data-i18n="trig_network_type">Mobil ağ türü değişimi (Android 12+)</span> <span class="tag tag-ui" data-i18n="soon_tag">Yakında</span></li>
             </ul>
             </details>
+          <p class="cap-note"><span class="tag tag-ui" data-i18n="soon_tag">Yakında</span><span data-i18n="main_note">v2.6.0 sonrası sürümde</span></p>
           </article>
 
           <article class="cap-card reveal">
@@ -320,9 +324,12 @@
               <li data-i18n="act_sms">SMS / telefon</li>
               <li data-i18n="act_json">JSON komutu çalıştır</li>
               <li class="is-privileged" data-i18n="act_screenshot">Ekran görüntüsü</li>
+              <li><span data-i18n="act_photo">Fotoğraf çek (ön / arka)</span> <span class="tag tag-ui" data-i18n="soon_tag">Yakında</span></li>
+              <li><span data-i18n="act_toggles">Aç / kapat durumunu değiştirme</span> <span class="tag tag-ui" data-i18n="soon_tag">Yakında</span></li>
             </ul>
             </details>
             <p class="cap-note"><span class="priv-dot" aria-hidden="true"></span><span data-i18n="caps_note">Shizuku IPC gerektirir</span></p>
+            <p class="cap-note"><span class="tag tag-ui" data-i18n="soon_tag">Yakında</span><span data-i18n="main_note">v2.6.0 sonrası sürümde</span></p>
           </article>
         </div>
         <div class="callout callout-blue json-callout reveal">
@@ -396,7 +403,7 @@
             </figure>
             <figure class="shot">
               <img src="assets/screenshots/webp/tr/presets_screen.webp" data-screen="presets_screen" width="540" height="1200" loading="lazy" alt="Hazır şablonlar" />
-              <figcaption><span data-i18n="gal_2_title">Hazır şablonlar</span><small data-i18n="gal_2_sub">Doğrulanmış otomasyonlar</small></figcaption>
+              <figcaption><span data-i18n="gal_2_title">Hazır şablonlar</span><small data-i18n="gal_2_sub">Hazır otomasyonlar</small></figcaption>
             </figure>
             <figure class="shot">
               <img src="assets/screenshots/webp/tr/create_screen.webp" data-screen="create_screen" width="540" height="1200" loading="lazy" alt="Kural oluşturucu" />
@@ -564,7 +571,7 @@
           </details>
           <details>
             <summary data-i18n="faq_3_q">Verilerim nereye gidiyor?</summary>
-            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_3_a">Kurallar cihazda saklanır; telemetri veya analitik yoktur. Release sürümü GitHub Releases API'sini varsayılan olarak otomatik kontrol eder; Ayarlar'dan kapatılabilir. main dalında (v2.6.0 sonrası sürümde) isteğe bağlı, anahtarsız yer arama sorguları Photon / OpenStreetMap servisine gönderilir. Yapılandırdığınız webhook, SMS ve paylaşım da veri gönderebilir.</p></div></div>
+            <div class="faq-body"><div class="faq-body-inner"><p data-i18n="faq_3_a">Kurallar cihazda saklanır; telemetri veya analitik yoktur. Release sürümü GitHub Releases API'sini varsayılan olarak otomatik kontrol eder; Ayarlar'dan kapatılabilir. main dalında (v2.6.0 sonrası sürümde) isteğe bağlı, anahtarsız yer arama sorguları Photon / OpenStreetMap servisine gönderilir. Yapılandırdığınız webhook, SMS ve paylaşım da veri gönderebilir. main dalında (v2.6.0 sonrası sürümde) Kamera izni yalnız Fotoğraf çek eylemi için istenir; fotoğraflar telefonda kalır: FlowPilot kamerasıyla Pictures/FlowPilot klasörüne, telefonun kamerasıyla o uygulamanın kayıt yerine. FlowPilot fotoğrafları yüklemez. Mobil ağ türü tetikleyicisi Telefon izni ister.</p></div></div>
           </details>
           <details>
             <summary data-i18n="faq_4_q">Yedekleme nasıl çalışıyor?</summary>
