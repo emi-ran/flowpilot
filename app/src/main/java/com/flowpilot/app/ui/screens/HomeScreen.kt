@@ -255,6 +255,7 @@ fun HomeScreen(
             // Only show FAB when there are rules in the list and not in multi-selection mode
             if (!isSelectionMode && rules.isNotEmpty()) {
                 ExtendedFloatingActionButton(
+                    modifier = Modifier.tutorialAnchor("home_empty_create"),
                     onClick = create,
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     text = { Text(stringResource(R.string.btn_new_automation), fontWeight = FontWeight.SemiBold) },

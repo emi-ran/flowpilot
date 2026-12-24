@@ -6,6 +6,7 @@ All notable FlowPilot changes are documented here.
 
 ### Added
 - **Double tap on back** trigger (Motion): tap the back of the phone twice while the screen is on. Adjustable strength with a **Test** button; needs an accelerometer and a gyroscope.
+- **Take photo** action with the back or front camera, through the phone's camera app (Shizuku) or FlowPilot's own always visible camera screen (saved to Pictures/FlowPilot). Automatic picks between them. A Mirror switch for FlowPilot's front camera (off by default) mirrors preview and saved photo together. New Camera permission, requested only for this action.
 - A **Test** button under the shake strength slider: shake the phone to see the live strength and whether it would trigger, before saving. The slider now names its gentle and hard ends and goes up to 60 m/s² (was 32), limited to what the phone's sensor can measure.
 - Add the Mobile network type changed trigger (Android 12+) with independent From/To filters for 2G, 3G, LTE, 5G NSA and SA, active data SIM tracking and settled-transition deduplication.
 - Add toggle actions for Wi-Fi, Bluetooth, NFC, mobile data, airplane mode, hotspot, location, dark theme, auto-rotate, auto-brightness, battery saver and Do Not Disturb. The current state is read when the action runs; an unreadable state fails without changing anything.
@@ -28,6 +29,9 @@ All notable FlowPilot changes are documented here.
 - Leaving the rule editor with unsaved changes (Back gesture or button, top-left arrow) now asks whether to discard them or keep editing.
 
 ### Fixed
+- Lower idle CPU and battery use: rules are decoded and decrypted only when their stored text changes, the Wi-Fi name is read only for rules that use it, and with the screen off the engine waits for events when no rule needs the clock or polling.
+- Shizuku `:command` processes now exit when released, and a reinstalled build never reuses an older one.
+- The first-run tour says that some presets ask for a detail first, and replaying it with saved rules points at the visible create button.
 - Pressing a trigger or action card in the rule editor highlights the card area up to its edges instead of a smaller inner rectangle.
 - The **Device flipped face up** trigger also fires when the phone rested tilted between face down and face up.
 - App conditions know that no app is in front while the screen is off, and switching screens inside one app no longer counts as closing it.

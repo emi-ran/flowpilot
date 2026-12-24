@@ -159,6 +159,7 @@ val ActionType.labelRes: Int
         ActionType.SCREEN_TIMEOUT_5M -> R.string.action_screen_timeout_5m
         ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_10m
         ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot
+        ActionType.TAKE_PHOTO -> R.string.action_take_photo
         ActionType.SET_VARIABLE -> R.string.action_set_variable
         ActionType.SET_RULE_ENABLED -> R.string.action_set_rule_enabled
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app
@@ -461,6 +462,7 @@ val ActionType.descriptionRes: Int
         ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
         ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> R.string.action_screen_timeout_desc
         ActionType.TAKE_SCREENSHOT -> R.string.action_take_screenshot_desc
+        ActionType.TAKE_PHOTO -> R.string.action_take_photo_desc
         ActionType.SET_VARIABLE -> R.string.action_set_variable_desc
         ActionType.SET_RULE_ENABLED -> R.string.action_set_rule_enabled_desc
         ActionType.FORCE_STOP_APP -> R.string.action_force_stop_app_desc

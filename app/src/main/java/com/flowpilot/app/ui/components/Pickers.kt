@@ -91,6 +91,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
 import com.flowpilot.app.R
+import com.flowpilot.app.camera.hasCameraHardware
 import com.flowpilot.app.data.model.*
 import com.flowpilot.app.ui.util.labelRes
 import com.flowpilot.app.ui.util.descriptionRes
@@ -1077,6 +1078,14 @@ internal fun actionPickerGroups(context: Context): List<PickerCategoryGroup<Acti
                     keywords = listOf("screenshot", "capture", "screen", "ekran görüntüsü", "shizuku"),
                 ),
                 PickerItem(
+                    value = ActionType.TAKE_PHOTO,
+                    title = ActionType.TAKE_PHOTO.label,
+                    subtitle = context.getString(ActionType.TAKE_PHOTO.descriptionRes),
+                    icon = Icons.Default.PhotoCamera,
+                    iconTint = Color(0xFF4DD0E1),
+                    keywords = listOf("photo", "camera", "picture", "selfie", "capture", "fotoğraf", "kamera", "özçekim", "resim"),
+                ),
+                PickerItem(
                     value = ActionType.TORCH_ON,
                     title = ActionType.TORCH_ON.label,
                     subtitle = context.getString(ActionType.TORCH_ON.descriptionRes),
@@ -1675,8 +1684,10 @@ fun ActionPicker(
     val availableGroups = remember(unavailable, selected) {
         // Timeout durations need no setup, so allowing one allows them all.
         val anyTimeout = ActionType.entries.any { it.name.startsWith("SCREEN_TIMEOUT_") && it !in unavailable }
+        val hasCamera = context.hasCameraHardware()
         allGroups.mapNotNull { group ->
             val filteredItems = group.items.filter { item ->
+                if (item.value == ActionType.TAKE_PHOTO && !hasCamera && item.value != selected) return@filter false
                 item.value == selected || item.value !in unavailable ||
                     (anyTimeout && item.value.name.startsWith("SCREEN_TIMEOUT_"))
             }

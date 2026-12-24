@@ -96,7 +96,7 @@
     <string name="tutorial_welcome_title">Welcome to FlowPilot</string>
     <string name="tutorial_welcome_desc">A quick tour of the controls you will use most. Each step spotlights the part of the screen it explains.</string>
     <string name="tutorial_presets_title">Ready-made templates</string>
-    <string name="tutorial_presets_desc">Open ready-made automations you can use in one tap.</string>
+    <string name="tutorial_presets_desc">Pick a ready-made automation. Some ask you for a detail first, such as your home Wi-Fi.</string>
     <string name="tutorial_create_title">Create your first automation</string>
     <string name="tutorial_create_desc">Use this button to combine a trigger, conditions, and actions into a single rule.</string>
     <string name="tutorial_status_title">Engine status</string>
@@ -825,7 +825,7 @@
     <string name="perms_modify_settings_title">Modify system settings</string>
     <string name="perms_modify_settings_desc">Allows FlowPilot to change system settings such as Auto-rotate. Grant in Android special access settings.</string>
     <string name="perms_overlay_title">Display over other apps</string>
-    <string name="perms_overlay_desc">Optional: may allow automations to open other apps while FlowPilot is in the background. This special access also permits drawing over other apps. Android or your device may still block launches.</string>
+    <string name="perms_overlay_desc">Optional: may allow automations to open other apps while FlowPilot is in the background. This special access also permits drawing over other apps. Take photo with FlowPilot\'s camera requires it. Android or your device may still block launches.</string>
     <string name="history_result_unverified">Unverified</string>
     <string name="history_result_unverified_detail">Request sent; the final outcome was not verified and may have been blocked.</string>
     <string name="history_result_legacy_unverified">The original command outcome cannot be verified from this older record.</string>
@@ -1673,4 +1673,24 @@
     <string name="btn_discard">Discard</string>
     <string name="btn_keep_editing">Keep editing</string>
     <string name="content_desc_more_options">More options</string>
+    <string name="action_take_photo">Take photo</string>
+    <string name="action_take_photo_desc">Take a photo with the back or front camera</string>
+    <string name="photo_camera_label">Camera</string>
+    <string name="photo_camera_back">Back</string>
+    <string name="photo_camera_front">Front</string>
+    <string name="photo_method_label">Take with</string>
+    <string name="photo_method_automatic">Automatic</string>
+    <string name="photo_method_phone">Phone\'s camera</string>
+    <string name="photo_method_flowpilot">FlowPilot</string>
+    <string name="photo_mirror_label">Mirror FlowPilot\'s camera</string>
+    <string name="photo_capture_label">FlowPilot is taking a photo</string>
+    <string name="perms_camera_title">Camera</string>
+    <string name="perms_camera_desc">Used by Take photo actions that use FlowPilot\'s camera. The camera screen is always visible while it takes a photo.</string>
+    <string name="history_diagnostic_camera_permission">Camera permission is required</string>
+    <string name="history_diagnostic_overlay_permission">Display over other apps is required to open the camera</string>
+    <string name="history_diagnostic_camera_unavailable">The camera is missing, in use or could not be opened</string>
+    <string name="history_diagnostic_screen_locked">The phone was locked or the screen was off</string>
+    <string name="history_diagnostic_photo_not_saved">No new photo was saved</string>
+    <string name="history_reason_photo_not_saved">No photo could be taken and saved.</string>
+    <string name="history_fix_photo_not_saved">Unlock the phone, close other apps using the camera, and check the rule\'s permissions. Then try again.</string>
 </resources>

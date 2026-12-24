@@ -109,5 +109,7 @@ internal object JsonCommandExecution {
         ActionDiagnosticReason.NOTIFICATION_PERMISSION_REQUIRED,
         ActionDiagnosticReason.PHONE_PERMISSION_REQUIRED,
         ActionDiagnosticReason.SMS_PERMISSION_REQUIRED,
+        ActionDiagnosticReason.CAMERA_PERMISSION_REQUIRED,
+        ActionDiagnosticReason.OVERLAY_PERMISSION_REQUIRED,
     )
 }

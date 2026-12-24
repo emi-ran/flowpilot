@@ -64,7 +64,7 @@ internal fun ActionType.hasSettingsCard(): Boolean = when (this) {
     ActionType.CREATE_CALENDAR_EVENT, ActionType.CREATE_ALARM, ActionType.START_TIMER, ActionType.EXECUTE_JSON_COMMAND,
     ActionType.HTTP_WEBHOOK, ActionType.SPEAK_TEXT, ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER,
     ActionType.SEND_SMS, ActionType.DRAFT_SMS, ActionType.SET_SCREEN_BRIGHTNESS, ActionType.DISMISS_NOTIFICATION,
-    ActionType.FORCE_STOP_APP -> true
+    ActionType.FORCE_STOP_APP, ActionType.TAKE_PHOTO -> true
     else -> false
 }
 

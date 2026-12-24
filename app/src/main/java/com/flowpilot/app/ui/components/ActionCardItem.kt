@@ -55,7 +55,11 @@ import com.flowpilot.app.ui.screens.hasSettingsCard
 import com.flowpilot.app.actions.ActionParameters
 import com.flowpilot.app.actions.MusicLinkValidator
 import com.flowpilot.app.actions.WebhookExecutor
+import com.flowpilot.app.camera.hasCameraHardware
+import com.flowpilot.app.camera.showsMirrorSwitch
 import com.flowpilot.app.data.model.ActionType
+import com.flowpilot.app.data.model.PhotoCamera
+import com.flowpilot.app.data.model.PhotoMethod
 import com.flowpilot.app.data.model.SoundPreset
 import com.flowpilot.app.data.model.TriggerEvent
 import com.flowpilot.app.data.model.VibrationPattern
@@ -116,6 +120,7 @@ fun actionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.SCREEN_TIMEOUT_15S, ActionType.SCREEN_TIMEOUT_30S, ActionType.SCREEN_TIMEOUT_1M,
     ActionType.SCREEN_TIMEOUT_5M, ActionType.SCREEN_TIMEOUT_10M -> Icons.Default.Timer
     ActionType.TAKE_SCREENSHOT -> Icons.Default.Screenshot
+    ActionType.TAKE_PHOTO -> Icons.Default.PhotoCamera
     ActionType.SET_VARIABLE -> Icons.Default.Tune
     ActionType.SET_RULE_ENABLED -> Icons.Default.Hub
     ActionType.FORCE_STOP_APP -> Icons.Default.Cancel
@@ -156,6 +161,13 @@ fun ActionCardItem(
     onSoundDurationChange: (Int) -> Unit = {},
     soundStopOnUnlock: Boolean = false,
     onSoundStopOnUnlockChange: (Boolean) -> Unit = {},
+    // Photo
+    photoCamera: PhotoCamera = PhotoCamera.BACK,
+    onPhotoCameraChange: (PhotoCamera) -> Unit = {},
+    photoMethod: PhotoMethod = PhotoMethod.AUTOMATIC,
+    onPhotoMethodChange: (PhotoMethod) -> Unit = {},
+    photoMirror: Boolean = false,
+    onPhotoMirrorChange: (Boolean) -> Unit = {},
     onPreviewSound: () -> Unit = {},
     onStopPreviewSound: () -> Unit = {},
     onChooseCustomSound: () -> Unit = {},
@@ -639,6 +651,58 @@ fun ActionCardItem(
                         Spacer(Modifier.width(8.dp))
                         TextButton(onClick = onStopPreviewSound) {
                             Text(stringResource(R.string.sound_btn_stop))
+                        }
+                    }
+                }
+                ActionType.TAKE_PHOTO -> {
+                    val context = LocalContext.current
+                    val hasFront = remember(context) { context.hasCameraHardware(PhotoCamera.FRONT) }
+                    PhotoSetting(stringResource(R.string.photo_camera_label)) {
+                        OptionSegments(
+                            PhotoCamera.entries.map { camera ->
+                                OptionCell(
+                                    label = stringResource(
+                                        if (camera == PhotoCamera.BACK) R.string.photo_camera_back else R.string.photo_camera_front,
+                                    ),
+                                    selected = camera == photoCamera,
+                                    enabled = camera == PhotoCamera.BACK || hasFront,
+                                ) { onPhotoCameraChange(camera) }
+                            },
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    PhotoSetting(stringResource(R.string.photo_method_label)) {
+                        OptionSegments(
+                            PhotoMethod.entries.map { method ->
+                                OptionCell(
+                                    label = stringResource(
+                                        when (method) {
+                                            PhotoMethod.AUTOMATIC -> R.string.photo_method_automatic
+                                            PhotoMethod.PHONE_CAMERA -> R.string.photo_method_phone
+                                            PhotoMethod.FLOWPILOT -> R.string.photo_method_flowpilot
+                                        },
+                                    ),
+                                    selected = method == photoMethod,
+                                ) { onPhotoMethodChange(method) }
+                            },
+                        )
+                    }
+                    AnimatedVisibility(
+                        visible = showsMirrorSwitch(photoCamera, photoMethod),
+                        enter = expandVertically(
+                            animationSpec = tween(durationMillis = 220, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                        ) + fadeIn(animationSpec = tween(140)),
+                        exit = shrinkVertically(
+                            animationSpec = tween(durationMillis = 180, easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f))
+                        ) + fadeOut(animationSpec = tween(100)),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                .toggleable(value = photoMirror, role = Role.Switch, onValueChange = onPhotoMirrorChange),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(stringResource(R.string.photo_mirror_label), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            FollowSwitch(photoMirror, onPhotoMirrorChange)
                         }
                     }
                 }
@@ -1605,4 +1669,11 @@ private fun CalendarDateTimeField(label: Int, value: Long, defaultValue: Long, d
             ) { Text(stringResource(R.string.calendar_reset), style = MaterialTheme.typography.labelMedium) }
         }
     }
+}
+
+/** A titled choice inside an action card. */
+@Composable
+private fun PhotoSetting(title: String, content: @Composable () -> Unit) {
+    Text(title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 6.dp))
+    content()
 }

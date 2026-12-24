@@ -360,7 +360,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun remapRules(rules: List<Automation>) {
         automations.value = rules.sortedByDescending { it.createdAt }
             .map { rule ->
-                val actionStatuses = (rule.effectiveActions + rule.flow?.elseActions.orEmpty()).map { capabilities.statusFor(it) }
+                val actionStatuses = (rule.effectiveActions + rule.flow?.elseActions.orEmpty()).map { capabilities.statusFor(it, rule.photoMethod) }
                 val allConditions = (rule.conditionTree?.flattenConditions() ?: rule.conditions) + rule.flow?.branch?.flattenConditions().orEmpty()
                 val listenerStatus = capabilities.notificationListenerStatus()
 
@@ -517,6 +517,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         soundName: String = "",
         soundDurationMs: Int = 3_000,
         soundStopOnUnlock: Boolean = false,
+        photoCamera: com.flowpilot.app.data.model.PhotoCamera = com.flowpilot.app.data.model.PhotoCamera.BACK,
+        photoMethod: com.flowpilot.app.data.model.PhotoMethod = com.flowpilot.app.data.model.PhotoMethod.AUTOMATIC,
+        photoMirror: Boolean = false,
         launchPackage: String = "",
         launchAppName: String = "",
         url: String = "",
@@ -610,6 +613,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 soundName = soundName,
                 soundDurationMs = soundDurationMs,
                 soundStopOnUnlock = soundStopOnUnlock,
+                photoCamera = photoCamera,
+                photoMethod = photoMethod,
+                photoMirror = photoMirror,
                 launchPackage = launchPackage,
                 launchAppName = launchAppName,
                 url = url,

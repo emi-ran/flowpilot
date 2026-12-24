@@ -3,6 +3,8 @@ package com.flowpilot.app.actions
 import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.NotificationDismissScope
+import com.flowpilot.app.data.model.PhotoCamera
+import com.flowpilot.app.data.model.PhotoMethod
 import com.flowpilot.app.data.model.SoundPreset
 import com.flowpilot.app.data.model.VibrationPattern
 import java.net.URI
@@ -219,6 +221,15 @@ object JsonCommandParser {
                 val ruleName = p.string("ruleName")?.takeIf { it.isNotBlank() && it.length <= 200 } ?: return null
                 val enabled = (p["enabled"] as? Value.Bool)?.value ?: return null
                 ActionParameters(targetRuleName = ruleName, targetRuleEnabled = enabled, revertAfterMinutes = number("revertAfterMinutes", 0, 0..1440) ?: return null)
+            }
+            ActionType.TAKE_PHOTO -> {
+                if (!fields(emptySet(), setOf("camera", "method", "mirror"))) return null
+                val camera = text("camera", PhotoCamera.BACK.name)
+                    ?.let { name -> PhotoCamera.entries.firstOrNull { it.name == name } } ?: return null
+                val method = text("method", PhotoMethod.AUTOMATIC.name)
+                    ?.let { name -> PhotoMethod.entries.firstOrNull { it.name == name } } ?: return null
+                val mirror = if (p.containsKey("mirror")) (p["mirror"] as? Value.Bool)?.value ?: return null else false
+                ActionParameters(photoCamera = camera, photoMethod = method, photoMirror = mirror)
             }
             ActionType.DISMISS_NOTIFICATION -> {
                 if (!fields(emptySet(), setOf("scope"))) return null

@@ -183,6 +183,9 @@ fun CreateScreen(
     var soundName by remember { mutableStateOf("") }
     var soundDurationMs by remember { mutableIntStateOf(3_000) }
     var soundStopOnUnlock by remember { mutableStateOf(false) }
+    var photoCamera by remember { mutableStateOf(com.flowpilot.app.data.model.PhotoCamera.BACK) }
+    var photoMethod by remember { mutableStateOf(com.flowpilot.app.data.model.PhotoMethod.AUTOMATIC) }
+    var photoMirror by remember { mutableStateOf(false) }
     var launchPackage by remember { mutableStateOf("") }
     var launchAppName by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
@@ -385,6 +388,9 @@ fun CreateScreen(
         soundName = t.soundName
         soundDurationMs = t.soundDurationMs
         soundStopOnUnlock = t.soundStopOnUnlock
+        photoCamera = t.photoCamera
+        photoMethod = t.photoMethod
+        photoMirror = t.photoMirror
         launchPackage = t.launchPackage
         launchAppName = t.launchAppName
         url = t.url
@@ -623,6 +629,9 @@ fun CreateScreen(
                         soundName = soundName,
                         soundDurationMs = soundDurationMs,
                         soundStopOnUnlock = soundStopOnUnlock,
+                        photoCamera = photoCamera,
+                        photoMethod = photoMethod,
+                        photoMirror = photoMirror,
                         launchPackage = launchPackage,
                         launchAppName = launchAppName,
                         url = url,
@@ -724,6 +733,9 @@ fun CreateScreen(
         soundName = soundName,
         soundDurationMs = soundDurationMs,
         soundStopOnUnlock = soundStopOnUnlock,
+        photoCamera = photoCamera,
+        photoMethod = photoMethod,
+        photoMirror = photoMirror,
         launchPackage = launchPackage,
         launchAppName = launchAppName,
         url = url,
@@ -921,6 +933,9 @@ fun CreateScreen(
                                 soundName = soundName,
                                 soundDurationMs = soundDurationMs,
                                 soundStopOnUnlock = soundStopOnUnlock,
+                                photoCamera = photoCamera,
+                                photoMethod = photoMethod,
+                                photoMirror = photoMirror,
                                 launchPackage = launchPackage,
                                 launchAppName = launchAppName,
                                 url = url,
@@ -1243,6 +1258,12 @@ fun CreateScreen(
                             onSoundDurationChange = { soundDurationMs = it },
                             soundStopOnUnlock = soundStopOnUnlock,
                             onSoundStopOnUnlockChange = { soundStopOnUnlock = it },
+                            photoCamera = photoCamera,
+                            onPhotoCameraChange = { photoCamera = it },
+                            photoMethod = photoMethod,
+                            onPhotoMethodChange = { photoMethod = it },
+                            photoMirror = photoMirror,
+                            onPhotoMirrorChange = { photoMirror = it },
                             onPreviewSound = {
                                 previewSound.execute(
                                     ActionType.PLAY_SOUND,

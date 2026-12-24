@@ -188,6 +188,9 @@ private fun DetailEditor(
     var soundName by remember(initialRule.id) { mutableStateOf(initialRule.soundName) }
     var soundDurationMs by remember(initialRule.id) { mutableIntStateOf(initialRule.soundDurationMs) }
     var soundStopOnUnlock by remember(initialRule.id) { mutableStateOf(initialRule.soundStopOnUnlock) }
+    var photoCamera by remember(initialRule.id) { mutableStateOf(initialRule.photoCamera) }
+    var photoMethod by remember(initialRule.id) { mutableStateOf(initialRule.photoMethod) }
+    var photoMirror by remember(initialRule.id) { mutableStateOf(initialRule.photoMirror) }
     var launchPackage by remember(initialRule.id) { mutableStateOf(initialRule.launchPackage) }
     var launchAppName by remember(initialRule.id) { mutableStateOf(initialRule.launchAppName) }
     var url by remember(initialRule.id) { mutableStateOf(initialRule.url) }
@@ -375,6 +378,9 @@ private fun DetailEditor(
         soundName = soundName,
         soundDurationMs = soundDurationMs,
         soundStopOnUnlock = soundStopOnUnlock,
+        photoCamera = photoCamera,
+        photoMethod = photoMethod,
+        photoMirror = photoMirror,
         launchPackage = launchPackage,
         launchAppName = launchAppName,
         url = url,
@@ -890,6 +896,12 @@ private fun DetailEditor(
                             onSoundDurationChange = { soundDurationMs = it },
                             soundStopOnUnlock = soundStopOnUnlock,
                             onSoundStopOnUnlockChange = { soundStopOnUnlock = it },
+                            photoCamera = photoCamera,
+                            onPhotoCameraChange = { photoCamera = it },
+                            photoMethod = photoMethod,
+                            photoMirror = photoMirror,
+                            onPhotoMethodChange = { photoMethod = it },
+                            onPhotoMirrorChange = { photoMirror = it },
                             onPreviewSound = {
                                 previewSound.execute(
                                     ActionType.PLAY_SOUND,

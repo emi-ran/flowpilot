@@ -105,6 +105,23 @@ class ShizukuAllowlistContractTest {
                 listOf(ActionType.BATTERY_SAVER_ON to ActionParameters(), ActionType.BATTERY_SAVER_OFF to ActionParameters(), ActionType.BATTERY_SAVER_TOGGLE to ActionParameters()),
             ),
             Triple(
+                "PhotoExecutor",
+                // Key and Home commands are covered by PhotoExecutorTest, which scripts a camera in front.
+                { shell ->
+                    PhotoExecutor(
+                        context, shell,
+                        ownCamera = { _, _ -> null },
+                        device = object : PhotoDevice {
+                            override fun hasCamera(camera: com.flowpilot.app.data.model.PhotoCamera) = true
+                            override fun isLocked() = false
+                            override fun cameraPackage() = "com.android.camera"
+                        },
+                        pause = {},
+                    )
+                },
+                listOf(ActionType.TAKE_PHOTO to ActionParameters()),
+            ),
+            Triple(
                 "ScreenshotExecutor",
                 { shell -> ScreenshotExecutor(context, shell) },
                 listOf(ActionType.TAKE_SCREENSHOT to ActionParameters()),
@@ -166,6 +183,7 @@ class ShizukuAllowlistContractTest {
             "LockScreenExecutor",
             "MobileDataExecutor",
             "NfcExecutor",
+            "PhotoExecutor",
             "PowerSaverExecutor",
             "ScreenshotExecutor",
             "WifiExecutor",

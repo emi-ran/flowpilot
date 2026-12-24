@@ -47,6 +47,8 @@ class JsonCommandExecutionTest {
             ActionDiagnosticReason.NOTIFICATION_PERMISSION_REQUIRED,
             ActionDiagnosticReason.PHONE_PERMISSION_REQUIRED,
             ActionDiagnosticReason.SMS_PERMISSION_REQUIRED,
+            ActionDiagnosticReason.CAMERA_PERMISSION_REQUIRED,
+            ActionDiagnosticReason.OVERLAY_PERMISSION_REQUIRED,
         )
         for (reason in ActionDiagnosticReason.values()) {
             val outcome = JsonCommandExecution.execute(command) { _, _ ->

@@ -96,7 +96,7 @@
     <string name="tutorial_welcome_title">FlowPilot\'a hoş geldiniz</string>
     <string name="tutorial_welcome_desc">En sık kullanacağınız kontrolleri kısaca tanıyalım. Her adım, anlattığı bölümü ekranda vurgular.</string>
     <string name="tutorial_presets_title">Hazır şablonlar</string>
-    <string name="tutorial_presets_desc">Tek dokunuşla kullanabileceğiniz hazır otomasyonları açar.</string>
+    <string name="tutorial_presets_desc">Hazır bir otomasyon seçin. Bazıları önce ev Wi-Fi ağınız gibi bir bilgi ister.</string>
     <string name="tutorial_create_title">İlk otomasyonunuzu oluşturun</string>
     <string name="tutorial_create_desc">Tetikleyici, koşul ve eylemleri tek bir kuralda birleştirmek için bu düğmeye dokunun.</string>
     <string name="tutorial_status_title">Motor durumu</string>
@@ -825,7 +825,7 @@
     <string name="perms_modify_settings_title">Sistem ayarlarını değiştirme</string>
     <string name="perms_modify_settings_desc">FlowPilot\'ın otomatik ekran döndürme gibi sistem ayarlarını değiştirmesini sağlar.</string>
     <string name="perms_overlay_title">Diğer uygulamaların üzerinde gösterme</string>
-    <string name="perms_overlay_desc">İsteğe bağlıdır: FlowPilot arka plandayken otomasyonların diğer uygulamaları açmasına yardımcı olabilir. Bu özel erişim diğer uygulamaların üzerine çizime de izin verir. Android veya cihazınız açmayı yine de engelleyebilir.</string>
+    <string name="perms_overlay_desc">İsteğe bağlıdır: FlowPilot arka plandayken otomasyonların diğer uygulamaları açmasına yardımcı olabilir. Bu özel erişim diğer uygulamaların üzerine çizime de izin verir. FlowPilot kamerasıyla Fotoğraf çek eylemi için gereklidir. Android veya cihazınız açmayı yine de engelleyebilir.</string>
     <string name="history_result_unverified">Doğrulanmadı</string>
     <string name="history_result_unverified_detail">İstek gönderildi; sonuç doğrulanmadı ve engellenmiş olabilir.</string>
     <string name="history_result_legacy_unverified">Bu eski kayıttan komutun sonucu doğrulanamıyor.</string>
@@ -1673,4 +1673,24 @@
     <string name="btn_discard">Sil</string>
     <string name="btn_keep_editing">Düzenlemeye devam et</string>
     <string name="content_desc_more_options">Diğer seçenekler</string>
+    <string name="action_take_photo">Fotoğraf çek</string>
+    <string name="action_take_photo_desc">Arka veya ön kamerayla fotoğraf çeker</string>
+    <string name="photo_camera_label">Kamera</string>
+    <string name="photo_camera_back">Arka</string>
+    <string name="photo_camera_front">Ön</string>
+    <string name="photo_method_label">Çekim yöntemi</string>
+    <string name="photo_method_automatic">Otomatik</string>
+    <string name="photo_method_phone">Telefonun kamerası</string>
+    <string name="photo_method_flowpilot">FlowPilot</string>
+    <string name="photo_mirror_label">FlowPilot kamerasını aynala</string>
+    <string name="photo_capture_label">FlowPilot fotoğraf çekiyor</string>
+    <string name="perms_camera_title">Kamera</string>
+    <string name="perms_camera_desc">FlowPilot kamerasını kullanan Fotoğraf çek eylemleri için gerekir. Fotoğraf çekilirken kamera ekranı her zaman görünür.</string>
+    <string name="history_diagnostic_camera_permission">Kamera izni gerekiyor</string>
+    <string name="history_diagnostic_overlay_permission">Kamerayı açmak için diğer uygulamaların üzerinde gösterme izni gerekiyor</string>
+    <string name="history_diagnostic_camera_unavailable">Kamera yok, kullanımda veya açılamadı</string>
+    <string name="history_diagnostic_screen_locked">Telefon kilitliydi veya ekran kapalıydı</string>
+    <string name="history_diagnostic_photo_not_saved">Yeni bir fotoğraf kaydedilmedi</string>
+    <string name="history_reason_photo_not_saved">Fotoğraf çekilip kaydedilemedi.</string>
+    <string name="history_fix_photo_not_saved">Telefonun kilidini açın, kamerayı kullanan diğer uygulamaları kapatın ve kuralın izinlerini kontrol edip yeniden deneyin.</string>
 </resources>

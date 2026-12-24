@@ -145,6 +145,8 @@ enum class ActionType(val label: String, val category: ActionCategory, val requi
     SCREEN_TIMEOUT_5M("Screen timeout 5 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     SCREEN_TIMEOUT_10M("Screen timeout 10 minutes", ActionCategory.DISPLAY, CapabilityRequirement.WRITE_SETTINGS),
     TAKE_SCREENSHOT("Take screenshot", ActionCategory.DISPLAY, CapabilityRequirement.SHIZUKU),
+    /** What it needs depends on the rule's [PhotoMethod]; see requiredPermissions. */
+    TAKE_PHOTO("Take photo", ActionCategory.DISPLAY, CapabilityRequirement.NONE),
     /** JSON-command only: sets a persistent variable. */
     SET_VARIABLE("Set variable", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
     /** JSON-command only: enables or disables another rule by name. */
@@ -153,6 +155,19 @@ enum class ActionType(val label: String, val category: ActionCategory, val requi
     companion object {
         fun fromId(id: String): ActionType? = entries.firstOrNull { it.name == id }
     }
+}
+
+/** Which camera TAKE_PHOTO uses. */
+@Serializable
+enum class PhotoCamera { BACK, FRONT }
+
+/** How TAKE_PHOTO takes the picture. */
+@Serializable
+enum class PhotoMethod {
+    /** The phone's camera app when Shizuku is ready, otherwise or on failure FlowPilot's camera. */
+    AUTOMATIC,
+    PHONE_CAMERA,
+    FLOWPILOT,
 }
 
 /** Which notifications DISMISS_NOTIFICATION removes when a notification rule fires. */
@@ -561,6 +576,10 @@ data class Automation(
     val soundName: String = "",
     val soundDurationMs: Int = 3_000,
     val soundStopOnUnlock: Boolean = false,
+    val photoCamera: PhotoCamera = PhotoCamera.BACK,
+    val photoMethod: PhotoMethod = PhotoMethod.AUTOMATIC,
+    /** FlowPilot's front camera only: preview and saved photo are mirrored together. */
+    val photoMirror: Boolean = false,
     val launchPackage: String = "",
     val launchAppName: String = "",
     val url: String = "",

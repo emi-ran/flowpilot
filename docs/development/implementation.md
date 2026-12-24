@@ -18,7 +18,7 @@ each schedule occurrence once, and restarts on boot/app update when the engine-s
 
 Additional media triggers cover playing, paused, and track changes; actions include media playback controls and Spotify/YouTube Music search and song links. See Media automation below for permission and playback limitations.
 
-The current enum surface spans **68 triggers**, **64 conditions**, and **69 actions** (including recurring interval schedules, headset/ringer/DND, device-state triggers/conditions added in PR #111, clipboard, dismiss notification, screen timeout, screenshot, calendar, SMS, variables, rule control, and `soundStopOnUnlock`).
+The current enum surface spans **70 triggers**, **64 conditions**, and **82 actions** (including recurring interval schedules, headset/ringer/DND, device-state triggers/conditions added in PR #111, clipboard, dismiss notification, screen timeout, screenshot, take photo, calendar, SMS, variables, rule control, and `soundStopOnUnlock`).
 
 Actions can have a per-action pre-execution delay of 0-300 seconds. Configured actions can be reordered in Create and Edit screens using Move Up / Move Down controls (`ReorderableActionList`). Actions execute strictly sequentially in the configured order; each action waits for its own configured delay before executing. Engine stop cancels any pending delay and records cancellation in execution history.
 
@@ -432,3 +432,19 @@ Enabled rules request only their watched settings. The first valid sample seeds 
 ### Mobile network type changes
 
 The engine registers the active-data-subscription callback and one subscription-scoped display-info callback on Android 12+ only while an enabled rule needs them. The first settled reading seeds the reducer. Unknown readings (no service, IWLAN) keep the last known type, so a handoff across a coverage gap still fires. Swapping data SIMs discards pending changes and reseeds. The two-second settlement window suppresses short oscillations. LTE with an NR NSA/advanced override maps to NSA. Raw NR maps to SA. A carrier can display NSA when NR is available even without an active NR bearer. The trigger requires READ_PHONE_STATE and reuses the existing Shizuku hotspot dispatcher.
+
+## Take photo
+
+`photoMirror` affects only FlowPilot's front camera. Android mirrors that preview by itself, so with the switch off the preview view is flipped back and the camera's JPEG is saved untouched. With it on the preview is left alone and the JPEG is decoded, turned upright from its EXIF orientation, flipped and re-encoded at quality 95; the rewritten file has no EXIF metadata. Running out of memory fails the action instead of saving a reduced or unmirrored photo.
+
+`PhotoExecutor` runs one photo at a time. Phone camera method: resolve the system camera package, note the files in `/sdcard/DCIM` changed in the last three minutes, `am start` the still camera, wait for that package to be in front, settle 1.5 s, check again, `input keyevent 27`, then poll up to 10 s for a new file. No key is sent unless the camera is in front, and Home is pressed only if that camera is still in front and was not before. All shell commands are fixed strings in the `CommandUserService` allowlist; the package name is pattern checked. Automatic falls back to `PhotoCaptureActivity` only after that wait, and never when the folder could not be read after the key.
+
+`PhotoCaptureActivity` needs Camera and Display over other apps (a background start is otherwise blocked without an error). It shows a 4:3 preview, waits up to 1.2 s for exposure, rotates the JPEG to how the phone is held, saves through MediaStore to `Pictures/FlowPilot` and always closes.
+
+## Engine idle cost
+
+`RulesCache` memoises the last decoded and last decrypted rules by the stored text, shared by all `AutomationRepository` instances. A read that finds an undecryptable secret is not remembered, so it retries. Every DataStore read still happens, so reads are as fresh as before. Write paths decode strictly and are not cached.
+
+The engine loops run every 500 ms while the screen is on. With the screen off, `engineMayIdle` allows a wait of up to 5 s that `EngineWake.wake()` ends (after a 250 ms settle). It does not allow this with app open/close, time schedule, mobile network type or device state triggers, a pending wait or revert, or a needed but disconnected notification listener: a long wait after deep sleep could outlast a short wake-up. **A new event source must call `EngineWake.wake()` after queueing its event.**
+
+The Shizuku user service implements `destroy()` (transaction 16777114) and its version is the app's install time.
