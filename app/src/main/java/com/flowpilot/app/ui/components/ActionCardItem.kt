@@ -5,6 +5,7 @@
 
 package com.flowpilot.app.ui.components
 
+import androidx.compose.foundation.layout.offset
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.CubicBezierEasing
@@ -269,10 +270,9 @@ fun ActionCardItem(
     isDragging: Boolean = false,
     onMoveUp: (() -> Unit)? = null,
     onMoveDown: (() -> Unit)? = null,
-    // Otherwise actions have no delay or order, can always be removed and may reuse Then's settings.
+    // Otherwise actions have no delay or order and may reuse Then's settings.
     showDelay: Boolean = true,
     reorderable: Boolean = totalActions > 1,
-    removable: Boolean = totalActions > 1,
     settingsNote: String? = null,
 ) {
     val delayKeyboard = LocalSoftwareKeyboardController.current
@@ -306,42 +306,35 @@ fun ActionCardItem(
                     .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (showDelay || hasSettings) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .background(
-                            if (isDragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                            CircleShape
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "${index + 1}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isDragging) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                Box {
+                    CardIconTile(
+                        icon = actionIcon(action),
+                        accent = actionAccent(action),
+                        appPackage = if (action == ActionType.LAUNCH_APP) launchPackage else "",
                     )
+                    // The order number only matters when there is more than one action.
+                    if (totalActions > 1) Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 5.dp, y = 5.dp)
+                            .size(20.dp)
+                            .background(
+                                if (isDragging) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                CircleShape
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "${index + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDragging) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                Spacer(Modifier.width(10.dp))
-                if (action == ActionType.LAUNCH_APP && launchPackage.isNotEmpty()) {
-                    AppIconImage(
-                        packageName = launchPackage,
-                        modifier = Modifier.size(20.dp),
-                        fallbackIcon = actionIcon(action),
-                    )
-                } else {
-                    Icon(
-                        actionIcon(action),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(12.dp))
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 4.dp, vertical = 2.dp),
+                    modifier = Modifier.weight(1f),
                 ) {
                     Text(
                         action.localizedLabel(),
@@ -391,20 +384,7 @@ fun ActionCardItem(
                         }
                     }
                 }
-                if (removable) {
-                    Spacer(Modifier.width(4.dp))
-                    IconButton(
-                        onClick = { confirmRemoveAction = true },
-                        modifier = Modifier.size(28.dp),
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(R.string.action_remove),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
+                CardRemoveButton(stringResource(R.string.action_remove)) { confirmRemoveAction = true }
             }
 
             if (showDelay || hasSettings) Column(

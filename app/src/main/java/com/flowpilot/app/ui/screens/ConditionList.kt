@@ -1,5 +1,12 @@
 package com.flowpilot.app.ui.screens
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import com.flowpilot.app.ui.components.CardIconTile
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.ui.text.font.FontWeight
+import com.flowpilot.app.ui.components.DialogSystemBarIcons
+import com.flowpilot.app.ui.components.CardRemoveButton
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -9,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
@@ -68,10 +74,11 @@ internal fun ConditionListEditor(
         onDismissRequest = back,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        DialogSystemBarIcons()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(
-                    title = { Text(stringResource(R.string.condition_group_title)) },
+                    title = { Text(stringResource(R.string.condition_group_title), fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         IconButton(back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.content_desc_back)) }
                     },
@@ -171,7 +178,9 @@ private fun ConditionList(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
                     ) {
-                        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CardIconTile(Icons.Default.AccountTree, MaterialTheme.colorScheme.onSurfaceVariant)
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 if (item.negate) NotLabel()
                                 Text(
@@ -180,9 +189,7 @@ private fun ConditionList(
                                 )
                             }
                             menu()
-                            IconButton(remove) {
-                                Icon(Icons.Default.Close, stringResource(R.string.btn_remove_condition_group), tint = MaterialTheme.colorScheme.error)
-                            }
+                            CardRemoveButton(stringResource(R.string.btn_remove_condition_group)) { remove() }
                         }
                     }
                 }
@@ -222,7 +229,7 @@ private fun ConditionMenu(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton({ expanded = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.condition_more)) }
+        IconButton({ expanded = true }) { Icon(Icons.Default.MoreVert, stringResource(R.string.condition_more), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         DropdownMenu(expanded, { expanded = false }) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.condition_not)) },

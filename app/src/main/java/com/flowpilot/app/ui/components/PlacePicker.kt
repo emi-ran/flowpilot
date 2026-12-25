@@ -50,6 +50,7 @@ internal fun PlacePicker(enabled: Boolean, onPick: (Place) -> Unit) {
     if (!open) return
     Dialog(onDismissRequest = { open = false },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        DialogSystemBarIcons()
         val context = LocalContext.current
         var near by remember { mutableStateOf<Place?>(null) }
         var locating by remember { mutableStateOf(false) }

@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
 
             com.flowpilot.app.ui.util.AppLocaleProvider(appLanguage) {
                 FlowPilotTheme(darkTheme = isDark) {
+                    com.flowpilot.app.ui.components.SystemBarIcons(window)
                     CompositionLocalProvider(LocalSharedMap provides sharedMap) {
                         FlowPilotRoot(vm)
                     }

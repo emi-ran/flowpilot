@@ -1705,6 +1705,37 @@ fun ActionPicker(
     )
 }
 
+private val actionAccents = mutableMapOf<ActionType, Color>()
+
+/** Icon colour of an action, the same as in its picker. */
+@Composable
+fun actionAccent(action: ActionType): Color {
+    val context = LocalContext.current
+    val fallback = MaterialTheme.colorScheme.onSurfaceVariant
+    return remember(action, fallback) {
+        if (actionAccents.isEmpty()) actionPickerGroups(context).forEach { group ->
+            group.items.forEach { item -> (item.iconTint ?: group.iconTint)?.let { actionAccents[item.value] = it } }
+        }
+        actionAccents[action] ?: fallback
+    }
+}
+
+private val conditionLooks = mutableMapOf<ConditionType, Pair<ImageVector, Color?>>()
+
+/** Icon and colour of a condition, the same as in its picker. */
+@Composable
+internal fun conditionLook(type: ConditionType): Pair<ImageVector, Color> {
+    val context = LocalContext.current
+    val fallback = MaterialTheme.colorScheme.onSurfaceVariant
+    return remember(type, fallback) {
+        if (conditionLooks.isEmpty()) conditionPickerGroups(context).forEach { group ->
+            group.items.forEach { item -> conditionLooks[item.value] = item.icon to (item.iconTint ?: group.iconTint) }
+        }
+        val look = conditionLooks[type]
+        (look?.first ?: Icons.Default.Tune) to (look?.second ?: fallback)
+    }
+}
+
 /** Full-screen modal picker for conditions, grouped by category with search and icons. */
 @Composable
 fun ConditionPicker(
@@ -1756,6 +1787,7 @@ fun <T> ModernChoiceDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        DialogSystemBarIcons()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(
@@ -2316,6 +2348,7 @@ fun AppPicker(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        DialogSystemBarIcons()
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize()) {
                 TopAppBar(

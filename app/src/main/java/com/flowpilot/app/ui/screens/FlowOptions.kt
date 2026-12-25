@@ -1,5 +1,10 @@
 package com.flowpilot.app.ui.screens
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.Timer
+import com.flowpilot.app.ui.components.CardRemoveButton
+import com.flowpilot.app.ui.components.CardIconTile
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -14,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -119,12 +123,8 @@ internal fun DoSection(
     ) {
         Reveal(branched) {
             BlockLabel(stringResource(R.string.flow_if)) {
-                IconButton(
-                    onClick = {
-                        if (flow.elseActions.isEmpty()) onFlowChange(flow.withoutBranch()) else confirmRemoveBranch = true
-                    },
-                ) {
-                    Icon(Icons.Default.Close, stringResource(R.string.flow_remove_if), tint = MaterialTheme.colorScheme.error)
+                CardRemoveButton(stringResource(R.string.flow_remove_if)) {
+                    if (flow.elseActions.isEmpty()) onFlowChange(flow.withoutBranch()) else confirmRemoveBranch = true
                 }
             }
             flow.branch?.let { branch ->
@@ -177,7 +177,8 @@ internal fun DoSection(
 
 @Composable
 private fun BlockLabel(text: String, trailing: @Composable () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The end padding puts the remove button in line with the ones inside the cards below.
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).semantics { heading() })
         trailing()
     }
@@ -235,16 +236,17 @@ private fun WaitCard(flow: RuleFlow, onChange: (RuleFlow) -> Unit, onRemove: () 
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        Column(Modifier.padding(top = 4.dp)) {
-            Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column {
+            Row(Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                CardIconTile(Icons.Default.Timer, Color(0xFFCE93D8))
+                Spacer(Modifier.width(12.dp))
                 Text(
                     if (duration.isEmpty()) stringResource(R.string.flow_wait) else stringResource(R.string.flow_wait_title, duration),
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onRemove) {
-                    Icon(Icons.Default.Close, stringResource(R.string.flow_remove_wait), tint = MaterialTheme.colorScheme.error)
-                }
+                CardRemoveButton(stringResource(R.string.flow_remove_wait), onRemove)
             }
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WaitField(flow.waitMinutes, stringResource(R.string.flow_minutes_label),

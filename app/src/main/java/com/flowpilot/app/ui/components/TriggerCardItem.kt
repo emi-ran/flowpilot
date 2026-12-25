@@ -334,33 +334,15 @@ fun TriggerCardItem(
                     .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = if (open) 8.dp else 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .background(accent.copy(alpha = 0.16f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if ((event == TriggerEvent.APP_OPENED || event == TriggerEvent.APP_CLOSED) && pkg.isNotEmpty()) {
-                        AppIconImage(
-                            packageName = pkg,
-                            modifier = Modifier.size(28.dp),
-                            fallbackIcon = triggerIcon(event),
-                        )
-                    } else if (event == TriggerEvent.NOTIFICATION_RECEIVED && notificationAppPackage.isNotEmpty()) {
-                        AppIconImage(
-                            packageName = notificationAppPackage,
-                            modifier = Modifier.size(28.dp),
-                            fallbackIcon = triggerIcon(event),
-                        )
-                    } else {
-                        Icon(
-                            triggerIcon(event),
-                            contentDescription = null,
-                            tint = accent,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                }
+                CardIconTile(
+                    icon = triggerIcon(event),
+                    accent = accent,
+                    appPackage = when (event) {
+                        TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> pkg
+                        TriggerEvent.NOTIFICATION_RECEIVED -> notificationAppPackage
+                        else -> ""
+                    },
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -435,10 +417,7 @@ fun TriggerCardItem(
                     } else null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                IconButton(onClick = onRemove) {
-                    Icon(Icons.Default.Close, stringResource(R.string.trigger_remove),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                CardRemoveButton(stringResource(R.string.trigger_remove), onRemove)
             }
 
             if (!open) return@Column
