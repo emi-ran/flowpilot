@@ -51,7 +51,7 @@ class SmsExecutor(
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult = when (action) {
         ActionType.SEND_SMS -> sendSms(parameters)
         ActionType.DRAFT_SMS -> draftSms(parameters)
-        else -> ActionResult(false, "Unsupported action: ${action.label}")
+        else -> ActionResult(false, "Unsupported action: ${action.label}", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
     }
 
     private fun resolveRecipient(parameters: ActionParameters): String {
@@ -88,7 +88,7 @@ class SmsExecutor(
             ActionResult(true, "SMS sent to $masked", ActionResultCode.REQUEST_UNVERIFIED, listOf(recipient))
         } catch (e: Exception) {
             Log.w(TAG, "Failed to send SMS (${e.javaClass.simpleName})")
-            ActionResult(false, "Failed to send SMS")
+            ActionResult(false, "Failed to send SMS", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 
@@ -119,7 +119,7 @@ class SmsExecutor(
             ActionResult(true, "SMS draft request sent; opening not verified", ActionResultCode.REQUEST_UNVERIFIED)
         } catch (e: Exception) {
             Log.w(TAG, "Failed to draft SMS (${e.javaClass.simpleName})")
-            ActionResult(false, "Failed to open SMS draft")
+            ActionResult(false, "Failed to open SMS draft", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 

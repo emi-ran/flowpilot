@@ -144,6 +144,6 @@ class SoundProfileExecutorTest {
         val result = executor.execute(ActionType.SOUND_PROFILE_SILENT)
 
         assertThat(result.success).isFalse()
-        assertThat(result.message).isEqualTo("Mock audio ringer mode security block")
+        assertThat(result.message).isEqualTo("Failed to change sound profile")
     }
 }

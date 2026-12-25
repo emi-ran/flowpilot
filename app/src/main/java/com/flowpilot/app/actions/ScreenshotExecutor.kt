@@ -15,7 +15,7 @@ class ScreenshotExecutor(
     override val supportedTypes: Set<ActionType> = setOf(ActionType.TAKE_SCREENSHOT)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.TAKE_SCREENSHOT) return ActionResult(false, "Unsupported action for ScreenshotExecutor")
+        if (action != ActionType.TAKE_SCREENSHOT) return ActionResult(false, "Unsupported action for ScreenshotExecutor", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         if (!shizukuShell.isShizukuRunning()) {
             return ActionResult(false, "Screenshot requires Shizuku (service not running)", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SHIZUKU_NOT_RUNNING))
         }

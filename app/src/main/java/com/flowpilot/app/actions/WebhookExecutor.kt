@@ -154,7 +154,7 @@ class WebhookExecutor internal constructor(
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
         if (action != ActionType.HTTP_WEBHOOK) {
-            return ActionResult(false, "Unsupported action for Webhook: ${action.name}")
+            return ActionResult(false, "Unsupported action for Webhook: ${action.name}", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         val validationError = validateParameters(parameters)
@@ -192,7 +192,12 @@ class WebhookExecutor internal constructor(
                 "HTTP Webhook failed: status $statusCode"
             }
             Log.i(TAG, "HTTP Webhook result: status=$statusCode")
-            ActionResult(isSuccess, message)
+            ActionResult(
+                isSuccess,
+                message,
+                reasonCode = if (isSuccess) null else com.flowpilot.app.diagnostics.ReasonCode.HTTP_ERROR,
+                detail = "status=$statusCode",
+            )
         } catch (e: Exception) {
             // Exception messages can echo arbitrary URLs, header values or body data.
             val safeMessage = if (e is SecurityException) {
@@ -206,7 +211,12 @@ class WebhookExecutor internal constructor(
                 is IOException -> ActionDiagnostic(ActionDiagnosticReason.NETWORK_FAILURE)
                 else -> null
             }
-            ActionResult(false, "HTTP request failed: $safeMessage", diagnostic = diagnostic)
+            val reasonCode = when {
+                diagnostic != null -> null
+                e is SecurityException -> com.flowpilot.app.diagnostics.ReasonCode.INVALID_INPUT
+                else -> com.flowpilot.app.diagnostics.ReasonCode.NETWORK_FAILURE
+            }
+            ActionResult(false, "HTTP request failed: $safeMessage", diagnostic = diagnostic, reasonCode = reasonCode, detail = "exception=${e.javaClass.simpleName}")
         } finally {
             try {
                 transport?.close()

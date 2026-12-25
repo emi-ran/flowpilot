@@ -31,7 +31,7 @@ class DismissNotificationExecutor internal constructor(
     override val supportedTypes = setOf(ActionType.DISMISS_NOTIFICATION)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.DISMISS_NOTIFICATION) return ActionResult(false, "Unsupported dismiss action")
+        if (action != ActionType.DISMISS_NOTIFICATION) return ActionResult(false, "Unsupported dismiss action", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         if (parameters.triggerNotificationKey.isBlank()) {
             return ActionResult(
                 false,
@@ -69,8 +69,8 @@ class DismissNotificationExecutor internal constructor(
                 false, "Notification listener access required", ActionResultCode.PERMISSION_REQUIRED,
                 diagnostic = ActionDiagnostic(ActionDiagnosticReason.NOTIFICATION_PERMISSION_REQUIRED),
             )
-        } catch (_: Exception) {
-            ActionResult(false, "Dismiss notification failed")
+        } catch (e: Exception) {
+            ActionResult(false, "Dismiss notification failed", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 

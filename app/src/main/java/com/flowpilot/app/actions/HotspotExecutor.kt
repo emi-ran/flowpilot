@@ -29,12 +29,12 @@ class HotspotExecutor(
         val enabled = when (action) {
             ActionType.HOTSPOT_ON -> true
             ActionType.HOTSPOT_OFF -> false
-            else -> return ActionResult(false, "Unsupported action for Hotspot")
+            else -> return ActionResult(false, "Unsupported action for Hotspot", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
         val label = if (enabled) "on" else "off"
 
         if (sdkInt() < Build.VERSION_CODES.BAKLAVA) {
-            return ActionResult(false, "Hotspot control requires Android 16 or newer")
+            return ActionResult(false, "Hotspot control requires Android 16 or newer", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION, detail = "sdk=${sdkInt()}, minSdk=36")
         }
         if (!shell.isShizukuRunning()) {
             return ActionResult(false, "Shizuku not running — Hotspot can't be toggled", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SHIZUKU_NOT_RUNNING))
@@ -53,8 +53,8 @@ class HotspotExecutor(
                 "Hotspot turned $label",
                 if (enabled) ActionResultCode.STATE_ENABLED else ActionResultCode.STATE_DISABLED,
             )
-        } catch (_: Throwable) {
-            ActionResult(false, "Hotspot toggle error")
+        } catch (t: Throwable) {
+            ActionResult(false, "Hotspot toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 }

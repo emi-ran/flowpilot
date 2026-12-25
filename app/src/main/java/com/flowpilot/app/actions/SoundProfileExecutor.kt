@@ -45,7 +45,7 @@ class SoundProfileExecutor(
             ActionType.SOUND_PROFILE_NORMAL -> AudioManager.RINGER_MODE_NORMAL to "Normal"
             ActionType.SOUND_PROFILE_VIBRATE -> AudioManager.RINGER_MODE_VIBRATE to "Vibrate"
             ActionType.SOUND_PROFILE_SILENT -> AudioManager.RINGER_MODE_SILENT to "Silent"
-            else -> return ActionResult(false, "Unsupported action for sound profile")
+            else -> return ActionResult(false, "Unsupported action for sound profile", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!policyAccessChecker(context)) {
@@ -65,12 +65,14 @@ class SoundProfileExecutor(
                 return ActionResult(
                     false,
                     "Sound profile state mismatch: requested $modeName ($targetMode) but read back $readBack",
+                    diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH),
+                    detail = "expected=$targetMode, observed=$readBack",
                 )
             }
 
-            ActionResult(true, "Sound profile set to $modeName")
+            ActionResult(true, "Sound profile set to $modeName", detail = "expected=$targetMode, observed=$readBack")
         } catch (t: Throwable) {
-            ActionResult(false, t.message ?: t.javaClass.simpleName)
+            ActionResult(false, "Failed to change sound profile", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 }

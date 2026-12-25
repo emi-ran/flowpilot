@@ -32,16 +32,16 @@ class LaunchExecutor(
                     if (it.resolveActivity(context.packageManager) == null) return ActionResult(false, "No app can open this URL", diagnostic = ActionDiagnostic(ActionDiagnosticReason.HANDLER_UNAVAILABLE))
                 }
             }
-            else -> return ActionResult(false, "Unsupported launch action")
+            else -> return ActionResult(false, "Unsupported launch action", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
         launch(intent)
         Log.i(TAG, "Requested ${action.name}")
         ActionResult(true, "Launch requested; opening not verified", ActionResultCode.REQUEST_UNVERIFIED)
     } catch (_: ActivityNotFoundException) {
         ActionResult(false, "No application can handle this action", diagnostic = ActionDiagnostic(ActionDiagnosticReason.HANDLER_UNAVAILABLE))
-    } catch (_: Throwable) {
+    } catch (t: Throwable) {
         Log.w(TAG, "Failed ${action.name}")
-        ActionResult(false, "Unable to complete ${action.name.lowercase().replace('_', ' ')}")
+        ActionResult(false, "Unable to complete ${action.name.lowercase().replace('_', ' ')}", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
     }
 
     private companion object {

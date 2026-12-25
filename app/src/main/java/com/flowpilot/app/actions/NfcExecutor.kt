@@ -48,7 +48,7 @@ class NfcExecutor(
         val svcCmd = when (action) {
             ActionType.NFC_ON -> "svc nfc enable"
             ActionType.NFC_OFF -> "svc nfc disable"
-            else -> return ActionResult(false, "Unsupported action for NFC")
+            else -> return ActionResult(false, "Unsupported action for NFC", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
         val expectedEnabled = action == ActionType.NFC_ON
 
@@ -69,12 +69,13 @@ class NfcExecutor(
                     false,
                     "NFC state mismatch: expected ${describe(expectedEnabled)} but read ${describe(enabled)}",
                     diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH),
+                    detail = "expected=$expectedEnabled, observed=$enabled",
                 )
             }
 
-            ActionResult(true, "NFC turned ${describe(expectedEnabled)}")
-        } catch (_: Throwable) {
-            ActionResult(false, "NFC toggle error")
+            ActionResult(true, "NFC turned ${describe(expectedEnabled)}", detail = "expected=$expectedEnabled, observed=$enabled")
+        } catch (t: Throwable) {
+            ActionResult(false, "NFC toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

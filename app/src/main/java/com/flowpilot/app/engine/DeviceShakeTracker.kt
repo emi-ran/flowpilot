@@ -92,7 +92,11 @@ class DeviceShakeTracker(
     fun start() {
         if (registered || accelerometer == null || sensorManager == null) return
         registered = sensorManager.registerListener(sensorListener, accelerometer, SensorManager.SENSOR_DELAY_UI)
-        Log.i("DeviceShakeTracker", "Registered accelerometer for shake detection")
+        if (registered) {
+            Log.i("DeviceShakeTracker", "Registered accelerometer for shake detection")
+        } else {
+            Log.w("DeviceShakeTracker", "Failed to register accelerometer for shake detection")
+        }
     }
 
     fun stop() {

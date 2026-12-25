@@ -34,6 +34,8 @@ val ReasonCode.explanationRes: Int
         ReasonCode.NO_EXECUTOR -> R.string.history_reason_no_executor
         ReasonCode.FAILED_BEFORE_DISPATCH -> R.string.history_reason_failed_before_dispatch
         ReasonCode.REQUEST_UNVERIFIED -> R.string.history_reason_request_unverified
+        ReasonCode.ALREADY_IN_STATE -> R.string.history_reason_already_in_state
+        ReasonCode.UNSUPPORTED_ACTION -> R.string.history_reason_unsupported_action
         ReasonCode.UNKNOWN -> R.string.history_reason_unknown
     }
 
@@ -68,5 +70,7 @@ val ReasonCode.fixRes: Int
         ReasonCode.NO_EXECUTOR -> R.string.history_fix_no_executor
         ReasonCode.FAILED_BEFORE_DISPATCH -> R.string.history_fix_failed_before_dispatch
         ReasonCode.REQUEST_UNVERIFIED -> R.string.history_fix_request_unverified
+        ReasonCode.ALREADY_IN_STATE -> R.string.history_fix_already_in_state
+        ReasonCode.UNSUPPORTED_ACTION -> R.string.history_fix_unsupported_action
         ReasonCode.UNKNOWN -> R.string.history_fix_unknown
     }

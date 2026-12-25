@@ -2,6 +2,7 @@ package com.flowpilot.app.actions
 
 import android.media.session.PlaybackState
 import com.flowpilot.app.data.model.ActionType
+import com.flowpilot.app.diagnostics.ReasonCode
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,6 +41,7 @@ class MediaControlExecutorTest {
             val result = MediaControlExecutor({ true }, { listOf(session) }).execute(action)
             assertThat(result.success).isTrue()
             assertThat(result.message).contains("not verified")
+            assertThat(result.detail).contains("sessions=1, package=player, state=")
             assertThat(session.command).isEqualTo(expected)
         }
     }
@@ -75,20 +77,33 @@ class MediaControlExecutorTest {
     @Test fun rejectsUnsupportedCommandsAndUnknownToggleState() {
         val session = Session(actions = 0)
         val executor = MediaControlExecutor({ true }, { listOf(session) })
-        assertThat(executor.execute(ActionType.MEDIA_PLAY).message).contains("does not support")
+        val unsupported = executor.execute(ActionType.MEDIA_PLAY)
+        assertThat(unsupported.message).contains("does not support")
+        assertThat(unsupported.reasonCode).isEqualTo(ReasonCode.UNSUPPORTED_ACTION)
+        assertThat(unsupported.detail).contains("sessions=1, package=player, state=PAUSED, missing=MEDIA_PLAY")
         session.state = null
         assertThat(executor.execute(ActionType.MEDIA_TOGGLE).message).contains("state")
         assertThat(executor.execute(ActionType.MEDIA_TOGGLE).diagnostic?.reason).isEqualTo(ActionDiagnosticReason.STATE_UNAVAILABLE)
-        assertThat(executor.execute(ActionType.SET_MEDIA_VOLUME).success).isFalse()
+        val invalid = executor.execute(ActionType.SET_MEDIA_VOLUME)
+        assertThat(invalid.success).isFalse()
+        assertThat(invalid.reasonCode).isEqualTo(ReasonCode.UNSUPPORTED_ACTION)
         assertThat(session.command).isNull()
     }
 
-    @Test fun alreadyDesiredStateIsNotReportedAsCommandSuccess() {
+    @Test fun alreadyDesiredStateIsReportedAsSuccessWithNote() {
         val session = Session(state = PlaybackState.STATE_PLAYING)
         val executor = MediaControlExecutor({ true }, { listOf(session) })
-        assertThat(executor.execute(ActionType.MEDIA_PLAY).success).isFalse()
+        val play = executor.execute(ActionType.MEDIA_PLAY)
+        assertThat(play.success).isTrue()
+        assertThat(play.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(play.reasonCode).isEqualTo(ReasonCode.ALREADY_IN_STATE)
+        assertThat(play.detail).isEqualTo("sessions=1, package=player, state=PLAYING")
         session.state = PlaybackState.STATE_STOPPED
-        assertThat(executor.execute(ActionType.MEDIA_PAUSE).success).isFalse()
+        val pause = executor.execute(ActionType.MEDIA_PAUSE)
+        assertThat(pause.success).isTrue()
+        assertThat(pause.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(pause.reasonCode).isEqualTo(ReasonCode.ALREADY_IN_STATE)
+        assertThat(pause.detail).isEqualTo("sessions=1, package=player, state=STOPPED")
         assertThat(session.command).isNull()
     }
 
@@ -101,6 +116,9 @@ class MediaControlExecutorTest {
         val failed = MediaControlExecutor({ true }, { listOf(session) }).execute(ActionType.MEDIA_PLAY)
         assertThat(failed.success).isFalse()
         assertThat(failed.message).isEqualTo("Media command failed")
-        assertThat(failed.diagnostic).isNull()
+        assertThat(failed.reasonCode).isEqualTo(ReasonCode.SYSTEM_COMMAND_FAILED)
+        assertThat(failed.detail).contains("sessions=1, package=player, state=PAUSED")
+        assertThat(failed.detail).contains("exception=IllegalStateException")
+        assertThat(failed.detail).doesNotContain("private")
     }
 }

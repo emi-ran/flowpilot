@@ -51,7 +51,7 @@ class BrightnessExecutor(
             }
         }
         if (action !in supportedTypes) {
-            return ActionResult(false, "Unsupported action for brightness executor")
+            return ActionResult(false, "Unsupported action for brightness executor", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!permissionChecker(context)) {
@@ -71,7 +71,7 @@ class BrightnessExecutor(
                         Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
                     )
                     if (!written) {
-                        ActionResult(false, "Failed to enable auto-brightness")
+                        ActionResult(false, "Failed to enable auto-brightness", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED)
                     } else {
                         val readBack = settingsReader(
                             context.contentResolver,
@@ -79,13 +79,13 @@ class BrightnessExecutor(
                             -1,
                         )
                         if (readBack == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
-                            ActionResult(true, "Auto-brightness enabled (mode: automatic)")
+                            ActionResult(true, "Auto-brightness enabled (mode: automatic)", detail = "expected=1, observed=$readBack")
                         } else {
-                            ActionResult(true, "Auto-brightness command sent")
+                            ActionResult(true, "Auto-brightness command sent", detail = "expected=1, observed=$readBack")
                         }
                     }
-                } catch (_: Exception) {
-                    ActionResult(false, "Auto-brightness error")
+                } catch (e: Exception) {
+                    ActionResult(false, "Auto-brightness error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
                 }
             }
 
@@ -97,7 +97,7 @@ class BrightnessExecutor(
                         Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
                     )
                     if (!written) {
-                        ActionResult(false, "Failed to disable auto-brightness")
+                        ActionResult(false, "Failed to disable auto-brightness", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED)
                     } else {
                         val readBack = settingsReader(
                             context.contentResolver,
@@ -105,13 +105,13 @@ class BrightnessExecutor(
                             -1,
                         )
                         if (readBack == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) {
-                            ActionResult(true, "Auto-brightness disabled (mode: manual)")
+                            ActionResult(true, "Auto-brightness disabled (mode: manual)", detail = "expected=0, observed=$readBack")
                         } else {
-                            ActionResult(true, "Auto-brightness command sent")
+                            ActionResult(true, "Auto-brightness command sent", detail = "expected=0, observed=$readBack")
                         }
                     }
-                } catch (_: Exception) {
-                    ActionResult(false, "Auto-brightness error")
+                } catch (e: Exception) {
+                    ActionResult(false, "Auto-brightness error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
                 }
             }
 
@@ -133,22 +133,22 @@ class BrightnessExecutor(
                         targetBrightness,
                     )
                     if (!written) {
-                        return ActionResult(false, "Failed to write screen brightness setting")
+                        return ActionResult(false, "Failed to write screen brightness setting", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "target=$targetBrightness")
                     }
 
                     val readBack = settingsReader(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, -1)
                     // Allow ±2 difference due to rounding/hardware scaling
                     if (readBack >= 0 && kotlin.math.abs(readBack - targetBrightness) <= 2) {
-                        ActionResult(true, "Screen brightness set to $percent% ($readBack/255)")
+                        ActionResult(true, "Screen brightness set to $percent% ($readBack/255)", detail = "target=$targetBrightness, observed=$readBack")
                     } else {
-                        ActionResult(true, "Screen brightness set command sent ($percent%)")
+                        ActionResult(true, "Screen brightness set command sent ($percent%)", detail = "target=$targetBrightness, observed=$readBack")
                     }
-                } catch (_: Exception) {
-                    ActionResult(false, "Screen brightness error")
+                } catch (e: Exception) {
+                    ActionResult(false, "Screen brightness error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
                 }
             }
 
-            else -> ActionResult(false, "Unsupported action for brightness executor")
+            else -> ActionResult(false, "Unsupported action for brightness executor", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
     }
 }

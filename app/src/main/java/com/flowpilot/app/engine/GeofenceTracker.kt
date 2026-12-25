@@ -319,7 +319,11 @@ class GeofenceTracker(
         val drained = repository.drainGeofenceEvents()
         if (drained.isEmpty()) return emptyList()
         val now = System.currentTimeMillis()
-        return drained.filter { now - it.timestamp <= MAX_EVENT_AGE_MS }
+        val (fresh, stale) = drained.partition { now - it.timestamp <= MAX_EVENT_AGE_MS }
+        if (stale.isNotEmpty()) {
+            Log.w(TAG, "Discarded ${stale.size} stale geofence transition(s)")
+        }
+        return fresh
     }
 
     /**

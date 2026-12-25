@@ -359,13 +359,19 @@ private fun HistoryEntryCard(entry: ExecutionHistoryEntry) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = entry.ruleName.ifBlank { stringResource(R.string.history_untitled_rule) },
+                        text = entry.ruleName.ifBlank {
+                            stringResource(if (entry.trigger == "PENDING_FLOW") R.string.history_deleted_rule else R.string.history_untitled_rule)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     Spacer(Modifier.height(2.dp))
+                    val triggerLabel = when (entry.trigger) {
+                        "PENDING_FLOW" -> stringResource(R.string.history_trigger_pending_flow)
+                        else -> entry.trigger
+                    }
                     Text(
-                        text = "$dateTimeStr · ${entry.trigger}" + (entry.triggerSourceIndex?.let {
+                        text = "$dateTimeStr · $triggerLabel" + (entry.triggerSourceIndex?.let {
                             " · " + stringResource(R.string.trigger_source_index, it)
                         } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
@@ -399,7 +405,16 @@ private fun HistoryEntryCard(entry: ExecutionHistoryEntry) {
                     Text(stringResource(R.string.history_section_actions), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (entry.actions.isEmpty()) {
-                        Text(stringResource(R.string.history_no_actions), style = MaterialTheme.typography.bodySmall)
+                        val entryReason = entry.reason
+                        if (entryReason != null) {
+                            Text(
+                                stringResource(entryReason.explanationRes),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        } else {
+                            Text(stringResource(R.string.history_no_actions), style = MaterialTheme.typography.bodySmall)
+                        }
                     } else {
                         entry.actions.forEachIndexed { index, action -> ActionOutcomeRow(action, index + 1) }
                     }
@@ -520,6 +535,7 @@ internal fun ActionExecutionRecord.localizedResultText(): String = if (isUnverif
     ActionResultCode.EXECUTION_CANCELLED -> stringResource(R.string.history_result_execution_cancelled)
     ActionResultCode.REQUEST_UNVERIFIED -> stringResource(R.string.history_result_unverified_detail)
     ActionResultCode.JSON_CONFIRMED -> stringResource(R.string.history_result_completed)
+    ActionResultCode.ALREADY_IN_STATE -> stringResource(R.string.history_result_already_in_state)
     null -> stringResource(if (success) R.string.history_result_completed else R.string.history_result_failed)
 }
 

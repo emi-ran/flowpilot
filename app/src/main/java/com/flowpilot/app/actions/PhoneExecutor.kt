@@ -33,7 +33,7 @@ class PhoneExecutor(
         ActionType.OPEN_DIALER -> openDialer()
         ActionType.DIAL_NUMBER -> dialNumber(parameters.phoneNumber)
         ActionType.CALL_NUMBER -> callNumber(parameters.phoneNumber)
-        else -> ActionResult(false, "Unsupported action: ${action.label}")
+        else -> ActionResult(false, "Unsupported action: ${action.label}", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
     }
 
     private fun openDialer(): ActionResult {
@@ -48,9 +48,9 @@ class PhoneExecutor(
             startActivity(intent)
             Log.i(TAG, "Dialer launch requested")
             ActionResult(true, "Dialer request sent; opening not verified", ActionResultCode.REQUEST_UNVERIFIED)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             Log.w(TAG, "Failed to open dialer")
-            ActionResult(false, "Failed to open dialer")
+            ActionResult(false, "Failed to open dialer", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 
@@ -71,9 +71,9 @@ class PhoneExecutor(
             startActivity(intent)
             Log.i(TAG, "Dialer launch requested")
             ActionResult(true, "Dialer request sent; opening not verified", ActionResultCode.REQUEST_UNVERIFIED)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             Log.w(TAG, "Failed to prepare number in dialer")
-            ActionResult(false, "Failed to prepare number in dialer")
+            ActionResult(false, "Failed to prepare number in dialer", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 
@@ -101,9 +101,9 @@ class PhoneExecutor(
             startActivity(intent)
             Log.i(TAG, "Phone call requested")
             ActionResult(true, "Call request sent; call not verified", ActionResultCode.REQUEST_UNVERIFIED)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             Log.w(TAG, "Failed to initiate direct phone call")
-            ActionResult(false, "Failed to initiate phone call")
+            ActionResult(false, "Failed to initiate phone call", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 

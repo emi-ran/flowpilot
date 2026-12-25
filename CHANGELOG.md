@@ -8,6 +8,15 @@ All notable FlowPilot changes are documented here.
 - Trigger, condition, action and wait cards in the rule editor share one header: the same icon square, title size and grey remove button. A single action can now be removed too; order numbers appear only with two or more actions.
 
 ### Fixed
+- Media actions whose desired state is already met (pause on paused/stopped media, play on playing media) now succeed with an "Already in that state" note in history and run reports instead of failing as `UNKNOWN`.
+- Every action failure path now records a specific reason code instead of falling back to `UNKNOWN`.
+- Run reports and history details now include observed state metadata (for media: active session count, app package and playback state; for other stateful actions: expected/observed values or exception class names) without private content.
+- Diagnostic text sanitization no longer partially redacts canonical UUIDs (such as run IDs) or turns parentheses like `(active player)` into `?`, while preserving redaction of secrets, URLs, emails, phone numbers, MAC addresses and standalone codes.
+- When stored rules cannot be decoded, the home screen now shows an error banner instead of silently looking empty, without overwriting stored data.
+- Repeated runtime engine poll failures now report which check failed (and its exception class) instead of "Automation did not start".
+- Due pending flows dropped because a rule was changed, disabled, or deleted now record a cancelled history entry (`EXECUTION_REVOKED`) without storing event text.
+- Manual runs whose branch state cannot be evaluated now write a failure history entry (`STATE_UNAVAILABLE`) with a localized message.
+- Notification listener intake errors are logged by exception class only (no notification content); sensor trackers only log success when `registerListener` succeeds and warn on failure; stale discarded geofence transitions are logged by count only; `LocationFetcher` rethrows `CancellationException` and drops an unreachable cached fallback.
 - Status bar icons were invisible in the full-screen pickers with the light theme, and could mismatch when the app theme differs from the system theme.
 - An unsaved rule was lost when the phone switched between light and dark theme or was rotated; the editor now stays open with everything in it.
 

@@ -53,6 +53,7 @@ class DoubleTapTracker(context: Context, private val onDoubleTap: (DoubleTap) ->
             sensorManager.registerListener(listener, it, SAMPLING_PERIOD_US, MAX_LATENCY_US, handler)
         }
         if (!registered) {
+            Log.w(TAG, "Failed to register sensors for double tap detection")
             sensorManager.unregisterListener(listener)
             thread.quitSafely()
             return

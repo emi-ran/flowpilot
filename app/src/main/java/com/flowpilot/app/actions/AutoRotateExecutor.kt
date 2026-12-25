@@ -52,7 +52,7 @@ class AutoRotateExecutor(
         val target = when (action) {
             ActionType.AUTO_ROTATE_ON -> 1
             ActionType.AUTO_ROTATE_OFF -> 0
-            else -> return ActionResult(false, "Unsupported action for auto-rotate")
+            else -> return ActionResult(false, "Unsupported action for auto-rotate", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!permissionChecker(context)) {
@@ -66,7 +66,7 @@ class AutoRotateExecutor(
         return try {
             val written = settingsWriter(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, target)
             if (!written) {
-                return ActionResult(false, "Failed to write auto-rotate setting")
+                return ActionResult(false, "Failed to write auto-rotate setting", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "target=$target")
             }
 
             val readBack = settingsReader(context.contentResolver, Settings.System.ACCELEROMETER_ROTATION, -1)
@@ -78,6 +78,7 @@ class AutoRotateExecutor(
                         if (readBack == -1) ActionDiagnosticReason.STATE_UNAVAILABLE
                         else ActionDiagnosticReason.STATE_MISMATCH,
                     ),
+                    detail = "expected=$target, observed=$readBack",
                 )
             }
 
@@ -86,9 +87,9 @@ class AutoRotateExecutor(
             } else {
                 "Auto-rotate off (portrait lock)"
             }
-            ActionResult(true, message)
-        } catch (_: Throwable) {
-            ActionResult(false, "Failed to change auto-rotate setting")
+            ActionResult(true, message, detail = "expected=$target, observed=$readBack")
+        } catch (t: Throwable) {
+            ActionResult(false, "Failed to change auto-rotate setting", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 }

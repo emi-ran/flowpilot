@@ -53,7 +53,7 @@ class DndExecutor(
         val targetFilter = when (action) {
             ActionType.DND_ON -> NotificationManager.INTERRUPTION_FILTER_NONE
             ActionType.DND_OFF -> NotificationManager.INTERRUPTION_FILTER_ALL
-            else -> return ActionResult(false, "Unsupported action for Do Not Disturb")
+            else -> return ActionResult(false, "Unsupported action for Do Not Disturb", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!policyAccessChecker(context)) {
@@ -77,6 +77,7 @@ class DndExecutor(
                         if (readBack == NotificationManager.INTERRUPTION_FILTER_UNKNOWN) ActionDiagnosticReason.STATE_UNAVAILABLE
                         else ActionDiagnosticReason.STATE_MISMATCH,
                     ),
+                    detail = "expected=$targetFilter, observed=$readBack",
                 )
             }
 
@@ -85,9 +86,9 @@ class DndExecutor(
             } else {
                 "Do Not Disturb turned off"
             }
-            ActionResult(true, message)
-        } catch (_: Throwable) {
-            ActionResult(false, "Failed to change Do Not Disturb setting")
+            ActionResult(true, message, detail = "expected=$targetFilter, observed=$readBack")
+        } catch (t: Throwable) {
+            ActionResult(false, "Failed to change Do Not Disturb setting", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 }

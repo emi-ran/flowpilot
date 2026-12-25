@@ -82,6 +82,7 @@ enum class ActionResultCode {
     EXECUTION_CANCELLED,
     REQUEST_UNVERIFIED,
     JSON_CONFIRMED,
+    ALREADY_IN_STATE,
 }
 
 data class ActionParameters(

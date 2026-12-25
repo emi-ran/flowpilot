@@ -13,16 +13,16 @@ class ForceStopExecutor(
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
         if (action != ActionType.FORCE_STOP_APP) {
-            return ActionResult(false, "Unsupported action for ForceStopExecutor")
+            return ActionResult(false, "Unsupported action for ForceStopExecutor", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         val pkg = parameters.forceStopPackage.trim()
         if (pkg.isBlank()) {
-            return ActionResult(false, "Target application package is not configured")
+            return ActionResult(false, "Target application package is not configured", diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT))
         }
 
         if (!pkg.matches(Regex("""^[a-zA-Z0-9_]+(\.[a-zA-Z0-9_]+)+$"""))) {
-            return ActionResult(false, "Invalid application package name: $pkg")
+            return ActionResult(false, "Invalid application package name: $pkg", diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT))
         }
 
         if (!shizukuShell.isShizukuRunning()) {

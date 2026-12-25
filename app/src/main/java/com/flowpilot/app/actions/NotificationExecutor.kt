@@ -25,7 +25,7 @@ class NotificationExecutor(
     override val supportedTypes = setOf(ActionType.SHOW_NOTIFICATION)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.SHOW_NOTIFICATION) return ActionResult(false, "Unsupported action for notification")
+        if (action != ActionType.SHOW_NOTIFICATION) return ActionResult(false, "Unsupported action for notification", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         if (!permissionChecker(context)) {
             return ActionResult(false, "Notification permission not granted", ActionResultCode.PERMISSION_REQUIRED, diagnostic = ActionDiagnostic(ActionDiagnosticReason.NOTIFICATION_PERMISSION_REQUIRED))
         }
@@ -44,8 +44,8 @@ class NotificationExecutor(
                 .build()
             poster(nextId.incrementAndGet(), notification)
             ActionResult(true, "Notification posted", ActionResultCode.NOTIFICATION_POSTED)
-        } catch (_: Throwable) {
-            ActionResult(false, "Failed to post notification")
+        } catch (t: Throwable) {
+            ActionResult(false, "Failed to post notification", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

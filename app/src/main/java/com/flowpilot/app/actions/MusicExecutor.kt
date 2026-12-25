@@ -94,7 +94,7 @@ class MusicExecutor internal constructor(private val launch: (Intent) -> Unit) :
     override val supportedTypes = setOf(ActionType.MUSIC_SEARCH, ActionType.MUSIC_PLAY_LINK)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action !in supportedTypes) return ActionResult(false, "Invalid music action")
+        if (action !in supportedTypes) return ActionResult(false, "Invalid music action", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         if (!MusicLinkValidator.isSupportedPackage(parameters.musicAppPackage)) {
             return ActionResult(false, "Invalid music app", diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT))
         }
@@ -111,15 +111,15 @@ class MusicExecutor internal constructor(private val launch: (Intent) -> Unit) :
                 }
                 Intent(Intent.ACTION_VIEW, Uri.parse(link))
             }
-            else -> return ActionResult(false, "Invalid music action")
+            else -> return ActionResult(false, "Invalid music action", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }.setPackage(parameters.musicAppPackage).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
             launch(intent)
             ActionResult(true, "Music launch requested; opening and playback not verified", ActionResultCode.REQUEST_UNVERIFIED)
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, "Music app unavailable or unable to handle this action", diagnostic = ActionDiagnostic(ActionDiagnosticReason.HANDLER_UNAVAILABLE))
-        } catch (_: Exception) {
-            ActionResult(false, "Unable to open music app")
+        } catch (e: Exception) {
+            ActionResult(false, "Unable to open music app", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 }

@@ -23,7 +23,7 @@ class ScreenTimeoutExecutor(
     override val supportedTypes: Set<ActionType> = timeouts.keys
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        val target = timeouts[action] ?: return ActionResult(false, "Unsupported action for screen timeout")
+        val target = timeouts[action] ?: return ActionResult(false, "Unsupported action for screen timeout", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
 
         if (!permissionChecker(context)) {
             return ActionResult(
@@ -35,7 +35,7 @@ class ScreenTimeoutExecutor(
 
         return try {
             if (!settingsWriter(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, target)) {
-                return ActionResult(false, "Failed to write screen timeout")
+                return ActionResult(false, "Failed to write screen timeout", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "targetMs=$target")
             }
             val readBack = settingsReader(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, -1)
             if (readBack != target) {
@@ -46,11 +46,12 @@ class ScreenTimeoutExecutor(
                         if (readBack == -1) ActionDiagnosticReason.STATE_UNAVAILABLE
                         else ActionDiagnosticReason.STATE_MISMATCH,
                     ),
+                    detail = "targetMs=$target, observedMs=$readBack",
                 )
             }
-            ActionResult(true, "Screen timeout set to ${target / 1000}s")
-        } catch (_: Throwable) {
-            ActionResult(false, "Failed to change screen timeout")
+            ActionResult(true, "Screen timeout set to ${target / 1000}s", detail = "targetMs=$target, observedMs=$readBack")
+        } catch (t: Throwable) {
+            ActionResult(false, "Failed to change screen timeout", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

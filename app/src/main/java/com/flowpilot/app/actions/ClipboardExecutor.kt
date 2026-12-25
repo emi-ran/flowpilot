@@ -27,7 +27,7 @@ class ClipboardExecutor(
     override val supportedTypes: Set<ActionType> = setOf(ActionType.COPY_TO_CLIPBOARD)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.COPY_TO_CLIPBOARD) return ActionResult(false, "Unsupported action for clipboard")
+        if (action != ActionType.COPY_TO_CLIPBOARD) return ActionResult(false, "Unsupported action for clipboard", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         val text = parameters.clipboardText
         validationReason(text)?.let { reason ->
             Log.w(TAG, "Clipboard copy rejected: ${reason.name}")
@@ -37,9 +37,9 @@ class ClipboardExecutor(
             setPrimaryClip(buildClip(text))
             Log.i(TAG, "Clipboard updated")
             ActionResult(true, "Copied to clipboard", ActionResultCode.COMPLETED)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             Log.w(TAG, "Clipboard write failed")
-            ActionResult(false, "Failed to copy to clipboard")
+            ActionResult(false, "Failed to copy to clipboard", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${e.javaClass.simpleName}")
         }
     }
 

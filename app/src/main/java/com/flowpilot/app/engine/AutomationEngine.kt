@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.Log
 import com.flowpilot.app.actions.ActionDispatcher
 import com.flowpilot.app.actions.ActionParametersFactory
+import com.flowpilot.app.actions.ActionResultCode
 import com.flowpilot.app.actions.TemplateContext
 import com.flowpilot.app.actions.TemplateDiagnostics
 import com.flowpilot.app.actions.ActionTemplateDiagnostic
@@ -18,6 +19,7 @@ import com.flowpilot.app.data.model.ExecutionHistoryEntry
 import com.flowpilot.app.data.model.TriggerEvent
 import com.flowpilot.app.data.model.triggerViews
 import com.flowpilot.app.data.model.hasTrigger
+import com.flowpilot.app.diagnostics.ReasonCode
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.CoroutineStart
@@ -329,8 +331,9 @@ internal class PollFailureTracker(private val threshold: Int = 20) {
         return next
     }
 
-    fun recordSuccess(name: String) {
-        consecutive.remove(name)
+    fun recordSuccess(name: String): Boolean {
+        val previous = consecutive.remove(name) ?: 0
+        return previous >= threshold
     }
 
     /** True exactly once per failure streak, when the streak reaches the threshold. */
@@ -345,11 +348,12 @@ internal suspend fun runIsolatedPolls(
     polls: List<Pair<String, suspend () -> Unit>>,
     failures: PollFailureTracker,
     onFailure: (name: String, errorClass: String, count: Int) -> Unit,
+    onRecovered: (name: String) -> Unit = {},
 ) {
     for ((name, poll) in polls) {
         try {
             poll()
-            failures.recordSuccess(name)
+            if (failures.recordSuccess(name)) onRecovered(name)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -380,6 +384,8 @@ class AutomationEngine(
     private val dndTracker: DndStateTracker = DndStateTracker(context.applicationContext),
     private val onRunningChanged: (Boolean) -> Unit = {},
     private val onFailure: () -> Unit = {},
+    private val onPollFailure: ((name: String, errorClass: String) -> Unit)? = null,
+    private val onPollRecovered: ((name: String) -> Unit)? = null,
 ) {
 
     private val appContext = context.applicationContext
@@ -492,6 +498,7 @@ class AutomationEngine(
                     polls = listOf(pollStep("backTap") { handleBackTap(tap) }),
                     failures = pollFailures,
                     onFailure = ::handlePollFailure,
+                    onRecovered = { name -> onPollRecovered?.invoke(name) },
                 )
             }
         }
@@ -536,6 +543,7 @@ class AutomationEngine(
                         ),
                         failures = pollFailures,
                         onFailure = ::handlePollFailure,
+                        onRecovered = { name -> onPollRecovered?.invoke(name) },
                     )
                 }
                 awaitNextRound(seen, liveState?.isScreenOn) { repository.automations.first() }
@@ -585,7 +593,9 @@ class AutomationEngine(
         if (count == 1 || pollFailures.reachedThreshold(count)) {
             Log.w(TAG, "Engine poll '$name' failed ($errorClass), consecutive=$count")
         }
-        if (pollFailures.reachedThreshold(count)) onFailure()
+        if (pollFailures.reachedThreshold(count)) {
+            if (onPollFailure != null) onPollFailure(name, errorClass) else onFailure()
+        }
     }
 
     @Synchronized
@@ -1261,9 +1271,30 @@ class AutomationEngine(
     private suspend fun pollPendingFlows() {
         val now = System.currentTimeMillis()
         if (!repository.hasDuePendingFlow(now)) return
-        val due = repository.consumeDueFlows(now)
+        val (rules, due) = repository.consumeDueFlowsIfRulesReadable(now) ?: return
         for (entry in due) {
-            val candidate = repository.automations.first().triggerViews().firstOrNull { it.id == entry.id && it.executionRevision == entry.revision && it.enabled && it.matchedTriggerIndex == entry.triggerIndex } ?: continue
+            val candidate = rules.triggerViews().firstOrNull { it.id == entry.id && it.executionRevision == entry.revision && it.enabled && it.matchedTriggerIndex == entry.triggerIndex }
+            if (candidate == null) {
+                val current = rules.firstOrNull { it.id == entry.id }
+                val reason = when {
+                    current == null -> "rule_deleted"
+                    !current.enabled -> "rule_disabled"
+                    current.executionRevision != entry.revision -> "rule_changed"
+                    else -> "trigger_changed"
+                }
+                repository.appendHistory(
+                    ExecutionHistoryEntry.create(
+                        ruleId = entry.id,
+                        ruleName = current?.normalizedName.orEmpty(),
+                        trigger = current?.triggerEvent?.name ?: "PENDING_FLOW",
+                        timestamp = now,
+                        actions = emptyList(),
+                        reasonCode = ReasonCode.EXECUTION_REVOKED.name,
+                        detail = "pendingFlow=dropped, reason=$reason",
+                    ),
+                )
+                continue
+            }
             val activeScope = executionScope ?: continue
             activeScope.launch {
                 ruleExecutionLocks.getOrPut(candidate.id) { Mutex() }.withLock {

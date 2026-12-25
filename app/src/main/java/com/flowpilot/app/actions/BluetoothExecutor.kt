@@ -39,7 +39,7 @@ class BluetoothExecutor(
         val (command, expectedEnabled, label) = when (action) {
             ActionType.BLUETOOTH_ON -> Triple("svc bluetooth enable", true, "on")
             ActionType.BLUETOOTH_OFF -> Triple("svc bluetooth disable", false, "off")
-            else -> return ActionResult(false, "Unsupported action for Bluetooth")
+            else -> return ActionResult(false, "Unsupported action for Bluetooth", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
@@ -59,11 +59,11 @@ class BluetoothExecutor(
             val enabled = awaitExpectedState(expectedEnabled)
                 ?: return ActionResult(false, "Bluetooth adapter became unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
             if (enabled != expectedEnabled) {
-                return ActionResult(false, "Bluetooth state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH))
+                return ActionResult(false, "Bluetooth state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Bluetooth turned $label")
-        } catch (_: Throwable) {
-            ActionResult(false, "Bluetooth toggle error")
+            ActionResult(true, "Bluetooth turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+        } catch (t: Throwable) {
+            ActionResult(false, "Bluetooth toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 
