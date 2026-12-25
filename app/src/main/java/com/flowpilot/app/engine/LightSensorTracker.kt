@@ -65,7 +65,11 @@ class LightSensorTracker(
     fun start() {
         if (registered || lightSensor == null || sensorManager == null) return
         registered = sensorManager.registerListener(sensorListener, lightSensor, SensorManager.SENSOR_DELAY_NORMAL)
-        Log.i("LightSensorTracker", "Registered ambient light sensor")
+        if (registered) {
+            Log.i("LightSensorTracker", "Registered ambient light sensor")
+        } else {
+            Log.w("LightSensorTracker", "Failed to register ambient light sensor")
+        }
     }
 
     fun stop() {

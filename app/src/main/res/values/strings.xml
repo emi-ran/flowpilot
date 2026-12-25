@@ -36,6 +36,10 @@
     <string name="notif_channel_engine_failure_desc">Alerts when FlowPilot cannot start automation after startup</string>
     <string name="notif_engine_failure_title">Automation did not start</string>
     <string name="notif_engine_failure_text">Open FlowPilot to check permissions and restart automation.</string>
+    <string name="notif_engine_poll_failure_title">Automation check failed</string>
+    <string name="notif_engine_poll_failure_text">Check \'%1$s\' failed repeatedly (%2$s). Open FlowPilot to inspect.</string>
+    <string name="home_rules_load_error_title">Stored rules could not be loaded</string>
+    <string name="home_rules_load_error_body">Your saved data has not been overwritten. Check backups or wait for a future update before making changes.</string>
     <string name="special_use_subtype">Detects foreground app changes and applies user-configured automations (NFC, battery saver).</string>
 
     <!-- General / Navigation -->
@@ -891,6 +895,10 @@
     <string name="history_result_sms_sent">SMS sent to %1$s</string>
     <string name="history_result_permission_required">Required permission not granted</string>
     <string name="history_result_execution_cancelled">Execution cancelled</string>
+    <string name="history_result_already_in_state">Already in that state</string>
+    <string name="history_branch_state_unavailable">Branch state unavailable</string>
+    <string name="history_deleted_rule">Deleted rule</string>
+    <string name="history_trigger_pending_flow">Pending flow</string>
     <string name="automatic_name_schedule">Schedule %1$02d:%2$02d · %3$s</string>
     <string name="automatic_name_any_wifi">Any Wi-Fi</string>
     <string name="automatic_name_nfc_tag">NFC tag (%1$s) · %2$s</string>
@@ -1376,6 +1384,10 @@
     <string name="history_fix_failed_before_dispatch">Copy the report and share it.</string>
     <string name="history_reason_request_unverified">Android accepted the request, but nothing can confirm the final result.</string>
     <string name="history_fix_request_unverified">Check the result on the device. This is not an error.</string>
+    <string name="history_reason_already_in_state">The target was already in the requested state, so no change was needed.</string>
+    <string name="history_fix_already_in_state">No action needed. This is not an error.</string>
+    <string name="history_reason_unsupported_action">The requested action is not supported by this executor or target.</string>
+    <string name="history_fix_unsupported_action">Check the action configuration and whether the target app or device supports it.</string>
     <string name="history_reason_unknown">The action failed without reporting a reason.</string>
     <string name="history_fix_unknown">Copy the report and share it.</string>
     <string name="nfc_tag_scanned_toast">NFC tag scanned</string>

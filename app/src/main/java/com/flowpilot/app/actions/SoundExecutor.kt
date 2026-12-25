@@ -122,20 +122,20 @@ class SoundExecutor(
     }
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.PLAY_SOUND) return ActionResult(false, "Unsupported action for sound")
+        if (action != ActionType.PLAY_SOUND) return ActionResult(false, "Unsupported action for sound", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         val uri = when (parameters.soundPreset) {
             SoundPreset.NOTIFICATION -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
             SoundPreset.ALARM -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             SoundPreset.RINGTONE -> RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             SoundPreset.CUSTOM -> parameters.soundUri.takeIf { it.isNotBlank() }?.let(Uri::parse)
-        } ?: return ActionResult(false, "Selected sound is unavailable")
+        } ?: return ActionResult(false, "Selected sound is unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
         return try {
             val durationMs = parameters.soundDurationMs.coerceIn(1_000, 60_000)
             val played = playUri?.invoke(uri, durationMs)
                 ?: play(uri, durationMs, parameters.soundPreset, parameters.soundStopOnUnlock)
-            if (played) ActionResult(true, "Sound played") else ActionResult(false, "Sound could not be played")
-        } catch (_: Throwable) {
-            ActionResult(false, "Sound could not be played")
+            if (played) ActionResult(true, "Sound played") else ActionResult(false, "Sound could not be played", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED)
+        } catch (t: Throwable) {
+            ActionResult(false, "Sound could not be played", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

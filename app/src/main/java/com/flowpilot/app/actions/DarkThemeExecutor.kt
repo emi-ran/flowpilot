@@ -43,7 +43,7 @@ class DarkThemeExecutor(
         val (cmdArg, expectedMode, actionLabel) = when (action) {
             ActionType.DARK_THEME_ON -> Triple("yes", 2, "on")
             ActionType.DARK_THEME_OFF -> Triple("no", 1, "off")
-            else -> return ActionResult(false, "Unsupported action for dark theme")
+            else -> return ActionResult(false, "Unsupported action for dark theme", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!shell.isShizukuRunning()) {
@@ -68,12 +68,13 @@ class DarkThemeExecutor(
                         if (currentMode == -1) ActionDiagnosticReason.STATE_UNAVAILABLE
                         else ActionDiagnosticReason.STATE_MISMATCH,
                     ),
+                    detail = "expected=$expectedMode, observed=$currentMode",
                 )
             }
 
-            ActionResult(true, "Dark theme $actionLabel")
-        } catch (_: Throwable) {
-            ActionResult(false, "Dark theme toggle error")
+            ActionResult(true, "Dark theme $actionLabel", detail = "expected=$expectedMode, observed=$currentMode")
+        } catch (t: Throwable) {
+            ActionResult(false, "Dark theme toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 }

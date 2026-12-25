@@ -169,4 +169,65 @@ class RunReportFormatterTest {
         listOf("555", "abc123", "x.io", "a@b.com", "<").forEach { assertFalse(it, out.contains(it)) }
         assertNull(DiagnosticText.sanitize("   "))
     }
+
+    @Test fun uuidIsNotPartiallyRedactedAndParenthesesArePreserved() {
+        val uuid = "7e5ca140-ada4-4123-a443-f123456789bf"
+        val out = DiagnosticText.sanitize("Run id: $uuid params: targetPackage=(active player)")!!
+        assertTrue(out.contains(uuid))
+        assertTrue(out.contains("targetPackage=(active player)"))
+        assertFalse(out.contains("?"))
+
+        // Secrets, URLs, emails, phone numbers, MACs and standalone OTP codes remain redacted.
+        val sensitive = DiagnosticText.sanitize(
+            "id=$uuid token=$uuid https://hooks.example.com/$uuid $uuid@example.com +905551234567 847362 AA:BB:CC:DD:EE:FF",
+        )!!
+        assertTrue(sensitive.contains("id=$uuid"))
+        assertTrue(sensitive.contains("token=[redacted]"))
+        assertFalse(sensitive.contains("hooks.example.com"))
+        assertFalse(sensitive.contains("@example.com"))
+        assertFalse(sensitive.contains("5551234567"))
+        assertFalse(sensitive.contains("847362"))
+        assertFalse(sensitive.contains("AA:BB:CC:DD:EE:FF"))
+    }
+
+    @Test fun alreadyInStateSuccessIsVisibleInReport() {
+        val entry = ExecutionHistoryEntry.create(
+            id = "7e5ca140-ada4-4123-a443-f123456789bf",
+            ruleId = "r",
+            ruleName = "Headset disconnected",
+            trigger = "HEADSET_DISCONNECTED",
+            actions = listOf(
+                ActionExecutionRecord.create(
+                    ActionType.MEDIA_PAUSE,
+                    success = true,
+                    message = "Media is already paused or stopped",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = ReasonCode.ALREADY_IN_STATE.name,
+                    detail = "sessions=1, package=com.spotify.music, state=PAUSED",
+                    attempted = "targetPackage=(active player)",
+                ),
+            ),
+        )
+        val report = RunReportFormatter.format(entry, env)
+        assertTrue(report.contains("Run id: 7e5ca140-ada4-4123-a443-f123456789bf"))
+        assertTrue(report.contains("params: targetPackage=(active player)"))
+        assertTrue(report.contains("already in that state"))
+        assertTrue(report.contains("reasonCode: ALREADY_IN_STATE"))
+        assertTrue(report.contains("detail: sessions=1, package=com.spotify.music, state=PAUSED"))
+    }
+
+    @Test fun entryLevelFailureWithoutActionRendersReasonAndDetail() {
+        val entry = ExecutionHistoryEntry.create(
+            ruleId = "deleted-id",
+            ruleName = "",
+            trigger = "PENDING_FLOW",
+            actions = emptyList(),
+            reasonCode = ReasonCode.EXECUTION_REVOKED.name,
+            detail = "pendingFlow=dropped, reason=rule_deleted",
+        )
+        val report = RunReportFormatter.format(entry, env)
+        assertTrue(report.contains("reasonCode: EXECUTION_REVOKED"))
+        assertTrue(report.contains("meaning: ${ReasonCode.EXECUTION_REVOKED.description}"))
+        assertTrue(report.contains("detail: pendingFlow=dropped, reason=rule_deleted"))
+    }
 }

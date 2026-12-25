@@ -28,6 +28,8 @@ object RunReportFormatter {
         entry.status == ExecutionStatus.SUCCESS && entry.actions.any { it.isUnverifiedRequest() } ->
             "UNVERIFIED: every action was accepted by Android, but Android only confirms the request " +
                 "was sent; there is no readback, so it may still have been blocked or ignored."
+        entry.status == ExecutionStatus.SUCCESS && entry.actions.any { it.reason == ReasonCode.ALREADY_IN_STATE || it.resultCode == com.flowpilot.app.actions.ActionResultCode.ALREADY_IN_STATE } ->
+            "SUCCESS: every action reported success (at least one was already in the requested state; no change was needed)."
         entry.status == ExecutionStatus.SUCCESS -> "SUCCESS: every action reported success."
         entry.status == ExecutionStatus.PARTIAL -> "PARTIAL: some actions succeeded and at least one failed."
         else -> "FAILURE: no action succeeded."
@@ -63,7 +65,16 @@ object RunReportFormatter {
         }
         line()
         line("## Action results")
-        if (entry.actions.isEmpty()) line("- (no actions recorded)")
+        if (entry.actions.isEmpty()) {
+            val entryReason = entry.reason
+            if (entryReason != null) {
+                line("- reasonCode: ${entryReason.name}")
+                line("- meaning: ${entryReason.description}")
+                entry.detail?.let { line("- detail: ${safe(it)}") }
+            } else {
+                line("- (no actions recorded)")
+            }
+        }
         entry.actions.forEachIndexed { i, a -> appendAction(i + 1, a) }
         line()
         line("_Privacy: phone numbers, SMS content, webhook data, notification text, JSON command text, " +
@@ -73,6 +84,8 @@ object RunReportFormatter {
     private fun StringBuilder.appendAction(index: Int, a: ActionExecutionRecord) {
         fun line(text: String) = append(text).append('\n')
         val state = when {
+            a.resultCode == com.flowpilot.app.actions.ActionResultCode.ALREADY_IN_STATE || a.reason == ReasonCode.ALREADY_IN_STATE ->
+                "SUCCESS (already in that state)"
             a.isUnverifiedRequest() -> "UNVERIFIED (accepted, no readback)"
             a.success -> "SUCCESS"
             else -> "FAILED"

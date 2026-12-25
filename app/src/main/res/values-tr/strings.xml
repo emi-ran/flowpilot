@@ -36,6 +36,10 @@
     <string name="notif_channel_engine_failure_desc">FlowPilot açılıştan sonra otomasyonu başlatamadığında uyarır</string>
     <string name="notif_engine_failure_title">Otomasyon başlatılamadı</string>
     <string name="notif_engine_failure_text">İzinleri kontrol etmek ve otomasyonu yeniden başlatmak için FlowPilot uygulamasını açın.</string>
+    <string name="notif_engine_poll_failure_title">Otomasyon kontrolü başarısız</string>
+    <string name="notif_engine_poll_failure_text">\'%1$s\' kontrolü art arda başarısız oldu (%2$s). İncelemek için FlowPilot uygulamasını açın.</string>
+    <string name="home_rules_load_error_title">Kayıtlı kurallar yüklenemedi</string>
+    <string name="home_rules_load_error_body">Kayıtlı verileriniz üzerine yazılmadı. Değişiklik yapmadan önce yedeklerinizi kontrol edin veya gelecek bir güncellemeyi bekleyin.</string>
     <string name="special_use_subtype">Ön plan uygulama değişikliklerini algılar ve yapılandırılmış otomasyonları uygular.</string>
 
     <!-- General / Navigation -->
@@ -891,6 +895,10 @@
     <string name="history_result_sms_sent">SMS %1$s numarasına gönderildi</string>
     <string name="history_result_permission_required">Gerekli izin verilmedi</string>
     <string name="history_result_execution_cancelled">Çalıştırma iptal edildi</string>
+    <string name="history_result_already_in_state">Zaten o durumda</string>
+    <string name="history_branch_state_unavailable">Dal durumu okunamadı</string>
+    <string name="history_deleted_rule">Silinmiş kural</string>
+    <string name="history_trigger_pending_flow">Bekleyen akış</string>
     <string name="automatic_name_schedule">Zamanlama %1$02d:%2$02d · %3$s</string>
     <string name="automatic_name_any_wifi">Herhangi bir Wi-Fi</string>
     <string name="automatic_name_nfc_tag">NFC etiketi (%1$s) · %2$s</string>
@@ -1376,6 +1384,10 @@
     <string name="history_fix_failed_before_dispatch">Raporu kopyalayıp paylaşın.</string>
     <string name="history_reason_request_unverified">Android isteği kabul etti ancak nihai sonucu doğrulayacak bir şey yok.</string>
     <string name="history_fix_request_unverified">Sonucu cihazda kontrol edin. Bu bir hata değildir.</string>
+    <string name="history_reason_already_in_state">Hedef zaten istenen durumdaydı, bu yüzden değişiklik gerekmedi.</string>
+    <string name="history_fix_already_in_state">İşlem gerekmez. Bu bir hata değildir.</string>
+    <string name="history_reason_unsupported_action">İstenen eylem bu çalıştırıcı veya hedef tarafından desteklenmiyor.</string>
+    <string name="history_fix_unsupported_action">Eylem ayarını ve hedef uygulamanın veya cihazın bunu destekleyip desteklemediğini kontrol edin.</string>
     <string name="history_reason_unknown">Eylem neden bildirmeden başarısız oldu.</string>
     <string name="history_fix_unknown">Raporu kopyalayıp paylaşın.</string>
     <string name="nfc_tag_scanned_toast">NFC etiketi okundu</string>

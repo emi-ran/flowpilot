@@ -254,7 +254,8 @@ class FlowPilotNotificationListener : NotificationListenerService() {
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Throwable) {
+            } catch (e: Throwable) {
+                Log.w(TAG, "Notification intake failed (${e.javaClass.simpleName})")
             }
         }
     }

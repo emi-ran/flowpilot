@@ -68,6 +68,7 @@ class AutomationRepositoryDataLossTest {
         repository.rawDataStore.edit { it[rulesKey] = corrupt }
 
         assertThat(repository.automations.first()).isEmpty()
+        assertThat(repository.rulesLoadFailed.first()).isTrue()
 
         val addError = runCatching {
             repository.add(
@@ -94,6 +95,23 @@ class AutomationRepositoryDataLossTest {
     }
 
     @Test
+    fun corruptRules_doNotConsumeDuePendingFlows() = runTest {
+        val pendingKey = stringPreferencesKey("pending_rule_flows")
+        val pendingJson = """[{"id":"r1","revision":1,"dueAt":100,"triggerIndex":0}]"""
+        val corrupt = "{not valid json"
+        repository.rawDataStore.edit {
+            it[rulesKey] = corrupt
+            it[pendingKey] = pendingJson
+        }
+
+        val consumed = repository.consumeDueFlowsIfRulesReadable(now = 1_000L)
+
+        assertThat(consumed).isNull()
+        assertThat(repository.rawDataStore.data.first()[pendingKey]).isEqualTo(pendingJson)
+        assertThat(rawRules()).isEqualTo(corrupt)
+    }
+
+    @Test
     fun unknownEnumValue_isTreatedAsUnreadable_andNeverOverwritten() = runTest {
         val raw = "[{\"id\":\"a\",\"name\":\"a\",\"triggerEvent\":\"NOT_A_REAL_TRIGGER\",\"createdAt\":1}]"
         repository.rawDataStore.edit { it[rulesKey] = raw }
@@ -112,6 +130,7 @@ class AutomationRepositoryDataLossTest {
 
         assertThat(repository.rawDataStore.data.first()[unreadableBackupKey]).isEqualTo(corrupt)
         assertThat(repository.automations.first().map { it.id }).containsExactly("fresh")
+        assertThat(repository.rulesLoadFailed.first()).isFalse()
     }
 
     @Test

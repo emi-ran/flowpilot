@@ -39,7 +39,7 @@ class AirplaneModeExecutor(
         val (command, expectedEnabled, label) = when (action) {
             ActionType.AIRPLANE_MODE_ON -> Triple("cmd connectivity airplane-mode enable", true, "on")
             ActionType.AIRPLANE_MODE_OFF -> Triple("cmd connectivity airplane-mode disable", false, "off")
-            else -> return ActionResult(false, "Unsupported action for Airplane mode")
+            else -> return ActionResult(false, "Unsupported action for Airplane mode", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!shell.isShizukuRunning()) {
@@ -57,11 +57,11 @@ class AirplaneModeExecutor(
 
             val enabled = awaitExpectedState(expectedEnabled)
             if (enabled != null && enabled != expectedEnabled) {
-                return ActionResult(false, "Airplane mode state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH))
+                return ActionResult(false, "Airplane mode state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Airplane mode turned $label")
-        } catch (_: Throwable) {
-            ActionResult(false, "Airplane mode toggle error")
+            ActionResult(true, "Airplane mode turned $label", detail = "expected=$expectedEnabled, observed=${enabled ?: "unknown"}")
+        } catch (t: Throwable) {
+            ActionResult(false, "Airplane mode toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

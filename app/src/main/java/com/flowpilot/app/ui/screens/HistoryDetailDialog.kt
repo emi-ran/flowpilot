@@ -75,7 +75,19 @@ fun HistoryDetailDialog(entry: ExecutionHistoryEntry, onDismiss: () -> Unit) {
                     StatusSection(entry)
                     Text(stringResource(R.string.history_detail_section_actions), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     if (entry.actions.isEmpty()) {
-                        Text(stringResource(R.string.history_no_actions), style = MaterialTheme.typography.bodyMedium)
+                        val entryReason = entry.reason
+                        if (entryReason != null) {
+                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(stringResource(R.string.history_detail_reason, stringResource(entryReason.explanationRes)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                    Text(stringResource(R.string.history_detail_fix, stringResource(entryReason.fixRes)), style = MaterialTheme.typography.bodySmall)
+                                    val technical = listOfNotNull(entryReason.name, entry.detail).joinToString(" · ")
+                                    Text(stringResource(R.string.history_detail_technical, technical), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        } else {
+                            Text(stringResource(R.string.history_no_actions), style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
                     entry.actions.forEachIndexed { i, action -> ActionDetailCard(action, i + 1) }
                     Text(
@@ -101,14 +113,21 @@ private fun formatDuration(ms: Long): String =
 private fun OverviewSection(entry: ExecutionHistoryEntry) {
     val unknown = stringResource(R.string.history_detail_unknown)
     val triggerName = TriggerEvent.entries.firstOrNull { it.name == entry.trigger }
-        ?.let { stringResource(it.labelRes) } ?: entry.trigger
+        ?.let { stringResource(it.labelRes) }
+        ?: if (entry.trigger == "PENDING_FLOW") stringResource(R.string.history_trigger_pending_flow) else entry.trigger
     val triggerText = triggerName + (entry.triggerSourceIndex?.let { " · " + stringResource(R.string.trigger_source_index, it) } ?: "")
     val conditions = entry.conditionTypes.mapNotNull { name ->
         com.flowpilot.app.data.model.ConditionType.entries.firstOrNull { it.name == name }
     }.map { stringResource(it.labelRes) }
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(entry.ruleName.ifBlank { stringResource(R.string.history_untitled_rule) }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(
+                entry.ruleName.ifBlank {
+                    stringResource(if (entry.trigger == "PENDING_FLOW") R.string.history_deleted_rule else R.string.history_untitled_rule)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
             if (entry.startedAt != null) {
                 Text(stringResource(R.string.history_detail_started, formatTime(entry.startedAt)), style = MaterialTheme.typography.bodyMedium)
             } else {
@@ -155,6 +174,8 @@ private fun ActionDetailCard(action: ActionExecutionRecord, index: Int) {
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
                 )
                 val label = when {
+                    action.reason == ReasonCode.ALREADY_IN_STATE || action.resultCode == com.flowpilot.app.actions.ActionResultCode.ALREADY_IN_STATE ->
+                        stringResource(R.string.history_result_already_in_state)
                     action.isUnverifiedRequest() -> stringResource(R.string.history_result_unverified)
                     action.success -> stringResource(ExecutionStatus.SUCCESS.labelRes)
                     else -> stringResource(R.string.history_result_failed)
@@ -183,6 +204,11 @@ private fun ActionDetailCard(action: ActionExecutionRecord, index: Int) {
                 Text(stringResource(R.string.history_detail_technical, technical), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (!action.success) {
                 Text(stringResource(R.string.history_detail_no_reason), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                action.detail?.let {
+                    Text(stringResource(R.string.history_detail_technical, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else if (action.detail != null) {
+                Text(stringResource(R.string.history_detail_technical, action.detail), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             action.diagnostic?.let { d ->
                 Text(stringResource(d.reason.labelRes()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

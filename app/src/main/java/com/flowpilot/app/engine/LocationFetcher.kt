@@ -98,14 +98,10 @@ object LocationFetcher {
                 return@withContext freshLocation.latitude to freshLocation.longitude
             }
 
-            // Step 3: Fall back to best cached location if fresh request timed out
-            if (cachedLocation != null && isValidCachedLocation(cachedLocation, now)) {
-                Log.d(TAG, "Fresh fix timed out; falling back to valid cached location")
-                return@withContext cachedLocation.latitude to cachedLocation.longitude
-            }
-
             Log.w(TAG, "Could not obtain any location fix")
             null
+        } catch (ce: kotlinx.coroutines.CancellationException) {
+            throw ce
         } catch (_: SecurityException) {
             Log.e(TAG, "Security error while accessing location")
             null

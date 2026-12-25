@@ -41,6 +41,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import com.flowpilot.app.data.model.AutomationPreset
 import com.flowpilot.app.ui.components.PresetsBottomSheet
+import com.flowpilot.app.engine.AutomationService
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -87,9 +88,11 @@ fun HomeScreen(
     bottomBar: @Composable () -> Unit,
 ) {
     val rules by vm.automations.collectAsState()
+    val rulesLoadFailed by vm.rulesLoadFailed.collectAsState()
     val engine by vm.engineRunning.collectAsState()
     val engineEnabled by vm.engineEnabled.collectAsState()
     val engineFailure by vm.engineFailure.collectAsState()
+    val engineFailureState by vm.engineFailureState.collectAsState()
     val geofenceDiagnostics by vm.geofenceDiagnostics.collectAsState()
     val updateAvailable by vm.updateAvailable.collectAsState()
     val updateBannerDismissed by vm.updateBannerDismissed.collectAsState()
@@ -276,6 +279,32 @@ fun HomeScreen(
                 .padding(horizontal = 20.dp)
         ) {
             // Hero Status Card for Automation Engine
+            if (rulesLoadFailed) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 12.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.home_rules_load_error_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                        Text(
+                            stringResource(R.string.home_rules_load_error_body),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    }
+                }
+            }
             val availableUpdate = updateAvailable
             if (availableUpdate != null && !updateBannerDismissed) {
                 UpdateBanner(
@@ -314,8 +343,10 @@ fun HomeScreen(
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
+                        val pollFailure = engineFailureState as? AutomationService.EngineFailure.Poll
                         Text(
                             stringResource(when {
+                                pollFailure != null -> R.string.notif_engine_poll_failure_title
                                 engineFailure -> R.string.notif_engine_failure_title
                                 engine -> R.string.home_engine_active
                                 engineEnabled -> R.string.engine_not_running
@@ -326,6 +357,7 @@ fun HomeScreen(
                         )
                         val activeCount = rules.count { it.rule.enabled }
                         val subtitleText = when {
+                            pollFailure != null -> stringResource(R.string.notif_engine_poll_failure_text, pollFailure.pollName, pollFailure.errorClass)
                             engineFailure -> stringResource(R.string.notif_engine_failure_text)
                             engineEnabled && !engine -> stringResource(R.string.engine_not_running)
                             !engine -> stringResource(R.string.home_engine_paused_desc)

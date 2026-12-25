@@ -37,11 +37,13 @@ enum class ReasonCode(val description: String) {
     NO_EXECUTOR("No executor is registered for this action type."),
     FAILED_BEFORE_DISPATCH("The run failed before any action was dispatched."),
     REQUEST_UNVERIFIED("Android accepted the request but the result cannot be read back."),
+    ALREADY_IN_STATE("The target was already in the requested state, so no change was needed."),
+    UNSUPPORTED_ACTION("The requested action is not supported by this executor or target."),
     UNKNOWN("The executor reported failure without any diagnostic information."),
     ;
 
-    /** True when the code describes an unverified-but-accepted request rather than a failure. */
-    val isInformational: Boolean get() = this == REQUEST_UNVERIFIED
+    /** True when the code describes an informational outcome rather than a failure. */
+    val isInformational: Boolean get() = this == REQUEST_UNVERIFIED || this == ALREADY_IN_STATE
 
     companion object {
         fun fromName(name: String?): ReasonCode? = name?.let { n -> entries.firstOrNull { it.name == n } }
@@ -85,6 +87,7 @@ enum class ReasonCode(val description: String) {
 
         /** Derives a code from legacy-compatible result metadata; null for plain success. */
         fun derive(success: Boolean, resultCode: ActionResultCode?, diagnostic: ActionDiagnosticReason?): ReasonCode? = when {
+            success && resultCode == ActionResultCode.ALREADY_IN_STATE -> ALREADY_IN_STATE
             success && resultCode == ActionResultCode.REQUEST_UNVERIFIED -> REQUEST_UNVERIFIED
             success -> null
             diagnostic != null -> fromDiagnostic(diagnostic)

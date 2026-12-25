@@ -19,8 +19,8 @@ class VibrationExecutor(
     override val supportedTypes = setOf(ActionType.VIBRATE)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.VIBRATE) return ActionResult(false, "Unsupported action for vibration")
-        if (!hasVibrator()) return ActionResult(false, "This device has no vibrator")
+        if (action != ActionType.VIBRATE) return ActionResult(false, "Unsupported action for vibration", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
+        if (!hasVibrator()) return ActionResult(false, "This device has no vibrator", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
         val duration = parameters.vibrationDurationMs.coerceIn(80, 800).toLong()
         val amplitude = parameters.vibrationAmplitude.coerceIn(1, 255)
         return try {
@@ -39,7 +39,7 @@ class VibrationExecutor(
             play(effect)
             ActionResult(true, "Vibration played")
         } catch (t: Throwable) {
-            ActionResult(false, t.message ?: t.javaClass.simpleName)
+            ActionResult(false, "Failed to play vibration", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

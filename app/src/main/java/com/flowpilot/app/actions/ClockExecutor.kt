@@ -33,7 +33,7 @@ class ClockExecutor(
         return when (action) {
             ActionType.CREATE_ALARM -> createAlarm(parameters)
             ActionType.START_TIMER -> startTimer(parameters)
-            else -> ActionResult(false, "Unsupported action for Clock")
+            else -> ActionResult(false, "Unsupported action for Clock", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
     }
 
@@ -66,8 +66,8 @@ class ClockExecutor(
             ActionResult(true, "Alarm request sent; scheduling not verified", ActionResultCode.REQUEST_UNVERIFIED)
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, "No Clock application available to handle alarm creation", diagnostic = ActionDiagnostic(ActionDiagnosticReason.HANDLER_UNAVAILABLE))
-        } catch (_: Throwable) {
-            ActionResult(false, "Unable to send alarm request")
+        } catch (t: Throwable) {
+            ActionResult(false, "Unable to send alarm request", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 
@@ -96,8 +96,8 @@ class ClockExecutor(
             ActionResult(true, "Timer request sent; scheduling not verified", ActionResultCode.REQUEST_UNVERIFIED)
         } catch (_: ActivityNotFoundException) {
             ActionResult(false, "No Clock application available to handle timer start", diagnostic = ActionDiagnostic(ActionDiagnosticReason.HANDLER_UNAVAILABLE))
-        } catch (_: Throwable) {
-            ActionResult(false, "Unable to send timer request")
+        } catch (t: Throwable) {
+            ActionResult(false, "Unable to send timer request", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 }

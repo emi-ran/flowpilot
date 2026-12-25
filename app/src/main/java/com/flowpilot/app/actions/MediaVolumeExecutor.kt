@@ -24,7 +24,7 @@ class MediaVolumeExecutor(
             ActionType.SET_MEDIA_VOLUME -> Triple(AudioManager.STREAM_MUSIC, parameters.mediaVolumePercent, "Media")
             ActionType.SET_NOTIFICATION_VOLUME -> Triple(AudioManager.STREAM_NOTIFICATION, parameters.notificationVolumePercent, "Notification")
             ActionType.SET_ALARM_VOLUME -> Triple(AudioManager.STREAM_ALARM, parameters.alarmVolumePercent, "Alarm")
-            else -> return ActionResult(false, "Unsupported action for volume")
+            else -> return ActionResult(false, "Unsupported action for volume", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
         return try {
             val max = maxVolume(stream)
@@ -32,14 +32,14 @@ class MediaVolumeExecutor(
             if (max <= 0 || min !in 0..max) return ActionResult(false, "$name volume is unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
             val requestedPercent = percent.coerceIn(0, 100)
             val requested = (max * requestedPercent / 100f).roundToInt()
-            if (requested < min) return ActionResult(false, "$name volume is below the device minimum", diagnostic = ActionDiagnostic(ActionDiagnosticReason.VOLUME_BELOW_MINIMUM))
+            if (requested < min) return ActionResult(false, "$name volume is below the device minimum", diagnostic = ActionDiagnostic(ActionDiagnosticReason.VOLUME_BELOW_MINIMUM), detail = "requested=$requested, min=$min, max=$max")
             // Loop guard: volume changes can flip the ringer mode or Do Not Disturb.
             OwnSoundChangeGuard.markOwnChange()
             try { setVolume(stream, requested) } finally { OwnSoundChangeGuard.markOwnChange() }
             val actual = currentVolume(stream)
-            if (actual !in min..max) return ActionResult(false, "$name volume is unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
-            if (actual != requested) return ActionResult(false, "$name volume change was blocked or limited", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH))
-            ActionResult(true, "$name volume set to $requestedPercent%")
+            if (actual !in min..max) return ActionResult(false, "$name volume is unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE), detail = "requested=$requested, observed=$actual, min=$min, max=$max")
+            if (actual != requested) return ActionResult(false, "$name volume change was blocked or limited", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "requested=$requested, observed=$actual, min=$min, max=$max")
+            ActionResult(true, "$name volume set to $requestedPercent%", detail = "requested=$requested, observed=$actual, max=$max")
         } catch (_: SecurityException) {
             ActionResult(false, "$name volume change requires system permission or Do Not Disturb access", ActionResultCode.PERMISSION_REQUIRED, diagnostic = ActionDiagnostic(ActionDiagnosticReason.VOLUME_PERMISSION_REQUIRED))
         } catch (_: Exception) {

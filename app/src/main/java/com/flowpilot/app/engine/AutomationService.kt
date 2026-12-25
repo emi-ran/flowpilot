@@ -124,6 +124,12 @@ class AutomationService : Service() {
                 }
             },
             onFailure = { if (activeService === this) reportStartupFailure(this) },
+            onPollFailure = { pollName, errorClass ->
+                if (activeService === this) reportPollFailure(this, pollName, errorClass)
+            },
+            onPollRecovered = { pollName ->
+                if (activeService === this) clearPollFailure(this, pollName)
+            },
         ).also { engine = it }
         current.start()
     }
@@ -192,6 +198,11 @@ class AutomationService : Service() {
             .build()
     }
 
+    sealed interface EngineFailure {
+        data object Startup : EngineFailure
+        data class Poll(val pollName: String, val errorClass: String) : EngineFailure
+    }
+
     companion object {
         private val controlMutex = Mutex()
         private val eventExecutionAuthorization = EventExecutionAuthorization()
@@ -201,18 +212,48 @@ class AutomationService : Service() {
         val running = mutableRunning.asStateFlow()
         private val mutableFailure = MutableStateFlow(false)
         val failure = mutableFailure.asStateFlow()
+        private val mutableFailureState = MutableStateFlow<EngineFailure?>(null)
+        val failureState = mutableFailureState.asStateFlow()
+
+        internal fun parseStoredFailure(raw: String?): EngineFailure? {
+            if (raw.isNullOrBlank()) return null
+            val match = Regex("""^poll failed:\s*([^\s(]+)\s*\(([^)]+)\)$""").matchEntire(raw.trim())
+            return if (match != null) EngineFailure.Poll(match.groupValues[1], match.groupValues[2])
+            else EngineFailure.Startup
+        }
 
         @Synchronized
         fun loadFailure(context: Context) {
-            mutableFailure.value = context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE)
-                .contains(STARTUP_FAILURE_KEY)
+            val state = parseStoredFailure(
+                context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).getString(STARTUP_FAILURE_KEY, null),
+            )
+            mutableFailureState.value = state
+            mutableFailure.value = state != null
         }
 
         @Synchronized
         private fun clearFailure(context: Context) {
             context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE)
                 .edit().remove(STARTUP_FAILURE_KEY).apply()
+            mutableFailureState.value = null
             mutableFailure.value = false
+        }
+
+        @Synchronized
+        fun clearPollFailure(context: Context, pollName: String) {
+            val current = mutableFailureState.value ?: parseStoredFailure(
+                context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).getString(STARTUP_FAILURE_KEY, null),
+            )
+            if (current is EngineFailure.Poll && current.pollName == pollName) {
+                clearFailure(context)
+                try {
+                    (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+                        ?.cancel(FAILURE_NOTIF_ID)
+                } catch (_: Exception) {
+                    Log.w("AutomationService", "Failure notification cancellation unavailable")
+                }
+                com.flowpilot.app.widget.FlowPilotWidgetProvider.updateAllWidgets(context)
+            }
         }
 
         suspend fun setEnabled(context: Context, enabled: Boolean) = control(context) {
@@ -323,7 +364,48 @@ class AutomationService : Service() {
         }
 
         @Synchronized
+        fun reportPollFailure(context: Context, pollName: String, errorClass: String) {
+            mutableFailureState.value = EngineFailure.Poll(pollName, errorClass)
+            mutableFailure.value = true
+            try {
+                context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE)
+                    .edit().putString(STARTUP_FAILURE_KEY, "poll failed: $pollName ($errorClass)").apply()
+            } catch (_: Exception) {
+                Log.w("AutomationService", "Failure status persistence unavailable")
+            }
+            com.flowpilot.app.widget.FlowPilotWidgetProvider.updateAllWidgets(context)
+            try {
+                ensureFailureChannel(context)
+                val localeContext = context.selectedLocaleContext()
+                val openIntent = Intent(context, MainActivity::class.java)
+                val pendingIntent = PendingIntent.getActivity(
+                    context, 1, openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Notification.Builder(context, FAILURE_CHANNEL_ID)
+                } else {
+                    @Suppress("DEPRECATION")
+                    Notification.Builder(context)
+                }
+                val notification = builder
+                    .setContentTitle(localeContext.getString(R.string.notif_engine_poll_failure_title))
+                    .setContentText(localeContext.getString(R.string.notif_engine_poll_failure_text, pollName, errorClass))
+                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setContentIntent(pendingIntent)
+                    .setAutoCancel(true)
+                    .setCategory(Notification.CATEGORY_ERROR)
+                    .build()
+                (context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)
+                    ?.notify(FAILURE_NOTIF_ID, notification)
+            } catch (_: Exception) {
+                Log.w("AutomationService", "Failure notification unavailable")
+            }
+        }
+
+        @Synchronized
         fun reportStartupFailure(context: Context) {
+            mutableFailureState.value = EngineFailure.Startup
             mutableFailure.value = true
             try {
                 context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE)
@@ -392,10 +474,13 @@ class AutomationService : Service() {
                 ensureFailureChannel(context)
             }
 
-            val hasFailure = mutableFailure.value ||
-                context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).contains(STARTUP_FAILURE_KEY)
-            if (hasFailure) {
-                reportStartupFailure(context)
+            val state = mutableFailureState.value ?: parseStoredFailure(
+                context.getSharedPreferences(STATUS_PREFS, Context.MODE_PRIVATE).getString(STARTUP_FAILURE_KEY, null),
+            )
+            when (state) {
+                is EngineFailure.Poll -> reportPollFailure(context, state.pollName, state.errorClass)
+                is EngineFailure.Startup -> reportStartupFailure(context)
+                null -> Unit
             }
 
             com.flowpilot.app.widget.FlowPilotWidgetProvider.updateAllWidgets(context)

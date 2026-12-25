@@ -90,6 +90,39 @@ class EngineStabilityTest {
     }
 
     @Test
+    fun pollRecoveryFiresOnlyAfterThresholdReached() = runBlocking<Unit> {
+        val failures = PollFailureTracker(threshold = 2)
+        val recovered = mutableListOf<String>()
+        var fail = true
+        suspend fun run() = runIsolatedPolls(
+            polls = listOf(pollStep("pendingFlows") { if (fail) error("boom") }),
+            failures = failures,
+            onFailure = { _, _, _ -> },
+            onRecovered = { recovered += it },
+        )
+        run()
+        fail = false
+        run()
+        assertThat(recovered).isEmpty()
+        fail = true
+        run()
+        run()
+        fail = false
+        run()
+        run()
+        assertThat(recovered).containsExactly("pendingFlows")
+    }
+
+    @Test
+    fun parseStoredFailureDistinguishesPollAndStartup() {
+        assertThat(AutomationService.parseStoredFailure(null)).isNull()
+        assertThat(AutomationService.parseStoredFailure("startup failed"))
+            .isEqualTo(AutomationService.EngineFailure.Startup)
+        assertThat(AutomationService.parseStoredFailure("poll failed: pendingFlows (IOException)"))
+            .isEqualTo(AutomationService.EngineFailure.Poll("pendingFlows", "IOException"))
+    }
+
+    @Test
     fun pollCancellationIsRethrownAndStopsRemainingPolls() = runBlocking<Unit> {
         val ran = mutableListOf<String>()
         assertThrows(CancellationException::class.java) {

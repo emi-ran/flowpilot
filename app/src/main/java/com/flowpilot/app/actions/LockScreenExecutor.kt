@@ -34,7 +34,7 @@ class LockScreenExecutor(
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
         if (action != ActionType.LOCK_SCREEN) {
-            return ActionResult(false, "Unsupported action for LockScreenExecutor")
+            return ActionResult(false, "Unsupported action for LockScreenExecutor", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!shizukuShell.isShizukuRunning()) {
@@ -50,9 +50,9 @@ class LockScreenExecutor(
         }
 
         return when (awaitScreenInteractive()) {
-            false -> ActionResult(true, "Screen locked")
-            true -> ActionResult(false, "Failed to lock screen: screen is still interactive", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH))
-            null -> ActionResult(true, "Screen lock command accepted (completion not verified)")
+            false -> ActionResult(true, "Screen locked", detail = "interactive=false")
+            true -> ActionResult(false, "Failed to lock screen: screen is still interactive", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "interactive=true")
+            null -> ActionResult(true, "Screen lock command accepted (completion not verified)", detail = "interactive=unknown")
         }
     }
 

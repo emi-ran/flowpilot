@@ -45,26 +45,26 @@ class TtsExecutor(
     }
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.SPEAK_TEXT) return ActionResult(false, "Unsupported action for TTS")
-        parameters.ttsTemplateError?.let { return ActionResult(false, it) }
+        if (action != ActionType.SPEAK_TEXT) return ActionResult(false, "Unsupported action for TTS", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
+        parameters.ttsTemplateError?.let { return ActionResult(false, it, diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT)) }
         val fileName = parameters.ttsAudioFileName
         if (fileName.isBlank()) {
-            return ActionResult(false, "TTS audio cache missing or not generated")
+            return ActionResult(false, "TTS audio cache missing or not generated", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
         }
         val file = ttsManager.getCacheFile(fileName)
-            ?: return ActionResult(false, "TTS cache filename is invalid or unsafe")
+            ?: return ActionResult(false, "TTS cache filename is invalid or unsafe", diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT))
         if (!file.exists() || file.length() == 0L) {
-            return ActionResult(false, "TTS cached audio file is missing or empty")
+            return ActionResult(false, "TTS cached audio file is missing or empty", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
         }
 
         return try {
             if ((playFile ?: ::play)(file)) {
                 ActionResult(true, "TTS audio played from offline cache")
             } else {
-                ActionResult(false, "TTS audio playback failed")
+                ActionResult(false, "TTS audio playback failed", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED)
             }
-        } catch (_: Throwable) {
-            ActionResult(false, "TTS audio playback failed")
+        } catch (t: Throwable) {
+            ActionResult(false, "TTS audio playback failed", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 
@@ -83,29 +83,29 @@ class TtsExecutor(
         action: ActionType,
         parameters: ActionParameters,
     ): ActionResult {
-        if (action != ActionType.SPEAK_TEXT) return ActionResult(false, "Unsupported action for TTS")
-        parameters.ttsTemplateError?.let { return ActionResult(false, it) }
+        if (action != ActionType.SPEAK_TEXT) return ActionResult(false, "Unsupported action for TTS", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
+        parameters.ttsTemplateError?.let { return ActionResult(false, it, diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT)) }
         if (parameters.ttsText.isBlank()) return execute(action, parameters)
         if (parameters.ttsText.length > MAX_TTS_TEXT_LENGTH) {
-            return ActionResult(false, "TTS text exceeds $MAX_TTS_TEXT_LENGTH characters")
+            return ActionResult(false, "TTS text exceeds $MAX_TTS_TEXT_LENGTH characters", diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT))
         }
 
         val file = ttsManager.ensureSpeech(
             text = parameters.ttsText,
             voiceName = parameters.ttsVoiceName,
             rate = parameters.ttsSpeechRate,
-        ) ?: return ActionResult(false, "TTS audio synthesis failed")
+        ) ?: return ActionResult(false, "TTS audio synthesis failed", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED)
 
         return try {
             if (playCacheFile(file)) {
                 ActionResult(true, "TTS audio played from offline cache")
             } else {
-                ActionResult(false, "TTS audio playback failed")
+                ActionResult(false, "TTS audio playback failed", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED)
             }
         } catch (ce: CancellationException) {
             throw ce
-        } catch (_: Throwable) {
-            ActionResult(false, "TTS audio playback failed")
+        } catch (t: Throwable) {
+            ActionResult(false, "TTS audio playback failed", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

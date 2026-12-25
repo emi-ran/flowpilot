@@ -122,6 +122,38 @@ class ManualRuleRunnerAuthorizationTest {
         assertThat(repository.automations.first().any { it.id == unsavedDraft.id }).isFalse()
     }
 
+    @Test
+    fun unavailableBranchState_recordsFailureHistoryWithSpecificReason() = runTest {
+        val rule = Automation(
+            id = "branch-unavailable",
+            name = "Branch Unavailable",
+            triggerEvent = TriggerEvent.CHARGER_CONNECTED,
+            action = ActionType.SHOW_NOTIFICATION,
+            actions = listOf(ActionType.SHOW_NOTIFICATION),
+            createdAt = 0L,
+            flow = com.flowpilot.app.data.model.RuleFlow(
+                branch = com.flowpilot.app.data.model.ConditionNode.Group(
+                    children = listOf(
+                        com.flowpilot.app.data.model.ConditionNode.Leaf(
+                            com.flowpilot.app.data.model.RuleCondition(com.flowpilot.app.data.model.ConditionType.DND_ON),
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val result = runner.run(rule, "en")
+
+        assertThat(result.successCount).isEqualTo(0)
+        assertThat(result.failureCount).isEqualTo(1)
+        assertThat(result.failureMessages).containsExactly("Branch state unavailable")
+        val entry = repository.executionHistory.first().first { it.ruleId == rule.id }
+        assertThat(entry.trigger).isEqualTo("MANUAL")
+        assertThat(entry.actions).isEmpty()
+        assertThat(entry.reasonCode).isEqualTo("STATE_UNAVAILABLE")
+        assertThat(entry.detail).isEqualTo("branch=stateUnavailable")
+    }
+
     private suspend fun addRule(id: String): Automation = repository.add(
         id = id,
         name = "Rule $id",

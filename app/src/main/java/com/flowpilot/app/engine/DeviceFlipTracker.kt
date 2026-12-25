@@ -154,6 +154,8 @@ class DeviceFlipTracker(
         if (anyRegistered) {
             registered = true
             Log.i(TAG, "DeviceFlipTracker registered sensors (SENSOR_DELAY_NORMAL)")
+        } else {
+            Log.w(TAG, "DeviceFlipTracker failed to register sensors (SENSOR_DELAY_NORMAL)")
         }
     }
 

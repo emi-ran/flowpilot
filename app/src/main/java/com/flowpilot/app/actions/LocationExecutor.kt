@@ -35,7 +35,7 @@ class LocationExecutor(
         val (command, expectedEnabled, label) = when (action) {
             ActionType.LOCATION_ON -> Triple("cmd location set-location-enabled true", true, "on")
             ActionType.LOCATION_OFF -> Triple("cmd location set-location-enabled false", false, "off")
-            else -> return ActionResult(false, "Unsupported action for Location")
+            else -> return ActionResult(false, "Unsupported action for Location", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (enabledStateReader() == null) {
@@ -57,15 +57,16 @@ class LocationExecutor(
             val enabled = awaitExpectedState(expectedEnabled)
                 ?: return ActionResult(false, "Location state became unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
             if (enabled != expectedEnabled) {
-                return ActionResult(false, "Location state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH))
+                return ActionResult(false, "Location state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
             ActionResult(
                 true,
                 "Location turned $label",
                 if (expectedEnabled) ActionResultCode.STATE_ENABLED else ActionResultCode.STATE_DISABLED,
+                detail = "expected=$expectedEnabled, observed=$enabled",
             )
-        } catch (_: Throwable) {
-            ActionResult(false, "Location toggle error")
+        } catch (t: Throwable) {
+            ActionResult(false, "Location toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

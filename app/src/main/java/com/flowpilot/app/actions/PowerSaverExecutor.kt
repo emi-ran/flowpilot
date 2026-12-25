@@ -60,7 +60,7 @@ class PowerSaverExecutor(
         val target = when (action) {
             ActionType.BATTERY_SAVER_ON -> 1
             ActionType.BATTERY_SAVER_OFF -> 0
-            else -> return ActionResult(false, "Unsupported action for battery saver")
+            else -> return ActionResult(false, "Unsupported action for battery saver", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         // Primary method: Direct write via WRITE_SECURE_SETTINGS (ADB-granted).
@@ -69,12 +69,12 @@ class PowerSaverExecutor(
             return try {
                 val ok = settingsWriter(context.contentResolver, LOW_POWER_SETTING, target)
                 if (!ok) {
-                    ActionResult(false, "Failed to write battery saver setting")
+                    ActionResult(false, "Failed to write battery saver setting", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "target=$target")
                 } else {
                     verifyState(target)
                 }
-            } catch (_: Throwable) {
-                ActionResult(false, "Battery saver setting error")
+            } catch (t: Throwable) {
+                ActionResult(false, "Battery saver setting error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
             }
         }
 
@@ -88,8 +88,8 @@ class PowerSaverExecutor(
                 try { shell.run("settings put global $LOW_POWER_SETTING $target") } catch (_: Throwable) {}
                 // Exit codes are advisory; only the platform setting decides the result.
                 verifyState(target)
-            } catch (_: Throwable) {
-                ActionResult(false, "Battery saver command error")
+            } catch (t: Throwable) {
+                ActionResult(false, "Battery saver command error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
             }
         }
 
@@ -115,9 +115,10 @@ class PowerSaverExecutor(
                 false,
                 "Battery saver state mismatch: expected ${describe(target)} but read ${describe(observed)}",
                 diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH),
+                detail = "expected=$target, observed=$observed",
             )
         }
-        return ActionResult(true, "Battery saver ${describe(target)}")
+        return ActionResult(true, "Battery saver ${describe(target)}", detail = "expected=$target, observed=$observed")
     }
 
     private fun awaitState(target: Int): Int? {

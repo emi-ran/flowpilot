@@ -35,7 +35,7 @@ class WifiExecutor(
         val (command, expectedEnabled, label) = when (action) {
             ActionType.WIFI_ON -> Triple("svc wifi enable", true, "on")
             ActionType.WIFI_OFF -> Triple("svc wifi disable", false, "off")
-            else -> return ActionResult(false, "Unsupported action for Wi-Fi")
+            else -> return ActionResult(false, "Unsupported action for Wi-Fi", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (enabledStateReader() == null) {
@@ -57,11 +57,11 @@ class WifiExecutor(
             val enabled = awaitExpectedState(expectedEnabled)
                 ?: return ActionResult(false, "Wi-Fi state became unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
             if (enabled != expectedEnabled) {
-                return ActionResult(false, "Wi-Fi state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH))
+                return ActionResult(false, "Wi-Fi state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Wi-Fi turned $label")
-        } catch (_: Throwable) {
-            ActionResult(false, "Wi-Fi toggle error")
+            ActionResult(true, "Wi-Fi turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+        } catch (t: Throwable) {
+            ActionResult(false, "Wi-Fi toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

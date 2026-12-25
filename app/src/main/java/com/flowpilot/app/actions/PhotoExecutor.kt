@@ -92,7 +92,7 @@ class PhotoExecutor(
         runBlocking { executeAsync(action, parameters) }
 
     override suspend fun executeAsync(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.TAKE_PHOTO) return ActionResult(false, "Unsupported action for PhotoExecutor")
+        if (action != ActionType.TAKE_PHOTO) return ActionResult(false, "Unsupported action for PhotoExecutor", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         // One camera at a time: a second rule waits for the first photo to finish.
         return lock.withLock {
             withContext(dispatcher) { take(parameters.photoCamera, parameters.photoMethod, parameters.photoMirror) }

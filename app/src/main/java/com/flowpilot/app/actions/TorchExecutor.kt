@@ -47,14 +47,14 @@ class TorchExecutor(
             ActionType.TORCH_ON -> true
             ActionType.TORCH_OFF -> false
             ActionType.TORCH_TOGGLE -> null
-            else -> return ActionResult(false, "Unsupported action for Torch")
+            else -> return ActionResult(false, "Unsupported action for Torch", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         val cm = cameraManagerProvider(context)
-            ?: return ActionResult(false, "Camera service unavailable")
+            ?: return ActionResult(false, "Camera service unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
 
         val cameraId = defaultCameraFinder(cm)
-            ?: return ActionResult(false, "No camera with flash found on this device")
+            ?: return ActionResult(false, "No camera with flash found on this device", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
 
         // A never-observed state is treated as off so the first toggle always lights the torch.
         val enabled = targetState ?: !(torchStateStore.read(cameraId) ?: false)
@@ -64,8 +64,8 @@ class TorchExecutor(
             // Optimistic write: system callbacks correct it if the platform rejects the change.
             torchStateStore.write(cameraId, enabled)
             ActionResult(true, "Flashlight turned ${if (enabled) "on" else "off"}")
-        } catch (_: Throwable) {
-            ActionResult(false, "Failed to change flashlight state")
+        } catch (t: Throwable) {
+            ActionResult(false, "Failed to change flashlight state", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 }

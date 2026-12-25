@@ -197,7 +197,12 @@ data class ExecutionHistoryEntry(
     val durationMs: Long? = null,
     /** Condition type names (no values) the rule had at run time. */
     val conditionTypes: List<String> = emptyList(),
+    /** Optional [ReasonCode] name when the run failed without dispatching an action. */
+    val reasonCode: String? = null,
+    /** Optional sanitized, payload-free detail for entry-level failures. */
+    val detail: String? = null,
 ) {
+    val reason: ReasonCode? get() = ReasonCode.fromName(reasonCode)
     /** Normalize only legacy generated SMS snapshots, never today's rule name. */
     val normalizedRuleName: String
         get() = if ((trigger == TriggerEvent.SMS_RECEIVED.name || trigger == "MANUAL") &&
@@ -234,6 +239,8 @@ data class ExecutionHistoryEntry(
             conditionTypes = conditionTypes
                 .filter { name -> com.flowpilot.app.data.model.ConditionType.entries.any { it.name == name } }
                 .take(20),
+            reasonCode = ReasonCode.fromName(reasonCode)?.name,
+            detail = DiagnosticText.sanitize(detail),
         )
     }
 
@@ -249,6 +256,8 @@ data class ExecutionHistoryEntry(
             startedAt: Long? = null,
             durationMs: Long? = null,
             conditionTypes: List<String> = emptyList(),
+            reasonCode: String? = null,
+            detail: String? = null,
         ): ExecutionHistoryEntry {
             val successCount = actions.count { it.success }
             val failureCount = actions.count { !it.success }
@@ -265,6 +274,8 @@ data class ExecutionHistoryEntry(
                 startedAt = startedAt,
                 durationMs = durationMs,
                 conditionTypes = conditionTypes,
+                reasonCode = reasonCode,
+                detail = detail,
             )
             return entry.sanitized()
         }

@@ -128,6 +128,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val manualRunner = ManualRuleRunner(app, repository)
 
     val automations = MutableStateFlow<List<AutomationUI>>(emptyList())
+    val rulesLoadFailed = MutableStateFlow(false)
     val pendingFlows = repository.pendingFlows.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     fun cancelPendingFlow(id: String) { launchRulesWrite { repository.cancelPendingFlow(id) } }
 
@@ -155,6 +156,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val shizukuState = MutableStateFlow(ShizukuState.NOT_INSTALLED)
     val engineRunning = AutomationService.running
     val engineFailure = AutomationService.failure
+    val engineFailureState = AutomationService.failureState
     val engineEnabled = repository.isEngineEnabled
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val appLanguage: StateFlow<String> = repository.appLanguage
@@ -348,6 +350,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private fun observeRules() {
         viewModelScope.launch {
             repository.automations.collect { rules -> remapRules(rules) }
+        }
+        viewModelScope.launch {
+            repository.rulesLoadFailed.collect { failed -> rulesLoadFailed.value = failed }
         }
     }
 

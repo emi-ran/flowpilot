@@ -18,7 +18,7 @@ class CalendarExecutor(
     override val supportedTypes: Set<ActionType> = setOf(ActionType.CREATE_CALENDAR_EVENT)
 
     override fun execute(action: ActionType, parameters: ActionParameters): ActionResult {
-        if (action != ActionType.CREATE_CALENDAR_EVENT) return ActionResult(false, "Unsupported action for Calendar")
+        if (action != ActionType.CREATE_CALENDAR_EVENT) return ActionResult(false, "Unsupported action for Calendar", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         val configuredStart = parameters.calendarStartMillis
         val configuredEnd = parameters.calendarEndMillis
         if (!validConfiguredTimes(configuredStart, configuredEnd)) return invalidTime()

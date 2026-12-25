@@ -49,7 +49,7 @@ class MobileDataExecutor(
         val (command, expectedEnabled, label) = when (action) {
             ActionType.MOBILE_DATA_ON -> Triple("svc data enable", true, "on")
             ActionType.MOBILE_DATA_OFF -> Triple("svc data disable", false, "off")
-            else -> return ActionResult(false, "Unsupported action for Mobile Data")
+            else -> return ActionResult(false, "Unsupported action for Mobile Data", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
         if (!shell.isShizukuRunning()) {
@@ -70,11 +70,11 @@ class MobileDataExecutor(
                 return ActionResult(false, "Mobile Data state became unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
             }
             if (enabled != expectedEnabled) {
-                return ActionResult(false, "Mobile Data state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH))
+                return ActionResult(false, "Mobile Data state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Mobile Data turned $label")
-        } catch (_: Throwable) {
-            ActionResult(false, "Mobile Data toggle error")
+            ActionResult(true, "Mobile Data turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+        } catch (t: Throwable) {
+            ActionResult(false, "Mobile Data toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }
     }
 

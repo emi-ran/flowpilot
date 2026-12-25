@@ -97,6 +97,33 @@ class AutomationRepository(private val context: Context) {
         due
     }
 
+    /**
+     * Atomically verifies stored rules are readable before consuming due pending flows.
+     * Returns null without consuming anything when stored rules exist but cannot be decoded.
+     */
+    suspend fun consumeDueFlowsIfRulesReadable(now: Long): Pair<List<Automation>, List<PendingFlow>>? = withStateLock {
+        var result: Pair<List<Automation>, List<PendingFlow>>? = null
+        context.dataStore.edit { prefs ->
+            val raw = prefs[key]
+            val rules = if (raw == null) {
+                emptyList()
+            } else {
+                try {
+                    RulesCache.decoded(raw, ::decodeRules)
+                } catch (_: Exception) {
+                    return@edit
+                }
+            }
+            val pending = decodePendingFlows(prefs[pendingFlowKey])
+            val due = pending.filter { it.dueAt <= now }
+            if (due.isNotEmpty()) {
+                prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, pending.filter { it.dueAt > now })
+            }
+            result = rules to due
+        }
+        result
+    }
+
     data class ExecutionReservation(
         val rule: Automation,
         val revision: Long,
@@ -263,6 +290,17 @@ class AutomationRepository(private val context: Context) {
                 }
             }
         } ?: emptyList()
+    }
+
+    /** True when stored rules exist but cannot be decoded. Never modifies or overwrites stored data. */
+    val rulesLoadFailed: Flow<Boolean> = context.dataStore.data.map { prefs ->
+        val raw = prefs[key] ?: return@map false
+        try {
+            RulesCache.decoded(raw, ::decodeRules)
+            false
+        } catch (_: Exception) {
+            true
+        }
     }
 
     val executionHistory: Flow<List<ExecutionHistoryEntry>> = context.dataStore.data.map { prefs ->
