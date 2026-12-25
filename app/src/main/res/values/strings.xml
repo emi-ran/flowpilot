@@ -1350,6 +1350,8 @@
     <string name="history_fix_shizuku_permission_missing">Grant FlowPilot access in the Shizuku app.</string>
     <string name="history_reason_execution_revoked">The run was stopped before this action because the rule changed, was disabled or was deleted.</string>
     <string name="history_fix_execution_revoked">Re-run after saving the rule; avoid editing a rule while it is running.</string>
+    <string name="history_reason_event_values_crypto_failed">The event values needed after the wait could not be protected or unlocked, so this flow did not run.</string>
+    <string name="history_fix_event_values_crypto_failed">Check device lock/security state and trigger the rule again. No event text was saved.</string>
     <string name="history_reason_cancelled">The run was cancelled before this action finished.</string>
     <string name="history_fix_cancelled">Keep the automation service running until the rule finishes.</string>
     <string name="history_reason_target_app_unavailable">The target app is not installed or cannot be opened.</string>

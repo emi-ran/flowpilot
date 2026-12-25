@@ -43,7 +43,17 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(na
 class AutomationRepository(private val context: Context) {
 
     @Serializable
-    data class PendingFlow(val id: String, val revision: Long, val dueAt: Long, val triggerIndex: Int = 0)
+    data class PendingFlow(
+        val id: String,
+        val revision: Long,
+        val dueAt: Long,
+        val triggerIndex: Int = 0,
+        /** AES-GCM encrypted [PendingEventValues], or null when no event values are needed. */
+        val eventValuesCiphertext: String? = null,
+    ) {
+        override fun toString(): String =
+            "PendingFlow(id=$id, revision=$revision, dueAt=$dueAt, triggerIndex=$triggerIndex, hasEventValues=${!eventValuesCiphertext.isNullOrEmpty()})"
+    }
 
     private val pendingFlowKey = stringPreferencesKey("pending_rule_flows")
     private val pendingFlowSerializer = ListSerializer(PendingFlow.serializer())
@@ -65,8 +75,18 @@ class AutomationRepository(private val context: Context) {
         try { decodePendingFlows(context.dataStore.data.first()[pendingFlowKey]).isNotEmpty() }
         catch (_: Exception) { true }
 
-    /** Only identifiers, revision and deadline are persisted; event payload is never stored. */
-    suspend fun enqueueFlow(id: String, revision: Long, dueAt: Long, restart: Boolean, triggerIndex: Int) = withStateLock {
+    /**
+     * Persists a waiting flow entry. Only encrypted event values referenced by actions after the
+     * wait may be stored in [eventValuesCiphertext]; plaintext event payloads are never stored.
+     */
+    suspend fun enqueueFlow(
+        id: String,
+        revision: Long,
+        dueAt: Long,
+        restart: Boolean,
+        triggerIndex: Int,
+        eventValuesCiphertext: String? = null,
+    ) = withStateLock {
         context.dataStore.edit { prefs ->
             val stored = loadRulesForWrite(prefs)?.firstOrNull { it.id == id }
             if (stored?.enabled != true || stored.executionRevision != revision || stored.isCoolingDown(System.currentTimeMillis())) return@edit
@@ -74,7 +94,8 @@ class AutomationRepository(private val context: Context) {
                 item.id != id || item.revision == revision
             }
             if (!restart && pending.any { it.id == id }) return@edit
-            prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, pending.filterNot { it.id == id } + PendingFlow(id, revision, dueAt, triggerIndex))
+            val entry = PendingFlow(id, revision, dueAt, triggerIndex, eventValuesCiphertext)
+            prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, pending.filterNot { it.id == id } + entry)
         }
         EngineWake.wake()
     }
@@ -823,6 +844,7 @@ class AutomationRepository(private val context: Context) {
                 } else it.withEncryptedSecrets()
             }
             prefs[key] = json.encodeToString(listSerializer, updated)
+            purgeStalePendingEventValues(prefs, updated)
         }
         }
         cleanupOrphanTtsFiles()
@@ -955,6 +977,7 @@ class AutomationRepository(private val context: Context) {
                 base.withEncryptedSecrets()
             }
             prefs[key] = json.encodeToString(listSerializer, updated)
+            purgeStalePendingEventValues(prefs, updated)
         }
         }
         notifyWidgets()
@@ -967,6 +990,7 @@ class AutomationRepository(private val context: Context) {
             val current = loadRulesForWrite(prefs) ?: return@editRules
             val updated = current.filterNot { it.id == id }.map { it.withEncryptedSecrets() }
             prefs[key] = json.encodeToString(listSerializer, updated)
+            purgeStalePendingEventValues(prefs, updated)
         }
         }
         cleanupOrphanTtsFiles()
@@ -982,6 +1006,7 @@ class AutomationRepository(private val context: Context) {
             val current = loadRulesForWrite(prefs) ?: return@editRules
             val updated = current.filterNot { it.id in ids }.map { it.withEncryptedSecrets() }
             prefs[key] = json.encodeToString(listSerializer, updated)
+            purgeStalePendingEventValues(prefs, updated)
         }
         }
         cleanupOrphanTtsFiles()
@@ -1065,6 +1090,7 @@ class AutomationRepository(private val context: Context) {
                 }
             }
             prefs[key] = json.encodeToString(listSerializer, finalRules)
+            purgeStalePendingEventValues(prefs, finalRules)
         }
         }
         } catch (error: Throwable) {
@@ -1090,6 +1116,7 @@ class AutomationRepository(private val context: Context) {
                 )).withEncryptedSecrets()
             }
             prefs[key] = json.encodeToString(listSerializer, encrypted)
+            purgeStalePendingEventValues(prefs, encrypted)
         }
         }
         cleanupOrphanTtsFiles()
@@ -1169,6 +1196,36 @@ class AutomationRepository(private val context: Context) {
         executionLeaseToken = "",
         executionLeaseExpiresAt = 0L,
     )
+
+    /**
+     * Immediately removes encrypted event value blobs for pending flows whose rule was deleted,
+     * disabled, replaced, or changed revision, while keeping metadata-only entries so the engine
+     * can still record the existing `EXECUTION_REVOKED` dropped-flow history entry at deadline.
+     */
+    private fun purgeStalePendingEventValues(prefs: MutablePreferences, rules: List<Automation>) {
+        val raw = prefs[pendingFlowKey] ?: return
+        val pending = try {
+            decodePendingFlows(raw)
+        } catch (_: Exception) {
+            prefs.remove(pendingFlowKey)
+            return
+        }
+        val byId = rules.associateBy { it.id }
+        var changed = false
+        val cleaned = pending.map { item ->
+            val rule = byId[item.id]
+            val stillValid = rule != null && rule.enabled && rule.executionRevision == item.revision
+            if (!stillValid && item.eventValuesCiphertext != null) {
+                changed = true
+                item.copy(eventValuesCiphertext = null)
+            } else {
+                item
+            }
+        }
+        if (changed) {
+            prefs[pendingFlowKey] = json.encodeToString(pendingFlowSerializer, cleaned)
+        }
+    }
 
     private fun requireUniqueIds(rules: List<Automation>) {
         require(rules.map { it.id }.toSet().size == rules.size) { "Duplicate automation ID" }

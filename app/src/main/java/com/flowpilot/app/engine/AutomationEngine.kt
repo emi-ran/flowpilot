@@ -14,6 +14,7 @@ import com.flowpilot.app.actions.TemplateDiagnostics
 import com.flowpilot.app.actions.ActionTemplateDiagnostic
 import com.flowpilot.app.actions.TemplateRenderer
 import com.flowpilot.app.data.AutomationRepository
+import com.flowpilot.app.data.PendingEventValues
 import com.flowpilot.app.data.model.ActionExecutionRecord
 import com.flowpilot.app.data.model.ExecutionHistoryEntry
 import com.flowpilot.app.data.model.TriggerEvent
@@ -1257,7 +1258,38 @@ class AutomationEngine(
             val flow = candidate.flow
             val dueAt = flow?.waitDueAt(System.currentTimeMillis())
             if (flow != null && dueAt != null) {
-                suspend fun enqueue() = repository.enqueueFlow(candidate.id, candidate.executionRevision, dueAt, flow.restart, candidate.matchedTriggerIndex)
+                val captured = PendingEventValues.capture(candidate, eventContext)
+                suspend fun enqueue() {
+                    val ciphertext = if (captured != null) {
+                        try {
+                            withContext(Dispatchers.IO) { PendingEventValues.encrypt(captured) }
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (_: Exception) {
+                            repository.appendHistory(
+                                ExecutionHistoryEntry.create(
+                                    ruleId = candidate.id,
+                                    ruleName = candidate.normalizedName,
+                                    trigger = candidate.triggerEvent.name,
+                                    triggerSourceIndex = candidate.matchedTriggerIndex + 1,
+                                    timestamp = System.currentTimeMillis(),
+                                    actions = emptyList(),
+                                    reasonCode = ReasonCode.EVENT_VALUES_CRYPTO_FAILED.name,
+                                    detail = "pendingFlow=dropped, reason=event_values_encrypt_failed",
+                                ),
+                            )
+                            return
+                        }
+                    } else null
+                    repository.enqueueFlow(
+                        id = candidate.id,
+                        revision = candidate.executionRevision,
+                        dueAt = dueAt,
+                        restart = flow.restart,
+                        triggerIndex = candidate.matchedTriggerIndex,
+                        eventValuesCiphertext = ciphertext,
+                    )
+                }
                 if (eventAuthorization != null) AutomationService.executeIfEventAuthorized(eventAuthorization) { enqueue() }
                 else enqueue()
                 continue
@@ -1298,7 +1330,32 @@ class AutomationEngine(
             val activeScope = executionScope ?: continue
             activeScope.launch {
                 ruleExecutionLocks.getOrPut(candidate.id) { Mutex() }.withLock {
-                    executeCandidate(candidate, TemplateContext(), null, null)
+                    val eventContext = if (entry.eventValuesCiphertext != null) {
+                        try {
+                            withContext(Dispatchers.IO) {
+                                PendingEventValues.decrypt(entry.eventValuesCiphertext).toTemplateContext()
+                            }
+                        } catch (ce: CancellationException) {
+                            throw ce
+                        } catch (_: Exception) {
+                            repository.appendHistory(
+                                ExecutionHistoryEntry.create(
+                                    ruleId = entry.id,
+                                    ruleName = candidate.normalizedName,
+                                    trigger = candidate.triggerEvent.name,
+                                    triggerSourceIndex = candidate.matchedTriggerIndex + 1,
+                                    timestamp = now,
+                                    actions = emptyList(),
+                                    reasonCode = ReasonCode.EVENT_VALUES_CRYPTO_FAILED.name,
+                                    detail = "pendingFlow=dropped, reason=event_values_decrypt_failed",
+                                ),
+                            )
+                            return@withLock
+                        }
+                    } else {
+                        TemplateContext()
+                    }
+                    executeCandidate(candidate, eventContext, null, null)
                 }
             }
         }
