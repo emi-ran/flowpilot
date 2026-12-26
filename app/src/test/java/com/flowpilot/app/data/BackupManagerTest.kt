@@ -1178,4 +1178,20 @@ class BackupManagerTest {
             assertThat(repository.automations.first()).isEqualTo(before)
         }
     }
+
+    @Test fun resolveShareFile_acceptsPlainFileNameAndRejectsTraversal() {
+        val shareDir = createTempDir(prefix = "share_dir_test")
+        try {
+            val valid = BackupManager.resolveShareFile(shareDir, "flowpilot_backup.json")
+            assertThat(valid.parentFile).isEqualTo(shareDir.canonicalFile)
+            assertThat(valid.name).isEqualTo("flowpilot_backup.json")
+
+            for (bad in listOf("", " ", ".", "..", "../secret.json", "..\\secret.json", "sub/file.json", "sub\\file.json")) {
+                assertThat(runCatching { BackupManager.resolveShareFile(shareDir, bad) }.exceptionOrNull())
+                    .isInstanceOf(IllegalArgumentException::class.java)
+            }
+        } finally {
+            shareDir.deleteRecursively()
+        }
+    }
 }

@@ -56,4 +56,11 @@ class JsonCommandCreateRuleTest {
         val outcome = JsonCommandExecution.execute(command(), "secret", { throw IllegalArgumentException("bad") }) { _, _ -> ActionResult(true, "") }
         assertThat(outcome.status).isEqualTo("invalid_command")
     }
+
+    @Test fun deeplyNestedInputIsRejectedBeforeRecursiveParsing() {
+        val depth = 80
+        val nested = "{\"a\":".repeat(depth) + "1" + "}".repeat(depth)
+        assertThat(JsonCommandParser.parse(nested))
+            .isEqualTo(JsonCommandParser.Result.Error(JsonCommandParser.ErrorReason.INVALID_SCHEMA, "root"))
+    }
 }

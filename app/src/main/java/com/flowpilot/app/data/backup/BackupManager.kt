@@ -512,9 +512,21 @@ object BackupManager {
         return Result.failure(IllegalArgumentException("Invalid JSON format for automations"))
     }
 
+    internal fun resolveShareFile(shareDir: File, fileName: String): File {
+        require(fileName.isNotBlank() && '/' !in fileName && '\\' !in fileName && fileName != "." && fileName != "..") {
+            "Invalid share file name"
+        }
+        val canonicalDir = shareDir.canonicalFile
+        val canonicalFile = File(canonicalDir, fileName).canonicalFile
+        require(canonicalFile.parentFile == canonicalDir) {
+            "Share file escapes share directory"
+        }
+        return canonicalFile
+    }
+
     fun prepareShareFile(context: Context, fileName: String, content: String): Uri {
         val shareDir = File(context.cacheDir, "shares").apply { mkdirs() }
-        val file = File(shareDir, fileName)
+        val file = resolveShareFile(shareDir, fileName)
         file.writeText(content, Charsets.UTF_8)
         return FileProvider.getUriForFile(
             context,

@@ -122,4 +122,18 @@ class EngineWakeTest {
             assertThat(needsWifiSsid(listOf(plain.copy(notificationBody = text)))).isTrue()
         }
     }
+
+    @Test fun locationForegroundServiceTypeRequiresFineOrCoarsePermission() {
+        val specialOnly = android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        val withLocation = specialOnly or android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+
+        assertThat(AutomationService.foregroundServiceTypes(hasBackgroundLocation = true, hasFineLocation = false, hasCoarseLocation = false))
+            .isEqualTo(specialOnly)
+        assertThat(AutomationService.foregroundServiceTypes(hasBackgroundLocation = true, hasFineLocation = true, hasCoarseLocation = false))
+            .isEqualTo(withLocation)
+        assertThat(AutomationService.foregroundServiceTypes(hasBackgroundLocation = true, hasFineLocation = false, hasCoarseLocation = true))
+            .isEqualTo(withLocation)
+        assertThat(AutomationService.foregroundServiceTypes(hasBackgroundLocation = false, hasFineLocation = true, hasCoarseLocation = true))
+            .isEqualTo(specialOnly)
+    }
 }

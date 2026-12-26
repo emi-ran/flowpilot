@@ -11,6 +11,7 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import com.flowpilot.app.data.model.TriggerEvent
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 data class CallTransition(
@@ -99,7 +100,7 @@ class CallStateTracker(private val context: Context) {
     private val transitions = ConcurrentLinkedQueue<CallTransition>()
     @Volatile private var registered = false
     private var state = CallTrackerState()
-    private val executor = Executors.newSingleThreadExecutor()
+    private var executor: ExecutorService? = null
 
     private var telephonyCallback: Any? = null
     @Suppress("DEPRECATION")
@@ -132,7 +133,11 @@ class CallStateTracker(private val context: Context) {
                         handleRawCallState(callState, null)
                     }
                 }
-                tm.registerTelephonyCallback(executor, callback)
+                val callbackExecutor = synchronized(this) {
+                    executor?.takeUnless { it.isShutdown }
+                        ?: Executors.newSingleThreadExecutor().also { executor = it }
+                }
+                tm.registerTelephonyCallback(callbackExecutor, callback)
                 telephonyCallback = callback
             } else {
                 @Suppress("DEPRECATION")
@@ -192,7 +197,11 @@ class CallStateTracker(private val context: Context) {
         registered = false
         telephonyCallback = null
         legacyListener = null
-        synchronized(this) { state = CallTrackerState() }
+        synchronized(this) {
+            state = CallTrackerState()
+            executor?.shutdownNow()
+            executor = null
+        }
         transitions.clear()
     }
 

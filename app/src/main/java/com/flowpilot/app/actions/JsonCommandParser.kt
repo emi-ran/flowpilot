@@ -85,6 +85,7 @@ object JsonCommandParser {
 
     /** Returns null when the input is not a CREATE_RULE command, so the normal parser handles it. */
     private fun parseCreateRule(input: String): Result? {
+        if (nestingDepth(input) > MAX_RULE_DEPTH) return Result.Error(ErrorReason.INVALID_SCHEMA, "root")
         val root = try { Json.parseToJsonElement(input.trim()) as? JsonObject } catch (_: Exception) { null } ?: return null
         if ((root["action"] as? JsonPrimitive)?.takeIf { it.isString }?.content != CREATE_RULE) return null
         fun bad(reason: ErrorReason, field: String? = null) = Result.Error(reason, field)

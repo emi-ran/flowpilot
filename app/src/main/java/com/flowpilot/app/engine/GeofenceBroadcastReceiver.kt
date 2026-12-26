@@ -127,7 +127,8 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                 }
             } catch (_: Throwable) {
                 val errorCode = GeofenceDiagnosticErrorCode.TRANSITION_HANDLING_FAILED
-                repository.recordGeofenceReceiverError(errorCode)
+                runCatching { repository.recordGeofenceReceiverError(errorCode) }
+                    .onFailure { Log.w(TAG, "Failed to record geofence error: ${it.javaClass.simpleName}") }
                 Log.e(TAG, "Failed to handle geofence transitions (${errorCode.name})")
             } finally {
                 try {
@@ -146,9 +147,15 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                AutomationRepository(context.applicationContext).recordGeofenceReceiverError(errorCode)
+                runCatching {
+                    AutomationRepository(context.applicationContext).recordGeofenceReceiverError(errorCode)
+                }.onFailure {
+                    Log.w(TAG, "Failed to record geofence error: ${it.javaClass.simpleName}")
+                }
             } finally {
-                pendingResult.finish()
+                try {
+                    pendingResult.finish()
+                } catch (_: Throwable) {}
             }
         }
     }
