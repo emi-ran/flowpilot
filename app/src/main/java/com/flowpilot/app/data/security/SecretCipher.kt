@@ -64,7 +64,14 @@ object SecretCipher {
     fun encrypt(plaintext: String): String {
         if (plaintext.isEmpty()) return ""
         if (isEncrypted(plaintext)) return plaintext
+        return encryptAlways(plaintext)
+    }
 
+    /**
+     * Always encrypts [plaintext] with Android Keystore AES-GCM, even when empty or when it
+     * already looks like an `enc:v1:` ciphertext. Use for untrusted event payloads.
+     */
+    fun encryptAlways(plaintext: String): String {
         val key = getOrCreateSecretKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key)
@@ -118,6 +125,28 @@ object SecretCipher {
     /** Like [decrypt] but throws [SecretDecryptionException] instead of returning an empty value. */
     fun decryptStrict(text: String): String =
         decryptOrNull(text) ?: throw SecretDecryptionException()
+
+    /**
+     * Requires a structurally valid AES-GCM ciphertext and decrypts it.
+     * Unlike [decryptStrict], plaintext (including text without the prefix or malformed blobs)
+     * is rejected with [SecretDecryptionException] rather than returned as-is.
+     */
+    fun decryptRequired(text: String): String {
+        val raw = decodePayload(text) ?: throw SecretDecryptionException()
+        val iv = ByteArray(IV_LENGTH_BYTES)
+        System.arraycopy(raw, 1, iv, 0, IV_LENGTH_BYTES)
+        val cipherBytes = ByteArray(raw.size - 1 - IV_LENGTH_BYTES)
+        System.arraycopy(raw, 1 + IV_LENGTH_BYTES, cipherBytes, 0, cipherBytes.size)
+        return try {
+            val key = getOrCreateSecretKey()
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            val spec = GCMParameterSpec(TAG_LENGTH_BITS, iv)
+            cipher.init(Cipher.DECRYPT_MODE, key, spec)
+            String(cipher.doFinal(cipherBytes), Charsets.UTF_8)
+        } catch (_: Exception) {
+            throw SecretDecryptionException()
+        }
+    }
 
     /**
      * True only for a structurally valid ciphertext (prefix, valid Base64, known version byte and

@@ -16,6 +16,7 @@ val ReasonCode.explanationRes: Int
         ReasonCode.SHIZUKU_NOT_RUNNING -> R.string.history_reason_shizuku_not_running
         ReasonCode.SHIZUKU_PERMISSION_MISSING -> R.string.history_reason_shizuku_permission_missing
         ReasonCode.EXECUTION_REVOKED -> R.string.history_reason_execution_revoked
+        ReasonCode.EVENT_VALUES_CRYPTO_FAILED -> R.string.history_reason_event_values_crypto_failed
         ReasonCode.CANCELLED -> R.string.history_reason_cancelled
         ReasonCode.TARGET_APP_UNAVAILABLE -> R.string.history_reason_target_app_unavailable
         ReasonCode.INVALID_INPUT -> R.string.history_reason_invalid_input
@@ -52,6 +53,7 @@ val ReasonCode.fixRes: Int
         ReasonCode.SHIZUKU_NOT_RUNNING -> R.string.history_fix_shizuku_not_running
         ReasonCode.SHIZUKU_PERMISSION_MISSING -> R.string.history_fix_shizuku_permission_missing
         ReasonCode.EXECUTION_REVOKED -> R.string.history_fix_execution_revoked
+        ReasonCode.EVENT_VALUES_CRYPTO_FAILED -> R.string.history_fix_event_values_crypto_failed
         ReasonCode.CANCELLED -> R.string.history_fix_cancelled
         ReasonCode.TARGET_APP_UNAVAILABLE -> R.string.history_fix_target_app_unavailable
         ReasonCode.INVALID_INPUT -> R.string.history_fix_invalid_input

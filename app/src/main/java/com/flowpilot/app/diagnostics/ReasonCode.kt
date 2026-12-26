@@ -19,6 +19,7 @@ enum class ReasonCode(val description: String) {
     SHIZUKU_NOT_RUNNING("Shizuku is not running."),
     SHIZUKU_PERMISSION_MISSING("FlowPilot has not been granted Shizuku permission."),
     EXECUTION_REVOKED("The run was revoked before dispatch (rule changed, disabled or deleted)."),
+    EVENT_VALUES_CRYPTO_FAILED("The temporary event values for a waiting flow could not be encrypted or decrypted."),
     CANCELLED("The run was cancelled (engine stopped or rule changed) before this action finished."),
     TARGET_APP_UNAVAILABLE("The target app is not installed or cannot be launched."),
     INVALID_INPUT("An action input was missing or invalid."),

@@ -84,6 +84,41 @@ object TemplateRenderer {
         return OTP_REGEX.find(body)?.groupValues?.get(1)
     }
 
+    /**
+     * Returns variable names referenced by syntactically valid, unescaped `${...}` expressions
+     * in [template], matching the exact parsing rules of [renderResult].
+     */
+    fun referencedVariables(template: String): Set<String> {
+        if (template.isEmpty() || template.length > MAX_TEMPLATE_LENGTH || !template.contains("\${")) {
+            return emptySet()
+        }
+        val names = LinkedHashSet<String>()
+        var index = 0
+        while (index < template.length) {
+            if (isEscapedOpening(template, index)) {
+                index += 3
+                continue
+            }
+            if (template[index] == '$' && index + 1 < template.length && template[index + 1] == '{') {
+                val closeIndex = findExpressionEnd(template, index + 2)
+                if (closeIndex < 0) break
+                val inner = template.substring(index + 2, closeIndex)
+                if (hasUnquotedOpening(inner)) {
+                    index++
+                    continue
+                }
+                val parsed = parseExpression(inner)
+                if (parsed is ExpressionOutcome.Success) {
+                    names += parsed.name
+                }
+                index = closeIndex + 1
+                continue
+            }
+            index++
+        }
+        return names
+    }
+
     fun render(
         template: String,
         context: TemplateContext?,

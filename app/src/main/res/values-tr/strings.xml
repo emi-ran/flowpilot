@@ -1350,6 +1350,8 @@
     <string name="history_fix_shizuku_permission_missing">Shizuku uygulamasında FlowPilot\'a erişim verin.</string>
     <string name="history_reason_execution_revoked">Kural değiştirildiği, devre dışı bırakıldığı veya silindiği için çalıştırma bu eylemden önce durduruldu.</string>
     <string name="history_fix_execution_revoked">Kuralı kaydettikten sonra yeniden çalıştırın; çalışırken kuralı düzenlemeyin.</string>
+    <string name="history_reason_event_values_crypto_failed">Bekleme sonrasında gereken olay değerleri korunamadığı veya açılamadığı için bu akış çalıştırılmadı.</string>
+    <string name="history_fix_event_values_crypto_failed">Cihazın güvenlik/kilit durumunu kontrol edip kuralı yeniden tetikleyin. Hiçbir olay metni kaydedilmedi.</string>
     <string name="history_reason_cancelled">Çalıştırma bu eylem bitmeden iptal edildi.</string>
     <string name="history_fix_cancelled">Kural bitene kadar otomasyon servisinin çalışır kalmasını sağlayın.</string>
     <string name="history_reason_target_app_unavailable">Hedef uygulama yüklü değil veya açılamıyor.</string>
