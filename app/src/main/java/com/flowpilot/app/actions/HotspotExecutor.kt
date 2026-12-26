@@ -44,15 +44,25 @@ class HotspotExecutor(
         }
 
         return try {
+            val alreadyInState = try { currentStateReader() } catch (_: Throwable) { null } == enabled
             val (code, _) = shell.runHotspot(enabled)
             if (code != 0) {
-                return ActionResult(false, "Hotspot $label failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+                return ActionResult(false, "Hotspot $label failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code")
             }
-            ActionResult(
-                true,
-                "Hotspot turned $label",
-                if (enabled) ActionResultCode.STATE_ENABLED else ActionResultCode.STATE_DISABLED,
-            )
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Hotspot was already $label",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                )
+            } else {
+                ActionResult(
+                    true,
+                    "Hotspot turned $label",
+                    if (enabled) ActionResultCode.STATE_ENABLED else ActionResultCode.STATE_DISABLED,
+                )
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Hotspot toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

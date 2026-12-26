@@ -56,14 +56,25 @@ class TorchExecutor(
         val cameraId = defaultCameraFinder(cm)
             ?: return ActionResult(false, "No camera with flash found on this device", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
 
+        val knownState = torchStateStore.read(cameraId)
+        val alreadyInState = targetState != null && knownState == targetState
         // A never-observed state is treated as off so the first toggle always lights the torch.
-        val enabled = targetState ?: !(torchStateStore.read(cameraId) ?: false)
+        val enabled = targetState ?: !(knownState ?: false)
 
         return try {
             torchModeSetter(cm, cameraId, enabled)
             // Optimistic write: system callbacks correct it if the platform rejects the change.
             torchStateStore.write(cameraId, enabled)
-            ActionResult(true, "Flashlight turned ${if (enabled) "on" else "off"}")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Flashlight was already ${if (enabled) "on" else "off"}",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                )
+            } else {
+                ActionResult(true, "Flashlight turned ${if (enabled) "on" else "off"}")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Failed to change flashlight state", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

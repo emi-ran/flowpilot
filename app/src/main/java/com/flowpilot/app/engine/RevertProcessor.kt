@@ -5,6 +5,11 @@ import com.flowpilot.app.actions.PendingRevert
 import com.flowpilot.app.actions.PendingRevertStore
 import com.flowpilot.app.actions.VariableStore
 import com.flowpilot.app.data.AutomationRepository
+import com.flowpilot.app.data.model.ExecutionHistoryEntry
+import com.flowpilot.app.data.model.ExecutionStatus
+import com.flowpilot.app.diagnostics.ReasonCode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 
 /** Applies due "revert after N minutes" entries; called from the engine poll loop. */
 class RevertProcessor(
@@ -14,12 +19,93 @@ class RevertProcessor(
     private val repository: AutomationRepository = AutomationRepository(context.applicationContext),
 ) {
     suspend fun runDue(nowMs: Long = System.currentTimeMillis()) {
-        for (entry in reverts.takeDue(nowMs)) {
+        val due = reverts.takeDue(nowMs)
+        if (due.isEmpty()) return
+        for (entry in due) {
             when (entry.kind) {
-                PendingRevert.Kind.VARIABLE ->
-                    if (entry.previous == null) variables.remove(entry.target) else variables.set(entry.target, entry.previous)
-                PendingRevert.Kind.RULE_ENABLED ->
-                    repository.setEnabled(entry.target, entry.previous == "true")
+                PendingRevert.Kind.VARIABLE -> {
+                    val baseDetail = "revertKind=VARIABLE, target=${entry.target}"
+                    val entryOutcome = try {
+                        val ok = if (entry.previous == null) {
+                            variables.remove(entry.target)
+                            true
+                        } else {
+                            variables.set(entry.target, entry.previous)
+                        }
+                        if (ok) {
+                            ExecutionHistoryEntry.create(
+                                ruleId = "revert:variable:${entry.target}",
+                                ruleName = "Revert · Variable",
+                                trigger = "REVERT",
+                                timestamp = nowMs,
+                                actions = emptyList(),
+                                detail = baseDetail,
+                                statusOverride = ExecutionStatus.SUCCESS,
+                            )
+                        } else {
+                            ExecutionHistoryEntry.create(
+                                ruleId = "revert:variable:${entry.target}",
+                                ruleName = "Revert · Variable",
+                                trigger = "REVERT",
+                                timestamp = nowMs,
+                                actions = emptyList(),
+                                reasonCode = ReasonCode.SYSTEM_COMMAND_FAILED.name,
+                                detail = baseDetail,
+                                statusOverride = ExecutionStatus.FAILURE,
+                            )
+                        }
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        ExecutionHistoryEntry.create(
+                            ruleId = "revert:variable:${entry.target}",
+                            ruleName = "Revert · Variable",
+                            trigger = "REVERT",
+                            timestamp = nowMs,
+                            actions = emptyList(),
+                            reasonCode = ReasonCode.UNEXPECTED_EXCEPTION.name,
+                            detail = "$baseDetail, exception=${e.javaClass.simpleName}",
+                            statusOverride = ExecutionStatus.FAILURE,
+                        )
+                    }
+                    repository.appendHistory(entryOutcome)
+                }
+                PendingRevert.Kind.RULE_ENABLED -> {
+                    val targetEnabled = entry.previous == "true"
+                    val baseDetail = "revertKind=RULE_ENABLED, enabled=$targetEnabled"
+                    val ruleName = try {
+                        repository.automations.first().firstOrNull { it.id == entry.target }?.normalizedName
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val displayName = if (ruleName.isNullOrBlank()) "Revert · Rule" else "Revert · $ruleName"
+                    val entryOutcome = try {
+                        repository.setEnabled(entry.target, targetEnabled)
+                        ExecutionHistoryEntry.create(
+                            ruleId = entry.target,
+                            ruleName = displayName,
+                            trigger = "REVERT",
+                            timestamp = nowMs,
+                            actions = emptyList(),
+                            detail = baseDetail,
+                            statusOverride = ExecutionStatus.SUCCESS,
+                        )
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (e: Exception) {
+                        ExecutionHistoryEntry.create(
+                            ruleId = entry.target,
+                            ruleName = displayName,
+                            trigger = "REVERT",
+                            timestamp = nowMs,
+                            actions = emptyList(),
+                            reasonCode = ReasonCode.UNEXPECTED_EXCEPTION.name,
+                            detail = "$baseDetail, exception=${e.javaClass.simpleName}",
+                            statusOverride = ExecutionStatus.FAILURE,
+                        )
+                    }
+                    repository.appendHistory(entryOutcome)
+                }
             }
         }
     }

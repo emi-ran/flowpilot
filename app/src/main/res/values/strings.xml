@@ -899,6 +899,16 @@
     <string name="history_branch_state_unavailable">Branch state unavailable</string>
     <string name="history_deleted_rule">Deleted rule</string>
     <string name="history_trigger_pending_flow">Pending flow</string>
+    <string name="history_trigger_revert">Revert timer</string>
+    <string name="history_skipped_triggers_title">Skipped triggers (%1$d)</string>
+    <string name="history_skipped_triggers_clear">Clear</string>
+    <string name="history_skipped_triggers_clear_title">Clear skipped triggers</string>
+    <string name="history_skipped_triggers_clear_confirm">Delete the list of skipped triggers? This cannot be undone.</string>
+    <string name="history_skipped_reason_cooldown">Cooldown active</string>
+    <string name="history_skipped_reason_branch_empty">Selected branch has no actions</string>
+    <string name="history_skipped_reason_condition">Condition not met</string>
+    <string name="history_skipped_reason_condition_typed">Condition not met: %1$s</string>
+    <string name="history_skipped_reason_condition_indexed">Condition not met: %1$s (#%2$d)</string>
     <string name="automatic_name_schedule">Schedule %1$02d:%2$02d · %3$s</string>
     <string name="automatic_name_any_wifi">Any Wi-Fi</string>
     <string name="automatic_name_nfc_tag">NFC tag (%1$s) · %2$s</string>
@@ -1342,6 +1352,8 @@
     <string name="history_fix_json_invalid_parameters">Check required fields, value ranges and unexpected extra fields in params.</string>
     <string name="history_reason_json_dispatch_failed">The command was valid, but the action it started failed.</string>
     <string name="history_fix_json_dispatch_failed">Check the nested action\'s reason in the technical details.</string>
+    <string name="history_reason_json_unauthorized">The command token was missing or did not match.</string>
+    <string name="history_fix_json_unauthorized">Check the @token= secret configured on this rule and the token field sent in the command.</string>
     <string name="history_reason_permission_missing">A required Android permission or special access is missing.</string>
     <string name="history_fix_permission_missing">Open FlowPilot\'s permission screen and grant the requested access.</string>
     <string name="history_reason_shizuku_not_running">Shizuku is not running.</string>

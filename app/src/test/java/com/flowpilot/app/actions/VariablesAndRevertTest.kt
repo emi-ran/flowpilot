@@ -6,6 +6,7 @@ import com.flowpilot.app.data.model.RuleCondition
 import com.flowpilot.app.engine.LiveSystemState
 import com.flowpilot.app.engine.RuleEvaluator
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -84,5 +85,48 @@ class VariablesAndRevertTest {
         assertThat(r.parameters.targetRuleEnabled).isFalse()
         assertThat(JsonCommandParser.parse("""{"version":1,"action":"SET_RULE_ENABLED","params":{"ruleName":"Night","enabled":"no"}}""")).isInstanceOf(JsonCommandParser.Result.Error::class.java)
         assertThat(JsonCommandParser.parse("""{"version":1,"action":"SET_VARIABLE","params":{"name":"bad name","value":"x"}}""")).isInstanceOf(JsonCommandParser.Result.Error::class.java)
+    }
+
+    @Test fun explainSkipReportsCooldownOrFirstFailingConditionWithoutValues() {
+        val coolingRule = com.flowpilot.app.data.model.Automation(
+            id = "r1", name = "Cool", createdAt = 1,
+            cooldownMinutes = 10, lastTriggeredAt = 1_000L,
+        )
+        val cooldownSkip = RuleEvaluator.explainSkip(coolingRule, LiveSystemState(), nowMs = 2_000L)
+        assertThat(cooldownSkip?.reason).isEqualTo(com.flowpilot.app.data.model.SkippedTriggerEntry.REASON_COOLDOWN)
+        assertThat(cooldownSkip?.conditionType).isNull()
+
+        val condRule = com.flowpilot.app.data.model.Automation(
+            id = "r2", name = "Wifi rule", createdAt = 1,
+            conditions = listOf(
+                RuleCondition(ConditionType.SCREEN_ON),
+                RuleCondition(ConditionType.WIFI_CONNECTED, wifiSsid = "SuperSecretWifi"),
+            ),
+        )
+        val condSkip = RuleEvaluator.explainSkip(condRule, LiveSystemState(isScreenOn = true, connectedWifiSsid = "OtherWifi"), nowMs = 2_000L)
+        assertThat(condSkip?.reason).isEqualTo(com.flowpilot.app.data.model.SkippedTriggerEntry.REASON_CONDITION_NOT_MET)
+        assertThat(condSkip?.conditionType).isEqualTo(ConditionType.WIFI_CONNECTED)
+        assertThat(condSkip?.conditionIndex).isEqualTo(2)
+        assertThat(condSkip.toString()).doesNotContain("SuperSecretWifi")
+        assertThat(condSkip.toString()).doesNotContain("OtherWifi")
+    }
+
+    @Test fun revertProcessorRecordsHistoryWithoutVariableValue() = kotlinx.coroutines.runBlocking {
+        val store = VariableStore(context)
+        val reverts = PendingRevertStore(context)
+        val repo = com.flowpilot.app.data.AutomationRepository(context)
+        store.set("secret_mode", "current")
+        reverts.schedule(PendingRevert(PendingRevert.Kind.VARIABLE, "secret_mode", "top-secret-value", 1_000L))
+
+        com.flowpilot.app.engine.RevertProcessor(context, reverts, store, repo).runDue(2_000L)
+
+        assertThat(store.get("secret_mode")).isEqualTo("top-secret-value")
+        val history = repo.executionHistory.first()
+        val entry = history.first { it.trigger == "REVERT" }
+        assertThat(entry.status).isEqualTo(com.flowpilot.app.data.model.ExecutionStatus.SUCCESS)
+        assertThat(entry.detail).contains("revertKind=VARIABLE")
+        assertThat(entry.detail).contains("target=secret_mode")
+        assertThat(entry.detail).doesNotContain("top-secret-value")
+        assertThat(entry.ruleName).doesNotContain("top-secret-value")
     }
 }

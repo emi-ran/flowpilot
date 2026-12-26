@@ -29,6 +29,17 @@ class ScreenTimeoutExecutorTest {
         assertThat(wrote).isFalse()
     }
 
+    @Test fun alreadyAtTimeoutMarksAlreadyInStateAndStillWrites() {
+        var wrote = false
+        val executor = ScreenTimeoutExecutor(context, { true }, { _, _, _ -> wrote = true; true }, { _, _, _ -> 60_000 })
+        val result = executor.execute(ActionType.SCREEN_TIMEOUT_1M, ActionParameters())
+        assertThat(result.success).isTrue()
+        assertThat(wrote).isTrue()
+        assertThat(result.message).isEqualTo("Screen timeout was already 60s")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+    }
+
     @Test fun mismatchFails() {
         val executor = ScreenTimeoutExecutor(context, { true }, { _, _, _ -> true }, { _, _, _ -> 15_000 })
         assertThat(executor.execute(ActionType.SCREEN_TIMEOUT_5M, ActionParameters()).success).isFalse()

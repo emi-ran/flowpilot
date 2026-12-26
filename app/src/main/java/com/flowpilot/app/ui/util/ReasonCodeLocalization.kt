@@ -12,6 +12,7 @@ val ReasonCode.explanationRes: Int
         ReasonCode.JSON_UNSUPPORTED_ACTION -> R.string.history_reason_json_unsupported_action
         ReasonCode.JSON_INVALID_PARAMETERS -> R.string.history_reason_json_invalid_parameters
         ReasonCode.JSON_DISPATCH_FAILED -> R.string.history_reason_json_dispatch_failed
+        ReasonCode.JSON_UNAUTHORIZED -> R.string.history_reason_json_unauthorized
         ReasonCode.PERMISSION_MISSING -> R.string.history_reason_permission_missing
         ReasonCode.SHIZUKU_NOT_RUNNING -> R.string.history_reason_shizuku_not_running
         ReasonCode.SHIZUKU_PERMISSION_MISSING -> R.string.history_reason_shizuku_permission_missing
@@ -49,6 +50,7 @@ val ReasonCode.fixRes: Int
         ReasonCode.JSON_UNSUPPORTED_ACTION -> R.string.history_fix_json_unsupported_action
         ReasonCode.JSON_INVALID_PARAMETERS -> R.string.history_fix_json_invalid_parameters
         ReasonCode.JSON_DISPATCH_FAILED -> R.string.history_fix_json_dispatch_failed
+        ReasonCode.JSON_UNAUTHORIZED -> R.string.history_fix_json_unauthorized
         ReasonCode.PERMISSION_MISSING -> R.string.history_fix_permission_missing
         ReasonCode.SHIZUKU_NOT_RUNNING -> R.string.history_fix_shizuku_not_running
         ReasonCode.SHIZUKU_PERMISSION_MISSING -> R.string.history_fix_shizuku_permission_missing

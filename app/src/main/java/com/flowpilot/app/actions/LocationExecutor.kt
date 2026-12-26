@@ -38,9 +38,11 @@ class LocationExecutor(
             else -> return ActionResult(false, "Unsupported action for Location", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
-        if (enabledStateReader() == null) {
+        val initialState = enabledStateReader()
+        if (initialState == null) {
             return ActionResult(false, "Location is unsupported on this device", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
         }
+        val alreadyInState = initialState == expectedEnabled
         if (!shell.isShizukuRunning()) {
             return ActionResult(false, "Shizuku not running — Location can't be toggled", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SHIZUKU_NOT_RUNNING))
         }
@@ -51,7 +53,7 @@ class LocationExecutor(
         return try {
             val (code, _) = shell.run(command)
             if (code != 0) {
-                return ActionResult(false, "Location toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+                return ActionResult(false, "Location toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code")
             }
 
             val enabled = awaitExpectedState(expectedEnabled)
@@ -59,12 +61,22 @@ class LocationExecutor(
             if (enabled != expectedEnabled) {
                 return ActionResult(false, "Location state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(
-                true,
-                "Location turned $label",
-                if (expectedEnabled) ActionResultCode.STATE_ENABLED else ActionResultCode.STATE_DISABLED,
-                detail = "expected=$expectedEnabled, observed=$enabled",
-            )
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Location was already $label",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$expectedEnabled, observed=$enabled",
+                )
+            } else {
+                ActionResult(
+                    true,
+                    "Location turned $label",
+                    if (expectedEnabled) ActionResultCode.STATE_ENABLED else ActionResultCode.STATE_DISABLED,
+                    detail = "expected=$expectedEnabled, observed=$enabled",
+                )
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Location toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

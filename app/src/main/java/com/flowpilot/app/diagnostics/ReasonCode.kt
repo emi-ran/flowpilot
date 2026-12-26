@@ -15,6 +15,7 @@ enum class ReasonCode(val description: String) {
     JSON_UNSUPPORTED_ACTION("The JSON command names an unknown or disallowed action."),
     JSON_INVALID_PARAMETERS("The JSON command parameters failed validation."),
     JSON_DISPATCH_FAILED("The JSON command was valid but the nested action failed."),
+    JSON_UNAUTHORIZED("The JSON command token is missing or does not match."),
     PERMISSION_MISSING("A required Android permission or special access is missing."),
     SHIZUKU_NOT_RUNNING("Shizuku is not running."),
     SHIZUKU_PERMISSION_MISSING("FlowPilot has not been granted Shizuku permission."),

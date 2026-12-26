@@ -92,6 +92,26 @@ class DndExecutorTest {
     }
 
     @Test
+    fun execute_dndOn_whenAlreadyNone_marksAlreadyInStateAndStillWrites() {
+        val context = RuntimeEnvironment.getApplication()
+        var wrote = false
+        val executor = DndExecutor(
+            context = context,
+            policyAccessChecker = { true },
+            interruptionFilterWriter = { _, _ -> wrote = true },
+            interruptionFilterReader = { NotificationManager.INTERRUPTION_FILTER_NONE },
+        )
+
+        val result = executor.execute(ActionType.DND_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(wrote).isTrue()
+        assertThat(result.message).isEqualTo("Do Not Disturb was already on")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+    }
+
+    @Test
     fun execute_whenReadbackMismatches_returnsFailureHonestMismatch() {
         val context = RuntimeEnvironment.getApplication()
 

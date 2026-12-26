@@ -18,5 +18,8 @@ internal fun toggleState(
     val result = apply(!current)
     if (!result.success) return result
     // The toggle action type does not say which way it went, so the result has to.
-    return result.copy(resultCode = if (current) ActionResultCode.STATE_DISABLED else ActionResultCode.STATE_ENABLED)
+    return result.copy(
+        resultCode = if (current) ActionResultCode.STATE_DISABLED else ActionResultCode.STATE_ENABLED,
+        reasonCode = result.reasonCode.takeUnless { it == com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE },
+    )
 }

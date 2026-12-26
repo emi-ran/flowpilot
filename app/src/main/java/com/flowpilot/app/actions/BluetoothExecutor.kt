@@ -46,7 +46,9 @@ class BluetoothExecutor(
         ) {
             return ActionResult(false, "Bluetooth permission not granted to FlowPilot", diagnostic = ActionDiagnostic(ActionDiagnosticReason.BLUETOOTH_PERMISSION_REQUIRED))
         }
-        if (enabledStateReader() == null) return ActionResult(false, "Bluetooth is unsupported on this device", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
+        val initialState = enabledStateReader()
+        if (initialState == null) return ActionResult(false, "Bluetooth is unsupported on this device", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
+        val alreadyInState = initialState == expectedEnabled
         if (!shell.isShizukuRunning()) {
             return ActionResult(false, "Shizuku not running — Bluetooth can't be toggled", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SHIZUKU_NOT_RUNNING))
         }
@@ -55,13 +57,23 @@ class BluetoothExecutor(
         }
         return try {
             val (code) = shell.run(command)
-            if (code != 0) return ActionResult(false, "Bluetooth toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+            if (code != 0) return ActionResult(false, "Bluetooth toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code")
             val enabled = awaitExpectedState(expectedEnabled)
                 ?: return ActionResult(false, "Bluetooth adapter became unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
             if (enabled != expectedEnabled) {
                 return ActionResult(false, "Bluetooth state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Bluetooth turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Bluetooth was already $label",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$expectedEnabled, observed=$enabled",
+                )
+            } else {
+                ActionResult(true, "Bluetooth turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Bluetooth toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

@@ -51,6 +51,21 @@ class HotspotExecutorTest {
     }
 
     @Test
+    fun on_when_already_enabled_marks_already_in_state_and_still_runs_bridge() {
+        val shell = FakeHotspotShell(bridgeResult = 0 to "started")
+        val result = HotspotExecutor(
+            shell = shell,
+            sdkInt = { 36 },
+            currentStateReader = { true },
+        ).execute(ActionType.HOTSPOT_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+        assertThat(shell.hotspotRequests).containsExactly(true)
+    }
+
+    @Test
     fun bridge_failure_is_reported_as_failure() {
         val shell = FakeHotspotShell(bridgeResult = 1 to "sensitive bridge output")
         val result = executor(shell).execute(ActionType.HOTSPOT_ON)

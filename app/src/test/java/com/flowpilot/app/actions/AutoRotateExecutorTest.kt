@@ -100,6 +100,26 @@ class AutoRotateExecutorTest {
     }
 
     @Test
+    fun execute_autoRotateOn_whenAlreadyOn_marksAlreadyInStateAndStillWrites() {
+        val context = RuntimeEnvironment.getApplication()
+        var wrote = false
+        val executor = AutoRotateExecutor(
+            context = context,
+            permissionChecker = { true },
+            settingsWriter = { _, _, _ -> wrote = true; true },
+            settingsReader = { _, _, _ -> 1 },
+        )
+
+        val result = executor.execute(ActionType.AUTO_ROTATE_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(wrote).isTrue()
+        assertThat(result.message).isEqualTo("Auto-rotate was already on")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+    }
+
+    @Test
     fun execute_whenWriterFails_returnsFailure() {
         val context = RuntimeEnvironment.getApplication()
 

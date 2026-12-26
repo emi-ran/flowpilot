@@ -33,13 +33,25 @@ class MediaVolumeExecutor(
             val requestedPercent = percent.coerceIn(0, 100)
             val requested = (max * requestedPercent / 100f).roundToInt()
             if (requested < min) return ActionResult(false, "$name volume is below the device minimum", diagnostic = ActionDiagnostic(ActionDiagnosticReason.VOLUME_BELOW_MINIMUM), detail = "requested=$requested, min=$min, max=$max")
+            val initial = try { currentVolume(stream) } catch (_: Throwable) { -1 }
+            val alreadyInState = initial in min..max && initial == requested
             // Loop guard: volume changes can flip the ringer mode or Do Not Disturb.
             OwnSoundChangeGuard.markOwnChange()
             try { setVolume(stream, requested) } finally { OwnSoundChangeGuard.markOwnChange() }
             val actual = currentVolume(stream)
             if (actual !in min..max) return ActionResult(false, "$name volume is unavailable", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE), detail = "requested=$requested, observed=$actual, min=$min, max=$max")
             if (actual != requested) return ActionResult(false, "$name volume change was blocked or limited", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "requested=$requested, observed=$actual, min=$min, max=$max")
-            ActionResult(true, "$name volume set to $requestedPercent%", detail = "requested=$requested, observed=$actual, max=$max")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "$name volume was already $requestedPercent%",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "requested=$requested, observed=$actual, max=$max",
+                )
+            } else {
+                ActionResult(true, "$name volume set to $requestedPercent%", detail = "requested=$requested, observed=$actual, max=$max")
+            }
         } catch (_: SecurityException) {
             ActionResult(false, "$name volume change requires system permission or Do Not Disturb access", ActionResultCode.PERMISSION_REQUIRED, diagnostic = ActionDiagnostic(ActionDiagnosticReason.VOLUME_PERMISSION_REQUIRED))
         } catch (_: Exception) {

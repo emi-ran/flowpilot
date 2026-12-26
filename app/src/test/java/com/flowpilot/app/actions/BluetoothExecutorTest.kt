@@ -21,6 +21,8 @@ class BluetoothExecutorTest {
         val result = executor(shell, enabled = true).execute(ActionType.BLUETOOTH_ON)
 
         assertThat(result.success).isTrue()
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
         assertThat(shell.commands).containsExactly("svc bluetooth enable")
     }
 

@@ -73,6 +73,12 @@ class ManualRuleRunner(
         val runStartedAt = System.currentTimeMillis()
 
         val branchResult = rule.flow?.branch?.let { RuleEvaluator.evaluateFlowBranch(it, liveState) }
+        val branchDetail = when {
+            rule.flow?.branch == null -> null
+            branchResult == null -> "branch=stateUnavailable"
+            branchResult -> "branch=then"
+            else -> "branch=else"
+        }
         if (rule.flow?.branch != null && branchResult == null) {
             val message = localizedContext.getString(R.string.history_branch_state_unavailable)
             val historyEntry = ExecutionHistoryEntry.create(
@@ -85,7 +91,7 @@ class ManualRuleRunner(
                 conditionTypes = RuleDiagnostics.conditionTypes(rule),
                 actions = emptyList(),
                 reasonCode = ReasonCode.STATE_UNAVAILABLE.name,
-                detail = "branch=stateUnavailable",
+                detail = branchDetail,
             )
             withContext(NonCancellable) {
                 repository.appendHistory(historyEntry)
@@ -94,7 +100,26 @@ class ManualRuleRunner(
         }
         val actions = if (branchResult == false) rule.flow?.elseActions.orEmpty() else rule.effectiveActions
         val delays = if (branchResult == false) emptyList() else rule.effectiveActionDelays
-        if (actions.isEmpty()) return@withContext ManualRunResult(0, 0, 0, emptyList())
+        if (actions.isEmpty()) {
+            if (branchDetail != null) {
+                val historyEntry = ExecutionHistoryEntry.create(
+                    ruleId = rule.id,
+                    ruleName = rule.normalizedName,
+                    trigger = "MANUAL",
+                    timestamp = System.currentTimeMillis(),
+                    startedAt = runStartedAt,
+                    durationMs = System.currentTimeMillis() - runStartedAt,
+                    conditionTypes = RuleDiagnostics.conditionTypes(rule),
+                    actions = emptyList(),
+                    detail = "$branchDetail, emptyBranch=true",
+                    statusOverride = com.flowpilot.app.data.model.ExecutionStatus.SUCCESS,
+                )
+                withContext(NonCancellable) {
+                    repository.appendHistory(historyEntry)
+                }
+            }
+            return@withContext ManualRunResult(0, 0, 0, emptyList())
+        }
         var cancellation: CancellationException? = null
         try {
             for (index in actions.indices) {
@@ -186,6 +211,7 @@ class ManualRuleRunner(
                 durationMs = System.currentTimeMillis() - runStartedAt,
                 conditionTypes = RuleDiagnostics.conditionTypes(rule),
                 actions = actionRecords,
+                detail = branchDetail,
             )
             withContext(NonCancellable) {
                 repository.appendHistory(historyEntry)

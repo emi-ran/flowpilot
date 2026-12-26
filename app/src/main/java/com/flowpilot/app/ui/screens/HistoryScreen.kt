@@ -35,6 +35,7 @@ import com.flowpilot.app.actions.ActionTemplateField
 import com.flowpilot.app.actions.TemplateValueState
 import com.flowpilot.app.data.model.ActionExecutionRecord
 import com.flowpilot.app.data.model.ExecutionHistoryEntry
+import com.flowpilot.app.data.model.SkippedTriggerEntry
 import com.flowpilot.app.data.model.ExecutionStatus
 import com.flowpilot.app.data.model.resolvedResultCode
 import com.flowpilot.app.data.model.isUnverifiedRequest
@@ -57,9 +58,12 @@ fun HistoryScreen(
     back: () -> Unit,
 ) {
     val history by vm.executionHistory.collectAsState()
+    val skippedTriggers by vm.skippedTriggers.collectAsState()
     val pending by vm.pendingFlows.collectAsState()
     val automations by vm.automations.collectAsState()
+    var showSkipped by remember { mutableStateOf(false) }
     var showClearDialog by remember { mutableStateOf(false) }
+    var showClearSkippedDialog by remember { mutableStateOf(false) }
     var statusFilter by remember { mutableStateOf<ExecutionStatus?>(null) }
     var failuresOnly by remember { mutableStateOf(false) }
     var ruleFilter by remember { mutableStateOf<String?>(null) }
@@ -90,6 +94,29 @@ fun HistoryScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            },
+        )
+    }
+
+    if (showClearSkippedDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearSkippedDialog = false },
+            title = { Text(stringResource(R.string.history_skipped_triggers_clear_title)) },
+            text = { Text(stringResource(R.string.history_skipped_triggers_clear_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.clearSkippedTriggers()
+                        showClearSkippedDialog = false
+                    },
+                ) {
+                    Text(stringResource(R.string.history_btn_clear), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearSkippedDialog = false }) {
                     Text(stringResource(R.string.btn_cancel))
                 }
             },
@@ -134,6 +161,75 @@ fun HistoryScreen(
                         Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(item.dueAt)), style = MaterialTheme.typography.bodySmall)
                     }
                     TextButton(onClick = { vm.cancelPendingFlow(item.id) }) { Text(stringResource(R.string.btn_cancel)) }
+                }
+            }
+        }
+
+        if (skippedTriggers.isNotEmpty()) {
+            Card(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TextButton(onClick = { showSkipped = !showSkipped }) {
+                            Text(stringResource(R.string.history_skipped_triggers_title, skippedTriggers.size))
+                        }
+                        TextButton(onClick = { showClearSkippedDialog = true }) {
+                            Text(stringResource(R.string.history_skipped_triggers_clear))
+                        }
+                    }
+                    AnimatedVisibility(visible = showSkipped) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            skippedTriggers.take(20).forEach { skip ->
+                                val triggerLabel = com.flowpilot.app.data.model.TriggerEvent.entries
+                                    .firstOrNull { it.name == skip.trigger }
+                                    ?.let { stringResource(it.labelRes) }
+                                    ?: skip.trigger
+                                val reasonLabel = when (skip.reason) {
+                                    SkippedTriggerEntry.REASON_COOLDOWN ->
+                                        stringResource(R.string.history_skipped_reason_cooldown)
+                                    SkippedTriggerEntry.REASON_BRANCH_EMPTY ->
+                                        stringResource(R.string.history_skipped_reason_branch_empty)
+                                    else -> {
+                                        val condType = skip.conditionType?.let { name ->
+                                            com.flowpilot.app.data.model.ConditionType.entries
+                                                .firstOrNull { it.name == name }
+                                                ?.let { stringResource(it.labelRes) }
+                                        }
+                                        if (condType != null && skip.conditionIndex != null) {
+                                            stringResource(R.string.history_skipped_reason_condition_indexed, condType, skip.conditionIndex)
+                                        } else if (condType != null) {
+                                            stringResource(R.string.history_skipped_reason_condition_typed, condType)
+                                        } else {
+                                            stringResource(R.string.history_skipped_reason_condition)
+                                        }
+                                    }
+                                }
+                                val timeText = remember(skip.timestamp) {
+                                    DateTimeFormatter.ofPattern("MMM d, HH:mm:ss", Locale.getDefault())
+                                        .format(Instant.ofEpochMilli(skip.timestamp).atZone(ZoneId.systemDefault()))
+                                }
+                                val countSuffix = if (skip.count > 1) " (×${skip.count})" else ""
+                                Column(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
+                                    Text(
+                                        skip.ruleName.ifBlank { stringResource(R.string.history_untitled_rule) } + countSuffix,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                    )
+                                    Text(
+                                        "$triggerLabel · $reasonLabel · $timeText",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }

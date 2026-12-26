@@ -24,7 +24,7 @@ class ScreenshotExecutor(
         }
         val (exitCode, _) = shizukuShell.run("input keyevent 120")
         if (exitCode != 0) {
-            return ActionResult(false, "Failed to take screenshot: system command failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+            return ActionResult(false, "Failed to take screenshot: system command failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$exitCode")
         }
         return ActionResult(true, "Screenshot command accepted (completion not verified)")
     }

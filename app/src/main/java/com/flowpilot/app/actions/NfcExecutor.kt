@@ -53,9 +53,10 @@ class NfcExecutor(
         val expectedEnabled = action == ActionType.NFC_ON
 
         return try {
+            val alreadyInState = try { nfcEnabledProvider() } catch (_: Throwable) { null } == expectedEnabled
             val (code1) = shell.run(svcCmd)
             if (code1 != 0) {
-                return ActionResult(false, "NFC toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+                return ActionResult(false, "NFC toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code1")
             }
 
             val enabled = awaitExpectedState(expectedEnabled)
@@ -73,7 +74,17 @@ class NfcExecutor(
                 )
             }
 
-            ActionResult(true, "NFC turned ${describe(expectedEnabled)}", detail = "expected=$expectedEnabled, observed=$enabled")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "NFC was already ${describe(expectedEnabled)}",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$expectedEnabled, observed=$enabled",
+                )
+            } else {
+                ActionResult(true, "NFC turned ${describe(expectedEnabled)}", detail = "expected=$expectedEnabled, observed=$enabled")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "NFC toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

@@ -29,7 +29,9 @@ class MobileDataExecutorTest {
         val result = executor(shell, enabled = true).execute(ActionType.MOBILE_DATA_ON)
 
         assertThat(result.success).isTrue()
-        assertThat(result.message).contains("Mobile Data turned on")
+        assertThat(result.message).contains("Mobile Data was already on")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
         assertThat(shell.commands).containsExactly("svc data enable")
     }
 
@@ -39,7 +41,9 @@ class MobileDataExecutorTest {
         val result = executor(shell, enabled = false).execute(ActionType.MOBILE_DATA_OFF)
 
         assertThat(result.success).isTrue()
-        assertThat(result.message).contains("Mobile Data turned off")
+        assertThat(result.message).contains("Mobile Data was already off")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
         assertThat(shell.commands).containsExactly("svc data disable")
     }
 

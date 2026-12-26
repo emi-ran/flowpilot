@@ -712,6 +712,11 @@ class AutomationEngine(
 
         stepOutput.closedPackage?.let { pkg ->
             val result = RuleEvaluator.evaluate(rules, AppEvent.CLOSED, pkg, heldOpenLock = false, liveState = liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == TriggerEvent.APP_CLOSED && it.appPackage == pkg },
+                matchedIds = result.toExecute.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (result.toExecute.isNotEmpty()) {
                 Log.i(TAG, "Executing CLOSED rules for $pkg (${result.toExecute.size} rule(s))")
                 val timestamp = domainTransitions.lastOrNull { it.packageName == pkg }?.timestamp
@@ -732,6 +737,11 @@ class AutomationEngine(
 
         stepOutput.openedPackage?.let { pkg ->
             val result = RuleEvaluator.evaluate(rules, AppEvent.OPENED, pkg, heldOpenLock = false, liveState = liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == TriggerEvent.APP_OPENED && it.appPackage == pkg },
+                matchedIds = result.toExecute.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (result.toExecute.isNotEmpty()) {
                 Log.i(TAG, "Executing OPENED rules for $pkg (${result.toExecute.size} rule(s))")
                 val timestamp = domainTransitions.lastOrNull { it.packageName == pkg }?.timestamp
@@ -790,9 +800,15 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (event in events) {
             val matches = RuleEvaluator.evaluateCharger(rules, event, liveState)
+            val effectiveState = liveState.copy(isChargerConnected = (event == ChargerEvent.CONNECTED))
+            val trigger = if (event == ChargerEvent.CONNECTED) TriggerEvent.CHARGER_CONNECTED else TriggerEvent.CHARGER_DISCONNECTED
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == trigger },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = effectiveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing $event charger rules (${matches.size} rule(s))")
-                val effectiveState = liveState.copy(isChargerConnected = (event == ChargerEvent.CONNECTED))
                 executeAll(
                     matches,
                     liveState = effectiveState,
@@ -808,6 +824,11 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (state in events) {
             val matches = RuleEvaluator.evaluateRinger(rules, state, liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == state.triggerEvent },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing ringer $state rules (${matches.size} rule(s))")
                 executeAll(matches, liveState = liveState, eventContext = EventTemplateContext.live(liveState))
@@ -821,6 +842,11 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (state in events) {
             val matches = RuleEvaluator.evaluateDnd(rules, state, liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == state.triggerEvent },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing DND $state rules (${matches.size} rule(s))")
                 executeAll(matches, liveState = liveState, eventContext = EventTemplateContext.live(liveState))
@@ -834,9 +860,20 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (transition in transitions) {
             val matches = RuleEvaluator.evaluateBattery(rules, transition, liveState)
+            val effectiveState = liveState.copy(batteryPercent = transition.current)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { rule ->
+                    rule.enabled && when (rule.triggerEvent) {
+                        TriggerEvent.BATTERY_BELOW -> transition.previous > rule.batteryLevel && transition.current <= rule.batteryLevel
+                        TriggerEvent.BATTERY_ABOVE -> transition.previous < rule.batteryLevel && transition.current >= rule.batteryLevel
+                        else -> false
+                    }
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = effectiveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing battery threshold rules for ${transition.previous}% -> ${transition.current}% (${matches.size} rule(s))")
-                val effectiveState = liveState.copy(batteryPercent = transition.current)
                 executeAll(
                     matches,
                     liveState = effectiveState,
@@ -852,6 +889,12 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (event in events) {
             val matches = RuleEvaluator.evaluateHeadset(rules, event, liveState)
+            val trigger = if (event == HeadsetEvent.CONNECTED) TriggerEvent.HEADSET_CONNECTED else TriggerEvent.HEADSET_DISCONNECTED
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == trigger },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing $event headset rules (${matches.size} rule(s))")
                 executeAll(
@@ -869,9 +912,19 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (event in events) {
             val matches = RuleEvaluator.evaluateScreen(rules, event, liveState)
+            val effectiveState = liveState.copy(isScreenOn = (event != ScreenEvent.OFF))
+            val trigger = when (event) {
+                ScreenEvent.ON -> TriggerEvent.SCREEN_ON
+                ScreenEvent.OFF -> TriggerEvent.SCREEN_OFF
+                ScreenEvent.UNLOCKED -> TriggerEvent.DEVICE_UNLOCKED
+            }
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == trigger },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = effectiveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing $event screen rules (${matches.size} rule(s))")
-                val effectiveState = liveState.copy(isScreenOn = (event != ScreenEvent.OFF))
                 executeAll(
                     matches,
                     liveState = effectiveState,
@@ -900,13 +953,29 @@ class AutomationEngine(
             val state = liveState.copy(isWifiEnabled = enabled,
                 connectedWifiSsid = if (enabled) liveState.connectedWifiSsid else null)
             val matches = RuleEvaluator.evaluateWifiRadio(rules, enabled, state)
+            val trigger = if (enabled) TriggerEvent.WIFI_ENABLED else TriggerEvent.WIFI_DISABLED
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == trigger },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = state,
+            )
             if (matches.isNotEmpty()) executeAll(matches, liveState = state, eventContext = EventTemplateContext.live(state))
         }
     }
 
     private suspend fun pollMobileNetworkTransitions(liveState: LiveSystemState) {
         val transition = mobileNetworkTracker.drainTransition() ?: return
-        val matches = RuleEvaluator.evaluateMobileNetwork(repository.automations.first(), transition, liveState)
+        val rules = repository.automations.first()
+        val matches = RuleEvaluator.evaluateMobileNetwork(rules, transition, liveState)
+        recordSkippedForEvent(
+            rules = rules.triggerViews().filter { rule ->
+                rule.enabled && rule.triggerEvent == TriggerEvent.MOBILE_NETWORK_TYPE_CHANGED &&
+                    transition.from != transition.to &&
+                    rule.mobileNetworkFrom.matches(transition.from) && rule.mobileNetworkTo.matches(transition.to)
+            },
+            matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+            liveState = liveState,
+        )
         if (matches.isNotEmpty()) executeAll(matches, liveState = liveState, eventContext = EventTemplateContext.live(liveState))
     }
 
@@ -916,11 +985,19 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (transition in transitions) {
             val matches = RuleEvaluator.evaluateWifi(rules, transition, liveState)
+            val effectiveState = liveState.copy(
+                connectedWifiSsid = if (transition.event == WifiStateEvent.CONNECTED) transition.ssid else null
+            )
+            val trigger = if (transition.event == WifiStateEvent.CONNECTED) TriggerEvent.WIFI_CONNECTED else TriggerEvent.WIFI_DISCONNECTED
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter {
+                    it.enabled && it.triggerEvent == trigger && TriggerTargetMatcher.wifiTargetMatches(it.wifiSsid, transition.ssid)
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = effectiveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing Wi-Fi rules for ${transition.event} (${matches.size} rule(s))")
-                val effectiveState = liveState.copy(
-                    connectedWifiSsid = if (transition.event == WifiStateEvent.CONNECTED) transition.ssid else null
-                )
                 executeAll(
                     matches,
                     liveState = effectiveState,
@@ -937,6 +1014,19 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (event in events) {
             val matches = RuleEvaluator.evaluateNotification(rules, event, liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { rule ->
+                    rule.enabled && rule.triggerEvent == TriggerEvent.NOTIFICATION_RECEIVED &&
+                        TriggerTargetMatcher.notificationPackageTargetMatches(rule.notificationAppPackage, event.packageName) &&
+                        TriggerTargetMatcher.notificationKeywordMatches(rule.notificationKeyword, event.title, "${event.text} ${event.bigText}") &&
+                        TriggerTargetMatcher.notificationFieldMatches(rule.notificationTitleFilter, rule.notificationTitleMatchMode, event.title) &&
+                        (rule.notificationMessageFilter.isBlank() ||
+                            TriggerTargetMatcher.notificationFieldMatches(rule.notificationMessageFilter, rule.notificationMessageMatchMode, event.text) ||
+                            TriggerTargetMatcher.notificationFieldMatches(rule.notificationMessageFilter, rule.notificationMessageMatchMode, event.bigText))
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing notification rules for ${event.packageName} (${matches.size} rule(s))")
                 executeAll(
@@ -956,6 +1046,17 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (event in events) {
             val matches = RuleEvaluator.evaluateNfcTag(rules, event, liveState)
+            val normalizedTag = NfcTagUtils.normalizeTagId(event.tagId)
+            if (normalizedTag.isNotEmpty()) {
+                recordSkippedForEvent(
+                    rules = rules.triggerViews().filter {
+                        it.enabled && it.triggerEvent == TriggerEvent.NFC_TAG_SCANNED &&
+                            TriggerTargetMatcher.nfcTargetsMatch(it.nfcTagId, normalizedTag)
+                    },
+                    matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                    liveState = liveState,
+                )
+            }
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing NFC tag scanned rules for tag ID [REDACTED_LEN_${event.tagId.length}] (${matches.size} rule(s))")
                 executeAll(
@@ -988,6 +1089,18 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (event in events) {
             val matches = RuleEvaluator.evaluateFlip(rules, event, liveState)
+            val trigger = when (event) {
+                FlipEvent.FLIPPED_DOWN -> TriggerEvent.DEVICE_FLIPPED_DOWN
+                FlipEvent.FLIPPED_UP -> TriggerEvent.DEVICE_FLIPPED_UP
+            }
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter {
+                    it.enabled && it.triggerEvent == trigger &&
+                        (liveState.isScreenOn != false || it.flipScreenOffDetection)
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing device flip rules for $event (${matches.size} rule(s))")
                 executeAll(
@@ -1035,7 +1148,17 @@ class AutomationEngine(
         val liveState = getLiveSystemState()
         if (liveState.isScreenOn == false) return
         val now = System.currentTimeMillis()
-        val matches = RuleEvaluator.evaluateBackTap(repository.automations.first(), liveState, now, tap.strength)
+        val rules = repository.automations.first()
+        val matches = RuleEvaluator.evaluateBackTap(rules, liveState, now, tap.strength)
+        recordSkippedForEvent(
+            rules = rules.triggerViews().filter {
+                it.enabled && it.triggerEvent == TriggerEvent.BACK_DOUBLE_TAP &&
+                    tap.strength >= DoubleTapDetector.clampThreshold(it.tapStrength)
+            },
+            matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+            liveState = liveState,
+            nowMs = now,
+        )
         if (matches.isNotEmpty()) {
             Log.i(TAG, "Executing double tap rules (${matches.size} rule(s))")
             executeAll(
@@ -1071,6 +1194,15 @@ class AutomationEngine(
                 nowMs = event.timestampMs,
                 shakeMagnitude = event.magnitude,
             )
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter {
+                    it.enabled && it.triggerEvent == TriggerEvent.DEVICE_SHAKE &&
+                        event.magnitude >= ShakeReducer.clampThreshold(it.shakeThreshold)
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+                nowMs = event.timestampMs,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing shake rules (${matches.size} rule(s))")
                 executeAll(
@@ -1089,6 +1221,17 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (transition in transitions) {
             val matches = RuleEvaluator.evaluateLight(rules, transition, liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { rule ->
+                    rule.enabled && when (rule.triggerEvent) {
+                        TriggerEvent.LIGHT_BELOW -> transition.previousLux > rule.lightLux && transition.currentLux <= rule.lightLux
+                        TriggerEvent.LIGHT_ABOVE -> transition.previousLux < rule.lightLux && transition.currentLux >= rule.lightLux
+                        else -> false
+                    }
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing ambient light rules (${matches.size} rule(s)) for ${transition.previousLux} -> ${transition.currentLux} lx")
                 executeAll(
@@ -1112,6 +1255,14 @@ class AutomationEngine(
                 BluetoothDeviceEvent.CONNECTED -> TriggerEvent.BLUETOOTH_CONNECTED
                 BluetoothDeviceEvent.DISCONNECTED -> TriggerEvent.BLUETOOTH_DISCONNECTED
             }
+            val matchedTriggerRules = rules.triggerViews().filter {
+                it.enabled && it.triggerEvent == trigger && TriggerTargetMatcher.bluetoothTargetsMatch(it.bluetoothDeviceAddress, transition.address)
+            }
+            recordSkippedForEvent(
+                rules = matchedTriggerRules,
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             val unmatchedRules = rules.count { it.enabled && it.hasTrigger(trigger) } - matches.size
             Log.i(BLUETOOTH_TAG, "Unmatched transition rules=$unmatchedRules")
             if (matches.isNotEmpty()) {
@@ -1132,6 +1283,11 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (transition in transitions) {
             val matches = RuleEvaluator.evaluateCall(rules, transition, liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { it.enabled && it.triggerEvent == transition.triggerEvent },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 Log.i(TAG, "Executing ${transition.triggerEvent.name} call rules (${matches.size} rule(s))")
                 executeAll(
@@ -1153,6 +1309,15 @@ class AutomationEngine(
             val authorization = AutomationService.authorizeEventExecution(appContext) ?: return
             val rules = repository.automations.first()
             val matches = RuleEvaluator.evaluateMedia(rules, event, liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { rule ->
+                    rule.enabled && rule.triggerEvent == event.event &&
+                        event.event in setOf(TriggerEvent.MEDIA_PLAYING, TriggerEvent.MEDIA_PAUSED, TriggerEvent.MEDIA_TRACK_CHANGED) &&
+                        (rule.mediaTriggerPackage.isBlank() || rule.mediaTriggerPackage == event.packageName)
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 executeAll(
                     matches,
@@ -1172,6 +1337,22 @@ class AutomationEngine(
         val rules = repository.automations.first()
         for (event in events) {
             val matches = RuleEvaluator.evaluateSms(rules, event, liveState)
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { rule ->
+                    if (!rule.enabled || rule.triggerEvent != TriggerEvent.SMS_RECEIVED) return@filter false
+                    if (!PhoneNumberUtils.matches(rule.smsSenderFilter, event.sender)) return@filter false
+                    val keyword = rule.smsKeyword.trim()
+                    when (rule.smsMatchMode) {
+                        com.flowpilot.app.data.model.SmsMatchMode.ANY -> true
+                        com.flowpilot.app.data.model.SmsMatchMode.CONTAINS -> keyword.isBlank() || event.body.contains(keyword, ignoreCase = true)
+                        com.flowpilot.app.data.model.SmsMatchMode.EQUALS -> if (keyword.isBlank()) event.body.isBlank() else event.body.trim().equals(keyword, ignoreCase = true)
+                        com.flowpilot.app.data.model.SmsMatchMode.STARTS_WITH -> keyword.isBlank() || event.body.trim().startsWith(keyword, ignoreCase = true)
+                        com.flowpilot.app.data.model.SmsMatchMode.REGEX -> keyword.isBlank() || SafeRegex.containsMatch(keyword, event.body)
+                    }
+                },
+                matchedIds = matches.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 val masked = PhoneNumberUtils.mask(event.sender)
                 Log.i(TAG, "Executing SMS received rules for $masked (${matches.size} rule(s))")
@@ -1192,9 +1373,24 @@ class AutomationEngine(
         val rules = repository.automations.first()
         val matchedCallbacks = mutableSetOf<Triple<String, GeofenceEvent, Long>>()
         for (transition in transitions) {
-            val matches = RuleEvaluator.evaluateGeofence(rules, transition, liveState).filter {
+            val evaluated = RuleEvaluator.evaluateGeofence(rules, transition, liveState)
+            val matches = evaluated.filter {
                 matchedCallbacks.add(Triple(it.id, transition.event, transition.timestamp))
             }
+            val geoTrigger = when (transition.event) {
+                GeofenceEvent.ENTER -> TriggerEvent.GEOFENCE_ENTER
+                GeofenceEvent.EXIT -> TriggerEvent.GEOFENCE_EXIT
+            }
+            recordSkippedForEvent(
+                rules = rules.triggerViews().filter { rule ->
+                    rule.enabled && rule.id == transition.automationId &&
+                        (transition.triggerIndex == null || rule.matchedTriggerIndex == transition.triggerIndex) &&
+                        (transition.executionRevision == null || rule.executionRevision == transition.executionRevision) &&
+                        rule.triggerEvent == geoTrigger
+                },
+                matchedIds = evaluated.mapTo(mutableSetOf()) { it.id },
+                liveState = liveState,
+            )
             if (matches.isNotEmpty()) {
                 val trigger = when (transition.event) {
                     GeofenceEvent.ENTER -> TriggerEvent.GEOFENCE_ENTER
@@ -1377,23 +1573,29 @@ class AutomationEngine(
                 val runStartedAt = System.currentTimeMillis()
                 var anySuccess = false
                 var cancelled = false
-                var noActionReason: String? = null
-                var branchSkipped = false
+                var branchResult: Boolean? = true
+                var branchDetail: String? = null
+                var branchEmpty = false
                 var actionRecords = mutableListOf<ActionExecutionRecord>()
                 try {
                     withContext(Dispatchers.IO) {
                         var templateContext = EventTemplateContext.forRule(eventContext, candidate)
                         actionRecords = mutableListOf()
                         val branch = rule.flow?.branch
-                        val branchResult = if (branch != null) RuleEvaluator.evaluateFlowBranch(branch, getLiveSystemState()) else true
+                        branchResult = if (branch != null) RuleEvaluator.evaluateFlowBranch(branch, getLiveSystemState()) else true
+                        branchDetail = when {
+                            branch == null -> null
+                            branchResult == null -> "branch=stateUnavailable"
+                            branchResult == true -> "branch=then"
+                            else -> "branch=else"
+                        }
                         val actions = when (branchResult) {
                             true -> rule.effectiveActions
                             false -> rule.flow?.elseActions.orEmpty()
                             null -> emptyList()
                         }
                         val delays = if (branchResult == true) rule.effectiveActionDelays else emptyList()
-                        branchSkipped = branchResult == false && actions.isEmpty()
-                        noActionReason = if (branchResult == null) "Branch state unavailable" else if (actions.isEmpty()) "Selected branch has no actions" else null
+                        branchEmpty = branch != null && branchResult != null && actions.isEmpty()
                         var currentAction: com.flowpilot.app.data.model.ActionType? = null
 
                         try {
@@ -1520,8 +1722,12 @@ class AutomationEngine(
                     throw ce
                 } finally {
                     withContext(NonCancellable) {
-                        if (!branchSkipped) repository.appendHistory(
-                            ExecutionHistoryEntry.create(
+                        val entryDetail = when {
+                            branchEmpty && branchDetail != null -> "$branchDetail, emptyBranch=true"
+                            else -> branchDetail
+                        }
+                        val historyEntry = when {
+                            actionRecords.isNotEmpty() -> ExecutionHistoryEntry.create(
                                 ruleId = rule.id,
                                 ruleName = rule.normalizedName,
                                 trigger = candidate.triggerEvent.name,
@@ -1530,21 +1736,63 @@ class AutomationEngine(
                                 startedAt = runStartedAt,
                                 durationMs = System.currentTimeMillis() - runStartedAt,
                                 conditionTypes = com.flowpilot.app.diagnostics.RuleDiagnostics.conditionTypes(rule),
-                                actions = actionRecords.ifEmpty {
-                                    listOf(
-                                        ActionExecutionRecord.create(
-                                            actionType = rule.effectiveActions.first(),
-                                            success = false,
-                                            message = if (cancelled) "Execution cancelled" else noActionReason ?: "Execution failed before dispatch",
-                                            resultCode = if (cancelled) {
-                                                com.flowpilot.app.actions.ActionResultCode.EXECUTION_CANCELLED
-                                            } else null,
-                                            reasonCode = if (cancelled) null else com.flowpilot.app.diagnostics.ReasonCode.FAILED_BEFORE_DISPATCH.name,
-                                        )
-                                    )
-                                },
+                                actions = actionRecords,
+                                detail = entryDetail,
                             )
-                        )
+                            !cancelled && branchResult == null -> ExecutionHistoryEntry.create(
+                                ruleId = rule.id,
+                                ruleName = rule.normalizedName,
+                                trigger = candidate.triggerEvent.name,
+                                triggerSourceIndex = candidate.matchedTriggerIndex + 1,
+                                timestamp = System.currentTimeMillis(),
+                                startedAt = runStartedAt,
+                                durationMs = System.currentTimeMillis() - runStartedAt,
+                                conditionTypes = com.flowpilot.app.diagnostics.RuleDiagnostics.conditionTypes(rule),
+                                actions = emptyList(),
+                                reasonCode = ReasonCode.STATE_UNAVAILABLE.name,
+                                detail = entryDetail,
+                            )
+                            !cancelled && branchEmpty -> {
+                                runCatching {
+                                    repository.recordSkippedTrigger(
+                                        com.flowpilot.app.data.model.SkippedTriggerEntry.create(
+                                            ruleId = rule.id,
+                                            ruleName = rule.normalizedName,
+                                            trigger = candidate.triggerEvent.name,
+                                            timestamp = System.currentTimeMillis(),
+                                            reason = com.flowpilot.app.data.model.SkippedTriggerEntry.REASON_BRANCH_EMPTY,
+                                        ),
+                                    )
+                                }.onFailure { Log.w(TAG, "Skip record failed: ${it.javaClass.simpleName}") }
+                                null
+                            }
+                            else -> ExecutionHistoryEntry.create(
+                                ruleId = rule.id,
+                                ruleName = rule.normalizedName,
+                                trigger = candidate.triggerEvent.name,
+                                triggerSourceIndex = candidate.matchedTriggerIndex + 1,
+                                timestamp = System.currentTimeMillis(),
+                                startedAt = runStartedAt,
+                                durationMs = System.currentTimeMillis() - runStartedAt,
+                                conditionTypes = com.flowpilot.app.diagnostics.RuleDiagnostics.conditionTypes(rule),
+                                actions = listOf(
+                                    ActionExecutionRecord.create(
+                                        actionType = rule.effectiveActions.first(),
+                                        success = false,
+                                        message = if (cancelled) "Execution cancelled" else "Execution failed before dispatch",
+                                        resultCode = if (cancelled) {
+                                            com.flowpilot.app.actions.ActionResultCode.EXECUTION_CANCELLED
+                                        } else null,
+                                        reasonCode = if (cancelled) null else com.flowpilot.app.diagnostics.ReasonCode.FAILED_BEFORE_DISPATCH.name,
+                                    ),
+                                ),
+                                detail = entryDetail,
+                            )
+                        }
+                        if (historyEntry != null) {
+                            runCatching { repository.appendHistory(historyEntry) }
+                                .onFailure { Log.w(TAG, "History write failed: ${it.javaClass.simpleName}") }
+                        }
                     }
                     if (!anySuccess) {
                         withContext(NonCancellable) {
@@ -1559,6 +1807,28 @@ class AutomationEngine(
             } finally {
                 releasePendingExecution(candidate.id)
             }
+    }
+
+    private suspend fun recordSkippedForEvent(
+        rules: List<com.flowpilot.app.data.model.Automation>,
+        matchedIds: Set<String>,
+        liveState: LiveSystemState,
+        nowMs: Long = System.currentTimeMillis(),
+    ) {
+        if (rules.isEmpty()) return
+        val entries = rules.distinctBy { it.id }.filterNot { it.id in matchedIds }.mapNotNull { rule ->
+            val skip = RuleEvaluator.explainSkip(rule, liveState, nowMs) ?: return@mapNotNull null
+            com.flowpilot.app.data.model.SkippedTriggerEntry.create(
+                ruleId = rule.id,
+                ruleName = rule.normalizedName,
+                trigger = rule.triggerEvent.name,
+                timestamp = nowMs,
+                reason = skip.reason,
+                conditionType = skip.conditionType?.name,
+                conditionIndex = skip.conditionIndex,
+            )
+        }
+        repository.recordSkippedTriggers(entries)
     }
 
     private suspend fun reservePendingExecution(id: String): Boolean = pendingExecutionMutex.withLock {

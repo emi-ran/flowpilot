@@ -67,10 +67,78 @@ data class EvaluationResult(
     val matched: List<Automation>,
 )
 
+/** Payload-free reason why a trigger-matched enabled rule was skipped. */
+data class SkippedTriggerReason(
+    val reason: String,
+    val conditionType: ConditionType? = null,
+    val conditionIndex: Int? = null,
+)
+
 /**
  * Pure rule-matching + condition evaluation + dedup logic. Unit-testable.
  */
 object RuleEvaluator {
+
+    /**
+     * Explains why an enabled rule whose trigger matched was skipped (cooldown or first unmet
+     * condition). Returns null if the rule is not cooling down and its conditions pass.
+     * Never exposes condition values.
+     */
+    fun explainSkip(
+        rule: Automation,
+        state: LiveSystemState,
+        nowMs: Long = System.currentTimeMillis(),
+        zoneId: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+    ): SkippedTriggerReason? {
+        if (rule.isCoolingDown(nowMs)) {
+            return SkippedTriggerReason(reason = com.flowpilot.app.data.model.SkippedTriggerEntry.REASON_COOLDOWN)
+        }
+        val tree = rule.conditionTree
+        if (tree != null) {
+            if (matchesNode(tree, state, nowMs, zoneId)) return null
+            val firstLeaf = firstFailingLeaf(tree, state, nowMs, zoneId)
+            return SkippedTriggerReason(
+                reason = com.flowpilot.app.data.model.SkippedTriggerEntry.REASON_CONDITION_NOT_MET,
+                conditionType = firstLeaf?.first,
+                conditionIndex = firstLeaf?.second,
+            )
+        }
+        if (rule.conditions.isEmpty()) return null
+        val index = rule.conditions.indexOfFirst { !matchesCondition(it, state, nowMs, zoneId) }
+        if (index < 0) return null
+        return SkippedTriggerReason(
+            reason = com.flowpilot.app.data.model.SkippedTriggerEntry.REASON_CONDITION_NOT_MET,
+            conditionType = rule.conditions[index].type,
+            conditionIndex = index + 1,
+        )
+    }
+
+    private fun firstFailingLeaf(
+        root: ConditionNode,
+        state: LiveSystemState,
+        nowMs: Long,
+        zoneId: java.time.ZoneId,
+    ): Pair<ConditionType, Int>? {
+        var leafIndex = 0
+        var found: Pair<ConditionType, Int>? = null
+        fun walk(node: ConditionNode, expected: Boolean, blocking: Boolean) {
+            when (node) {
+                is ConditionNode.Leaf -> {
+                    leafIndex++
+                    if (found == null && blocking && matchesCondition(node.condition, state, nowMs, zoneId) != expected) {
+                        found = node.condition.type to leafIndex
+                    }
+                }
+                is ConditionNode.Group -> {
+                    val groupBlocks = blocking && matchesNode(node, state, nowMs, zoneId) != expected
+                    val childExpected = if (node.negate) !expected else expected
+                    node.children.forEach { walk(it, childExpected, groupBlocks) }
+                }
+            }
+        }
+        walk(root, expected = true, blocking = true)
+        return found
+    }
 
     /** Null means at least one required reading is unavailable; never take ELSE on unknown. */
     fun evaluateFlowBranch(node: ConditionNode, state: LiveSystemState): Boolean? {

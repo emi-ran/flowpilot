@@ -114,7 +114,11 @@ private fun OverviewSection(entry: ExecutionHistoryEntry) {
     val unknown = stringResource(R.string.history_detail_unknown)
     val triggerName = TriggerEvent.entries.firstOrNull { it.name == entry.trigger }
         ?.let { stringResource(it.labelRes) }
-        ?: if (entry.trigger == "PENDING_FLOW") stringResource(R.string.history_trigger_pending_flow) else entry.trigger
+        ?: when (entry.trigger) {
+            "PENDING_FLOW" -> stringResource(R.string.history_trigger_pending_flow)
+            "REVERT" -> stringResource(R.string.history_trigger_revert)
+            else -> entry.trigger
+        }
     val triggerText = triggerName + (entry.triggerSourceIndex?.let { " · " + stringResource(R.string.trigger_source_index, it) } ?: "")
     val conditions = entry.conditionTypes.mapNotNull { name ->
         com.flowpilot.app.data.model.ConditionType.entries.firstOrNull { it.name == name }
@@ -135,6 +139,9 @@ private fun OverviewSection(entry: ExecutionHistoryEntry) {
             }
             Text(stringResource(R.string.history_detail_duration, entry.durationMs?.let(::formatDuration) ?: unknown), style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.history_detail_trigger, triggerText), style = MaterialTheme.typography.bodyMedium)
+            entry.detail?.let { detailText ->
+                Text(stringResource(R.string.history_detail_technical, detailText), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Text(
                 stringResource(R.string.history_detail_conditions, conditions.joinToString(", ").ifEmpty { stringResource(R.string.history_detail_no_conditions) }),
                 style = MaterialTheme.typography.bodyMedium,

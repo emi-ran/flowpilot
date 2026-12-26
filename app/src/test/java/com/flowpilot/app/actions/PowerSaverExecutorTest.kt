@@ -44,6 +44,29 @@ class PowerSaverExecutorTest {
     }
 
     @Test
+    fun execute_whenAlreadyEnabled_marksAlreadyInStateAndStillWrites() {
+        val shell = FakeShell()
+        var currentSetting = 1
+        val executor = PowerSaverExecutor(
+            context = context,
+            shell = shell,
+            permissionChecker = { true },
+            settingsWriter = { _, _, value -> currentSetting = value; true },
+            settingsReader = { currentSetting },
+            currentStateReader = { true },
+            waitMillis = {},
+            statePollAttempts = 2,
+        )
+
+        val result = executor.execute(ActionType.BATTERY_SAVER_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+        assertThat(result.message).isEqualTo("Battery saver was already on")
+    }
+
+    @Test
     fun execute_batterySaverOff_directWriteVerifiesOff() {
         var currentSetting = 1
         val executor = directExecutor(
@@ -221,6 +244,7 @@ class PowerSaverExecutorTest {
         permissionChecker = { true },
         settingsWriter = writer,
         settingsReader = reader,
+        currentStateReader = { null },
         waitMillis = {},
         statePollAttempts = attempts,
     )

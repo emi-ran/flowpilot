@@ -54,9 +54,11 @@ class DarkThemeExecutor(
         }
 
         return try {
+            val initialMode = try { settingsReader(context.contentResolver, "ui_night_mode", -1) } catch (_: Throwable) { -1 }
+            val alreadyInState = initialMode == expectedMode
             val (code, _) = shell.run("cmd uimode night $cmdArg")
             if (code != 0) {
-                return ActionResult(false, "Dark theme toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+                return ActionResult(false, "Dark theme toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code")
             }
 
             val currentMode = settingsReader(context.contentResolver, "ui_night_mode", -1)
@@ -72,7 +74,17 @@ class DarkThemeExecutor(
                 )
             }
 
-            ActionResult(true, "Dark theme $actionLabel", detail = "expected=$expectedMode, observed=$currentMode")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Dark theme was already $actionLabel",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$expectedMode, observed=$currentMode",
+                )
+            } else {
+                ActionResult(true, "Dark theme $actionLabel", detail = "expected=$expectedMode, observed=$currentMode")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Dark theme toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

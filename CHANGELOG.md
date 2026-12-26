@@ -6,6 +6,12 @@ All notable FlowPilot changes are documented here.
 
 ### Changed
 - Trigger, condition, action and wait cards in the rule editor share one header: the same icon square, title size and grey remove button. A single action can now be removed too; order numbers appear only with two or more actions.
+- Set-to-state device actions (Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC, location, dark theme, auto-rotate, auto-brightness, screen brightness, battery saver, Do Not Disturb, sound profile, volume, screen timeout and torch) now mark `ALREADY_IN_STATE` when the current state can be read reliably beforehand and already matches the target, while still performing the action and keeping toggle actions unchanged.
+- `EXECUTE_JSON_COMMAND` history and run reports now preserve the nested action's safe detail, diagnostic, HTTP failure status (for webhooks), `ALREADY_IN_STATE` outcome, hardcoded parser field name on schema/parameter errors, and `JSON_UNAUTHORIZED` on unauthorized commands without exposing payloads or tokens.
+- Skipped event-driven triggers (cooldown, unmet condition type/index, or empty if/else branch on engine runs) are now recorded in a separate bounded, coalesced list and shown in a collapsible section on the History screen (EN/TR).
+- Rules with an if/else branch now record which branch ran (`branch=then` / `branch=else`), route empty branches to the skipped-triggers list on engine runs (manual runs still leave a non-failing history trace), and record entry-level `STATE_UNAVAILABLE` in `AutomationEngine` when branch state cannot be evaluated (matching `ManualRuleRunner`).
+- `RevertProcessor` now records history entries for both `RULE_ENABLED` and `VARIABLE` reverts (success or failure) without storing variable values.
+- Shizuku/system executors returning `SYSTEM_COMMAND_FAILED` now include safe `exitCode=<n>` detail (never command output).
 
 ### Fixed
 - Media actions whose desired state is already met (pause on paused/stopped media, play on playing media) now succeed with an "Already in that state" note in history and run reports instead of failing as `UNKNOWN`.
