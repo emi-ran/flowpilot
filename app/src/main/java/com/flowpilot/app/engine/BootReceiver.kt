@@ -27,7 +27,7 @@ class BootReceiver : BroadcastReceiver() {
                     }
                 } catch (t: Throwable) {
                     AutomationService.reportStartupFailure(context.applicationContext)
-                    Log.e("BootReceiver", "Failed to start AutomationService on boot: ${t.message}", t)
+                    Log.e("BootReceiver", "Failed to start AutomationService on boot: ${t.javaClass.simpleName}")
                 } finally {
                     try {
                         pendingResult.finish()

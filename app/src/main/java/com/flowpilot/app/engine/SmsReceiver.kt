@@ -60,7 +60,7 @@ class SmsReceiver : BroadcastReceiver() {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error handling incoming SMS intent: ${e.message}")
+            Log.w(TAG, "Error handling incoming SMS intent: ${e.javaClass.simpleName}")
         }
     }
 

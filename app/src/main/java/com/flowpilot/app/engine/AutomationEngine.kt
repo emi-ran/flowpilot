@@ -1766,28 +1766,38 @@ class AutomationEngine(
                                 }.onFailure { Log.w(TAG, "Skip record failed: ${it.javaClass.simpleName}") }
                                 null
                             }
-                            else -> ExecutionHistoryEntry.create(
-                                ruleId = rule.id,
-                                ruleName = rule.normalizedName,
-                                trigger = candidate.triggerEvent.name,
-                                triggerSourceIndex = candidate.matchedTriggerIndex + 1,
-                                timestamp = System.currentTimeMillis(),
-                                startedAt = runStartedAt,
-                                durationMs = System.currentTimeMillis() - runStartedAt,
-                                conditionTypes = com.flowpilot.app.diagnostics.RuleDiagnostics.conditionTypes(rule),
-                                actions = listOf(
-                                    ActionExecutionRecord.create(
-                                        actionType = rule.effectiveActions.first(),
-                                        success = false,
-                                        message = if (cancelled) "Execution cancelled" else "Execution failed before dispatch",
-                                        resultCode = if (cancelled) {
-                                            com.flowpilot.app.actions.ActionResultCode.EXECUTION_CANCELLED
-                                        } else null,
-                                        reasonCode = if (cancelled) null else com.flowpilot.app.diagnostics.ReasonCode.FAILED_BEFORE_DISPATCH.name,
-                                    ),
-                                ),
-                                detail = entryDetail,
-                            )
+                            else -> {
+                                val fallbackAction = rule.effectiveActions.firstOrNull()
+                                ExecutionHistoryEntry.create(
+                                    ruleId = rule.id,
+                                    ruleName = rule.normalizedName,
+                                    trigger = candidate.triggerEvent.name,
+                                    triggerSourceIndex = candidate.matchedTriggerIndex + 1,
+                                    timestamp = System.currentTimeMillis(),
+                                    startedAt = runStartedAt,
+                                    durationMs = System.currentTimeMillis() - runStartedAt,
+                                    conditionTypes = com.flowpilot.app.diagnostics.RuleDiagnostics.conditionTypes(rule),
+                                    actions = if (fallbackAction != null) {
+                                        listOf(
+                                            ActionExecutionRecord.create(
+                                                actionType = fallbackAction,
+                                                success = false,
+                                                message = if (cancelled) "Execution cancelled" else "Execution failed before dispatch",
+                                                resultCode = if (cancelled) {
+                                                    com.flowpilot.app.actions.ActionResultCode.EXECUTION_CANCELLED
+                                                } else null,
+                                                reasonCode = if (cancelled) null else com.flowpilot.app.diagnostics.ReasonCode.FAILED_BEFORE_DISPATCH.name,
+                                            ),
+                                        )
+                                    } else {
+                                        emptyList()
+                                    },
+                                    reasonCode = if (fallbackAction == null && !cancelled) {
+                                        com.flowpilot.app.diagnostics.ReasonCode.FAILED_BEFORE_DISPATCH.name
+                                    } else null,
+                                    detail = entryDetail,
+                                )
+                            }
                         }
                         if (historyEntry != null) {
                             runCatching { repository.appendHistory(historyEntry) }

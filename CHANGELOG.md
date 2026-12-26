@@ -26,6 +26,15 @@ All notable FlowPilot changes are documented here.
 - Notification listener intake errors are logged by exception class only (no notification content); sensor trackers only log success when `registerListener` succeeds and warn on failure; stale discarded geofence transitions are logged by count only; `LocationFetcher` rethrows `CancellationException` and drops an unreachable cached fallback.
 - Status bar icons were invisible in the full-screen pickers with the light theme, and could mismatch when the app theme differs from the system theme.
 - An unsaved rule was lost when the phone switched between light and dark theme or was rotated; the editor now stays open with everything in it.
+- Hardened JSON command parsing with a nesting-depth guard on `CREATE_RULE` / `parse()` before recursive parsing.
+- Added a corruption handler for the `automations` DataStore that first copies the corrupt file to a timestamped sibling backup (rethrowing if the backup fails so the original is never replaced), and guarded `FlowPilotApp.onCreate` startup reads/migrations.
+- Cached `PendingRevertStore` JSON parsing per raw string to avoid re-parsing every engine round.
+- Shut down `CallStateTracker`'s single-thread executor on `stop()` and recreate it cleanly on restart.
+- Guarded `GeofenceBroadcastReceiver` error-recording DataStore writes inside catch/error paths.
+- Logged only exception class names (not raw `e.message` / throwable) in `SmsReceiver` and `BootReceiver`.
+- Rejected share file names that contain separators or escape the share directory in `BackupManager.prepareShareFile`.
+- Requested `FOREGROUND_SERVICE_TYPE_LOCATION` in `AutomationService.startForegroundCompat` only when fine or coarse location permission is also granted.
+- Used `rule.effectiveActions.firstOrNull()` in `AutomationEngine.executeCandidate` fallback history recording so empty action lists cannot throw `NoSuchElementException`.
 
 ## [2.7.0] - 2026-12-24
 

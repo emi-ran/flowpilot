@@ -157,11 +157,13 @@ class AutomationService : Service() {
             val notification = buildNotification()
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 val hasBackgroundLocationPerm = checkSelfPermission(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-                val types = if (hasBackgroundLocationPerm) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-                } else {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-                }
+                val hasFineLocationPerm = checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val hasCoarseLocationPerm = checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                val types = foregroundServiceTypes(
+                    hasBackgroundLocation = hasBackgroundLocationPerm,
+                    hasFineLocation = hasFineLocationPerm,
+                    hasCoarseLocation = hasCoarseLocationPerm,
+                )
                 startForeground(NOTIF_ID, notification, types)
             } else {
                 startForeground(NOTIF_ID, notification)
@@ -214,6 +216,16 @@ class AutomationService : Service() {
         val failure = mutableFailure.asStateFlow()
         private val mutableFailureState = MutableStateFlow<EngineFailure?>(null)
         val failureState = mutableFailureState.asStateFlow()
+
+        internal fun foregroundServiceTypes(
+            hasBackgroundLocation: Boolean,
+            hasFineLocation: Boolean,
+            hasCoarseLocation: Boolean,
+        ): Int = if (hasBackgroundLocation && (hasFineLocation || hasCoarseLocation)) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        } else {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        }
 
         internal fun parseStoredFailure(raw: String?): EngineFailure? {
             if (raw.isNullOrBlank()) return null

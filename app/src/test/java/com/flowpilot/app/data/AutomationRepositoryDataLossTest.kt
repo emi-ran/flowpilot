@@ -180,4 +180,35 @@ class AutomationRepositoryDataLossTest {
         assertThat(after.name).isEqualTo("renamed")
         assertThat(after.webhookUrl).isEqualTo(storedCiphertext)
     }
+
+    @Test
+    fun backupCorruptDataStoreFile_copiesBytesToTimestampedSibling() {
+        val dir = createTempDir(prefix = "ds_backup_test")
+        try {
+            val source = java.io.File(dir, "automations.preferences_pb")
+            val payload = byteArrayOf(1, 2, 3, 4, 5, 6, 7)
+            source.writeBytes(payload)
+
+            val backup = backupCorruptDataStoreFile(source)
+
+            assertThat(backup.parentFile).isEqualTo(source.parentFile)
+            assertThat(backup.name).startsWith("automations.preferences_pb.corrupt.")
+            assertThat(backup.readBytes()).isEqualTo(payload)
+            assertThat(source.readBytes()).isEqualTo(payload)
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun backupCorruptDataStoreFile_throwsWhenCopyFails() {
+        val dir = createTempDir(prefix = "ds_backup_fail_test")
+        try {
+            // A directory passed as the source file fails inputStream() read.
+            val badSource = java.io.File(dir, "automations.preferences_pb").apply { mkdirs() }
+            assertThat(runCatching { backupCorruptDataStoreFile(badSource) }.isFailure).isTrue()
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

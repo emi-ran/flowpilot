@@ -2,12 +2,15 @@ package com.flowpilot.app.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.normalizeTriggerStorage
 import com.flowpilot.app.data.model.normalizedTriggers
@@ -24,6 +27,11 @@ import com.flowpilot.app.engine.GeofenceEvent
 import com.flowpilot.app.ui.util.applyAppLocale
 import com.flowpilot.app.ui.util.automaticAutomationName
 import com.flowpilot.app.ui.util.localizedForAppLanguage
+import java.io.File
+import java.io.IOException
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -39,7 +47,52 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.Serializable
 
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "automations")
+private const val DATA_STORE_NAME = "automations"
+
+/**
+ * Copies a corrupt DataStore file to a timestamped sibling backup before DataStore replaces it.
+ * Throws if the backup cannot be written completely so the caller will not overwrite the original.
+ */
+internal fun backupCorruptDataStoreFile(file: File): File {
+    val parent = file.parentFile ?: throw IOException("Missing DataStore directory")
+    val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+    val backupFile = File(parent, "${file.name}.corrupt.$timestamp")
+    if (!file.exists()) return backupFile
+    if (backupFile.exists()) throw IOException("Corrupt DataStore backup already exists")
+    file.inputStream().use { input ->
+        backupFile.outputStream().use { output ->
+            input.copyTo(output)
+            output.fd.sync()
+        }
+    }
+    if (backupFile.length() != file.length()) {
+        throw IOException("Corrupt DataStore backup size mismatch")
+    }
+    return backupFile
+}
+
+private object AutomationsDataStore {
+    private val lock = Any()
+    @Volatile
+    private var instance: DataStore<Preferences>? = null
+
+    fun get(context: Context): DataStore<Preferences> = instance ?: synchronized(lock) {
+        instance ?: run {
+            val appContext = context.applicationContext
+            val storeFile = { appContext.preferencesDataStoreFile(DATA_STORE_NAME) }
+            PreferenceDataStoreFactory.create(
+                corruptionHandler = ReplaceFileCorruptionHandler {
+                    backupCorruptDataStoreFile(storeFile())
+                    emptyPreferences()
+                },
+                produceFile = storeFile,
+            ).also { instance = it }
+        }
+    }
+}
+
+private val Context.dataStore: DataStore<Preferences>
+    get() = AutomationsDataStore.get(this)
 
 /** Persists automation rules as JSON in a single DataStore preferences key. */
 class AutomationRepository(private val context: Context) {

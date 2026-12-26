@@ -129,4 +129,24 @@ class VariablesAndRevertTest {
         assertThat(entry.detail).doesNotContain("top-secret-value")
         assertThat(entry.ruleName).doesNotContain("top-secret-value")
     }
+
+    @Test fun pendingRevertStoreCacheReflectsWritesAndExternalPreferenceUpdates() {
+        val store = PendingRevertStore(context)
+        val prefs = context.getSharedPreferences("flowpilot_reverts", android.content.Context.MODE_PRIVATE)
+        prefs.edit().remove("pending").commit()
+
+        assertThat(store.all()).isEmpty()
+        assertThat(store.schedule(PendingRevert(PendingRevert.Kind.VARIABLE, "a", "1", 100L))).isTrue()
+        assertThat(store.all()).hasSize(1)
+        assertThat(store.all()).isSameInstanceAs(store.all())
+
+        // External write to SharedPreferences must invalidate the cached list.
+        val other = PendingRevertStore(context)
+        other.schedule(PendingRevert(PendingRevert.Kind.VARIABLE, "b", "2", 200L))
+        assertThat(store.all().map { it.target }).containsExactly("a", "b")
+
+        store.cancel(PendingRevert.Kind.VARIABLE, "a")
+        store.cancel(PendingRevert.Kind.VARIABLE, "b")
+        assertThat(store.all()).isEmpty()
+    }
 }

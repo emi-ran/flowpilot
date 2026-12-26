@@ -19,17 +19,30 @@ data class PendingRevert(
 
 class PendingRevertStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("flowpilot_reverts", Context.MODE_PRIVATE)
+    private var cachedRaw: String? = null
+    private var cachedList: List<PendingRevert> = emptyList()
 
     @Synchronized
-    fun all(): List<PendingRevert> = try {
-        val array = JSONArray(prefs.getString(KEY, "[]"))
-        (0 until array.length()).mapNotNull { i ->
-            val o = array.getJSONObject(i)
-            val kind = PendingRevert.Kind.entries.firstOrNull { it.name == o.optString("k") } ?: return@mapNotNull null
-            PendingRevert(kind, o.getString("t"), if (o.has("p") && !o.isNull("p")) o.getString("p") else null, o.getLong("d"))
+    fun all(): List<PendingRevert> {
+        val raw = prefs.getString(KEY, "[]") ?: "[]"
+        if (raw === cachedRaw || raw == cachedRaw) {
+            return cachedList
         }
-    } catch (_: Exception) {
-        emptyList()
+        return try {
+            val array = JSONArray(raw)
+            val parsed = (0 until array.length()).mapNotNull { i ->
+                val o = array.getJSONObject(i)
+                val kind = PendingRevert.Kind.entries.firstOrNull { it.name == o.optString("k") } ?: return@mapNotNull null
+                PendingRevert(kind, o.getString("t"), if (o.has("p") && !o.isNull("p")) o.getString("p") else null, o.getLong("d"))
+            }
+            cachedRaw = raw
+            cachedList = parsed
+            parsed
+        } catch (_: Exception) {
+            cachedRaw = raw
+            cachedList = emptyList()
+            emptyList()
+        }
     }
 
     /** Replaces an earlier revert for the same target so the original state is what gets restored. */
@@ -62,7 +75,13 @@ class PendingRevertStore(context: Context) {
         list.forEach {
             array.put(JSONObject().put("k", it.kind.name).put("t", it.target).put("p", it.previous ?: JSONObject.NULL).put("d", it.dueAtMs))
         }
-        return prefs.edit().putString(KEY, array.toString()).commit()
+        val encoded = array.toString()
+        val committed = prefs.edit().putString(KEY, encoded).commit()
+        if (committed) {
+            cachedRaw = encoded
+            cachedList = list.toList()
+        }
+        return committed
     }
 
     companion object {
