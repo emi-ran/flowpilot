@@ -53,6 +53,24 @@ class AirplaneModeExecutorTest {
     }
 
     @Test
+    fun on_when_already_enabled_marks_already_in_state_and_still_runs_command() {
+        val shell = FakeShell(results = mapOf("cmd connectivity airplane-mode enable" to (0 to "")))
+        val result = AirplaneModeExecutor(
+            context = RuntimeEnvironment.getApplication(),
+            shell = shell,
+            airplaneStateReader = { true },
+            currentStateReader = { true },
+            waitMillis = {},
+            elapsedRealtimeMillis = { 0L },
+        ).execute(ActionType.AIRPLANE_MODE_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+        assertThat(shell.commands).containsExactly("cmd connectivity airplane-mode enable")
+    }
+
+    @Test
     fun shizuku_not_permitted_fails() {
         val shell = FakeShell(running = true, permitted = false)
         val result = executor(shell, enabled = true).execute(ActionType.AIRPLANE_MODE_ON)

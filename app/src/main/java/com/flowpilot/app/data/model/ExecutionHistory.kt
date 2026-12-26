@@ -145,7 +145,7 @@ data class ActionExecutionRecord(
 fun ActionExecutionRecord.isUnverifiedRequest(): Boolean = success && (
     resultCode == ActionResultCode.REQUEST_UNVERIFIED ||
         (actionType in UNVERIFIED_BY_DEFAULT && resultCode != ActionResultCode.JSON_CONFIRMED) ||
-        (actionType == ActionType.EXECUTE_JSON_COMMAND && resultCode != ActionResultCode.JSON_CONFIRMED)
+        (actionType == ActionType.EXECUTE_JSON_COMMAND && resultCode != ActionResultCode.JSON_CONFIRMED && resultCode != ActionResultCode.ALREADY_IN_STATE)
     )
 
 private val UNVERIFIED_BY_DEFAULT = setOf(
@@ -172,12 +172,19 @@ fun ActionExecutionRecord.resolvedResultArgs(): List<String> = when {
     else -> emptyList()
 }
 
-/** Extract only an entire, known webhook failure format; never display stored message text. */
+/** Extract only an entire, known webhook failure format (or nested webhook detail); never display stored message text. */
 fun ActionExecutionRecord.resolvedHttpFailureStatus(): Int? {
-    if (success || actionType != ActionType.HTTP_WEBHOOK) return null
-    val match = Regex("""(?:HTTP Webhook failed: status ([0-9]{3})|HTTP ([0-9]{3}) from upstream)""")
-        .matchEntire(message) ?: return null
-    return (match.groups[1]?.value ?: match.groups[2]?.value)?.toIntOrNull()?.takeIf { it in 300..599 }
+    if (success) return null
+    if (actionType == ActionType.HTTP_WEBHOOK) {
+        val match = Regex("""(?:HTTP Webhook failed: status ([0-9]{3})|HTTP ([0-9]{3}) from upstream)""")
+            .matchEntire(message)
+        val fromMsg = (match?.groups?.get(1)?.value ?: match?.groups?.get(2)?.value)?.toIntOrNull()?.takeIf { it in 300..599 }
+        if (fromMsg != null) return fromMsg
+    }
+    if (actionType == ActionType.EXECUTE_JSON_COMMAND && detail != null && detail.contains("nestedAction=HTTP_WEBHOOK")) {
+        return Regex("""\bstatus=([0-9]{3})\b""").find(detail)?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 300..599 }
+    }
+    return null
 }
 
 @Serializable
@@ -258,10 +265,11 @@ data class ExecutionHistoryEntry(
             conditionTypes: List<String> = emptyList(),
             reasonCode: String? = null,
             detail: String? = null,
+            statusOverride: ExecutionStatus? = null,
         ): ExecutionHistoryEntry {
             val successCount = actions.count { it.success }
             val failureCount = actions.count { !it.success }
-            val status = ExecutionStatus.fromCounts(successCount, failureCount)
+            val status = statusOverride ?: ExecutionStatus.fromCounts(successCount, failureCount)
             val entry = ExecutionHistoryEntry(
                 id = id,
                 ruleId = ruleId,
@@ -279,5 +287,69 @@ data class ExecutionHistoryEntry(
             )
             return entry.sanitized()
         }
+    }
+}
+
+/**
+ * Bounded, payload-free record of a trigger that matched an enabled rule but was skipped
+ * due to cooldown or an unmet condition. Stored separately from execution history.
+ */
+@Serializable
+data class SkippedTriggerEntry(
+    val id: String,
+    val ruleId: String,
+    val ruleName: String,
+    val trigger: String,
+    val timestamp: Long,
+    /** "COOLDOWN", "CONDITION_NOT_MET", or "BRANCH_EMPTY". */
+    val reason: String,
+    /** Enum name of the first unmet [ConditionType] when [reason] is "CONDITION_NOT_MET"; never values. */
+    val conditionType: String? = null,
+    /** One-based index of the first unmet condition when available. */
+    val conditionIndex: Int? = null,
+    /** Coalesced repeat count within the coalescing window. */
+    val count: Int = 1,
+) {
+    fun sanitized(): SkippedTriggerEntry = copy(
+        ruleName = WebhookExecutor.redactSensitiveText(ruleName).take(120),
+        trigger = TriggerEvent.entries.firstOrNull { it.name == trigger }?.name ?: "UNKNOWN",
+        reason = when (reason) {
+            REASON_COOLDOWN -> REASON_COOLDOWN
+            REASON_BRANCH_EMPTY -> REASON_BRANCH_EMPTY
+            else -> REASON_CONDITION_NOT_MET
+        },
+        conditionType = conditionType?.takeIf { name -> ConditionType.entries.any { it.name == name } },
+        conditionIndex = conditionIndex?.takeIf { it in 1..50 },
+        count = count.coerceAtLeast(1),
+    )
+
+    companion object {
+        const val REASON_COOLDOWN = "COOLDOWN"
+        const val REASON_CONDITION_NOT_MET = "CONDITION_NOT_MET"
+        const val REASON_BRANCH_EMPTY = "BRANCH_EMPTY"
+        const val MAX_ENTRIES = 50
+        const val COALESCE_WINDOW_MS = 5 * 60_000L
+
+        fun create(
+            id: String = java.util.UUID.randomUUID().toString(),
+            ruleId: String,
+            ruleName: String,
+            trigger: String,
+            timestamp: Long = System.currentTimeMillis(),
+            reason: String,
+            conditionType: String? = null,
+            conditionIndex: Int? = null,
+            count: Int = 1,
+        ): SkippedTriggerEntry = SkippedTriggerEntry(
+            id = id,
+            ruleId = ruleId,
+            ruleName = ruleName,
+            trigger = trigger,
+            timestamp = timestamp,
+            reason = reason,
+            conditionType = conditionType,
+            conditionIndex = conditionIndex,
+            count = count,
+        ).sanitized()
     }
 }

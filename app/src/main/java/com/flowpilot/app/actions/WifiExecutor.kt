@@ -38,9 +38,11 @@ class WifiExecutor(
             else -> return ActionResult(false, "Unsupported action for Wi-Fi", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.UNSUPPORTED_ACTION)
         }
 
-        if (enabledStateReader() == null) {
+        val initialState = enabledStateReader()
+        if (initialState == null) {
             return ActionResult(false, "Wi-Fi is unsupported on this device", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_UNAVAILABLE))
         }
+        val alreadyInState = initialState == expectedEnabled
         if (!shell.isShizukuRunning()) {
             return ActionResult(false, "Shizuku not running — Wi-Fi can't be toggled", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SHIZUKU_NOT_RUNNING))
         }
@@ -51,7 +53,7 @@ class WifiExecutor(
         return try {
             val (code) = shell.run(command)
             if (code != 0) {
-                return ActionResult(false, "Wi-Fi toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+                return ActionResult(false, "Wi-Fi toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code")
             }
 
             val enabled = awaitExpectedState(expectedEnabled)
@@ -59,7 +61,17 @@ class WifiExecutor(
             if (enabled != expectedEnabled) {
                 return ActionResult(false, "Wi-Fi state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Wi-Fi turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Wi-Fi was already $label",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$expectedEnabled, observed=$enabled",
+                )
+            } else {
+                ActionResult(true, "Wi-Fi turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Wi-Fi toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

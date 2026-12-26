@@ -32,7 +32,9 @@ class WifiExecutorTest {
         val result = executor(shell, enabled = true).execute(ActionType.WIFI_ON)
 
         assertThat(result.success).isTrue()
-        assertThat(result.message).contains("Wi-Fi turned on")
+        assertThat(result.message).contains("Wi-Fi was already on")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
         assertThat(shell.commands).containsExactly("svc wifi enable")
     }
 
@@ -42,8 +44,27 @@ class WifiExecutorTest {
         val result = executor(shell, enabled = false).execute(ActionType.WIFI_OFF)
 
         assertThat(result.success).isTrue()
-        assertThat(result.message).contains("Wi-Fi turned off")
+        assertThat(result.message).contains("Wi-Fi was already off")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
         assertThat(shell.commands).containsExactly("svc wifi disable")
+    }
+
+    @Test
+    fun on_when_initially_off_has_no_already_in_state_note() {
+        val shell = FakeShell(results = mapOf("svc wifi enable" to (0 to "")))
+        val result = WifiExecutor(
+            context = RuntimeEnvironment.getApplication(),
+            shell = shell,
+            enabledStateReader = { shell.commands.isNotEmpty() },
+            waitMillis = {},
+            elapsedRealtimeMillis = { 0L },
+        ).execute(ActionType.WIFI_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.message).isEqualTo("Wi-Fi turned on")
+        assertThat(result.resultCode).isNull()
+        assertThat(result.reasonCode).isNull()
     }
 
     @Test

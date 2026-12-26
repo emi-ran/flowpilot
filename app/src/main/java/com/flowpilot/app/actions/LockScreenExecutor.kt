@@ -46,7 +46,7 @@ class LockScreenExecutor(
 
         val (exitCode, _) = shizukuShell.run("input keyevent 26")
         if (exitCode != 0) {
-            return ActionResult(false, "Failed to lock screen: system command failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+            return ActionResult(false, "Failed to lock screen: system command failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$exitCode")
         }
 
         return when (awaitScreenInteractive()) {

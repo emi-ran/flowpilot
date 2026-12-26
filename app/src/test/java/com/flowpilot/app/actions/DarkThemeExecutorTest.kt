@@ -99,6 +99,29 @@ class DarkThemeExecutorTest {
     }
 
     @Test
+    fun execute_darkThemeOn_whenAlreadyOn_marksAlreadyInStateAndStillRunsCommand() {
+        val context = RuntimeEnvironment.getApplication()
+        val shell = FakeShell(
+            isShizukuRunning = true,
+            hasPermission = true,
+            results = mapOf("cmd uimode night yes" to (0 to "")),
+        )
+        val executor = DarkThemeExecutor(
+            context = context,
+            shell = shell,
+            settingsReader = { _, _, _ -> 2 },
+        )
+
+        val result = executor.execute(ActionType.DARK_THEME_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(result.message).isEqualTo("Dark theme was already on")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+        assertThat(shell.commands).containsExactly("cmd uimode night yes")
+    }
+
+    @Test
     fun execute_whenShellFails_returnsSafeFailureWithDiagnostic() {
         val context = RuntimeEnvironment.getApplication()
         val shell = FakeShell(

@@ -80,6 +80,21 @@ class TorchExecutorTest {
     }
 
     @Test
+    fun on_when_known_already_on_marks_already_in_state_and_still_sets_torch() {
+        var setterCalled = false
+        val store = FakeTorchStateStore(initial = true)
+
+        val result = executor(store) { _, _, _ -> setterCalled = true }
+            .execute(ActionType.TORCH_ON)
+
+        assertThat(result.success).isTrue()
+        assertThat(setterCalled).isTrue()
+        assertThat(result.message).isEqualTo("Flashlight was already on")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+    }
+
+    @Test
     fun toggle_turns_light_on_when_known_state_is_off() {
         var toggledState: Boolean? = null
         val store = FakeTorchStateStore(initial = false)

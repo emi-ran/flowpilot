@@ -53,6 +53,7 @@ object RunReportFormatter {
         line("- Trigger: ${safe(entry.trigger)}" +
             (entry.triggerSourceIndex?.let { ", source index $it" } ?: ""))
         line("- Status: ${statusExplanation(entry)}")
+        entry.detail?.let { line("- detail: ${safe(it)}") }
         line()
         line("## Rule structure")
         line("- Trigger type: ${safe(entry.trigger)}")

@@ -60,9 +60,10 @@ class MobileDataExecutor(
         }
 
         return try {
+            val alreadyInState = try { enabledStateReader() } catch (_: Throwable) { null } == expectedEnabled
             val (code, _) = shell.run(command)
             if (code != 0) {
-                return ActionResult(false, "Mobile Data toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+                return ActionResult(false, "Mobile Data toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code")
             }
 
             val enabled = awaitExpectedState(expectedEnabled)
@@ -72,7 +73,17 @@ class MobileDataExecutor(
             if (enabled != expectedEnabled) {
                 return ActionResult(false, "Mobile Data state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Mobile Data turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Mobile Data was already $label",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$expectedEnabled, observed=$enabled",
+                )
+            } else {
+                ActionResult(true, "Mobile Data turned $label", detail = "expected=$expectedEnabled, observed=$enabled")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Mobile Data toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

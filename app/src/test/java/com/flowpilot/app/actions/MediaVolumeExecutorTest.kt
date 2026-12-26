@@ -26,6 +26,23 @@ class MediaVolumeExecutorTest {
         assertThat(result.message).isEqualTo("Media volume set to 50%")
     }
 
+    @Test fun execute_whenAlreadyAtRequestedVolume_marksAlreadyInStateAndStillWrites() {
+        var volume = 8
+        var setCalled = false
+        val result = MediaVolumeExecutor(
+            RuntimeEnvironment.getApplication(),
+            maxVolume = { 15 },
+            currentVolume = { volume },
+            setVolume = { _, level -> setCalled = true; volume = level },
+        ).execute(ActionType.SET_MEDIA_VOLUME, ActionParameters(mediaVolumePercent = 50))
+
+        assertThat(result.success).isTrue()
+        assertThat(setCalled).isTrue()
+        assertThat(result.message).isEqualTo("Media volume was already 50%")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+    }
+
     @Test fun execute_returnsFailure_whenSystemBlocksChange() {
         val result = MediaVolumeExecutor(
             RuntimeEnvironment.getApplication(),

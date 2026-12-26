@@ -50,16 +50,27 @@ class AirplaneModeExecutor(
         }
 
         return try {
+            val alreadyInState = try { currentStateReader() } catch (_: Throwable) { null } == expectedEnabled
             val (code, _) = shell.run(command)
             if (code != 0) {
-                return ActionResult(false, "Airplane mode toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+                return ActionResult(false, "Airplane mode toggle failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$code")
             }
 
             val enabled = awaitExpectedState(expectedEnabled)
             if (enabled != null && enabled != expectedEnabled) {
                 return ActionResult(false, "Airplane mode state mismatch: expected ${if (expectedEnabled) "on" else "off"} but read ${if (enabled) "on" else "off"}", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$expectedEnabled, observed=$enabled")
             }
-            ActionResult(true, "Airplane mode turned $label", detail = "expected=$expectedEnabled, observed=${enabled ?: "unknown"}")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Airplane mode was already $label",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$expectedEnabled, observed=${enabled ?: "unknown"}",
+                )
+            } else {
+                ActionResult(true, "Airplane mode turned $label", detail = "expected=$expectedEnabled, observed=${enabled ?: "unknown"}")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Airplane mode toggle error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

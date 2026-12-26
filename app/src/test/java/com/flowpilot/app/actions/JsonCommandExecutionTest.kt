@@ -2,6 +2,8 @@ package com.flowpilot.app.actions
 
 import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
+import com.flowpilot.app.data.model.isUnverifiedRequest
+import com.flowpilot.app.data.model.resolvedHttpFailureStatus
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -112,5 +114,85 @@ class JsonCommandExecutionTest {
         assertThat(JsonCommandToken.isAuthorized("a", null)).isFalse()
         assertThat(JsonCommandToken.isAuthorized("abc", "abcd")).isFalse()
         assertThat(JsonCommandToken.isAuthorized("abc", "abc")).isTrue()
+    }
+
+    @Test fun preservesNestedDetailDiagnosticAlreadyInStateAndWebhookStatus() = runBlocking {
+        // ALREADY_IN_STATE preserved and not treated as unverified
+        val torch = """{"version":1,"id":"cmd-secret","action":"TORCH_ON","params":{}}"""
+        val already = JsonCommandExecution.execute(torch) { _, _ ->
+            ActionResult(
+                true,
+                "Flashlight was already on",
+                resultCode = ActionResultCode.ALREADY_IN_STATE,
+                reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                detail = "knownState=true",
+            )
+        }
+        val alreadyResult = already.toActionResult()
+        assertThat(alreadyResult.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(alreadyResult.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+        assertThat(alreadyResult.detail).contains("nestedAction=TORCH_ON")
+        assertThat(alreadyResult.detail).contains("knownState=true")
+        assertThat(alreadyResult.detail).doesNotContain("cmd-secret")
+        val alreadyRecord = com.flowpilot.app.data.model.ActionExecutionRecord.create(ActionType.EXECUTE_JSON_COMMAND, alreadyResult)
+        assertThat(alreadyRecord.isUnverifiedRequest()).isFalse()
+
+        // Nested diagnostic and safe detail preserved on failure
+        val media = """{"version":1,"action":"MEDIA_PAUSE","params":{}}"""
+        val failedMedia = JsonCommandExecution.execute(media) { _, _ ->
+            ActionResult(
+                false,
+                "No matching active media session",
+                diagnostic = ActionDiagnostic(ActionDiagnosticReason.MEDIA_SESSION_UNAVAILABLE),
+                detail = "sessions=0",
+            )
+        }
+        val failedResult = failedMedia.toActionResult()
+        assertThat(failedResult.diagnostic?.reason).isEqualTo(ActionDiagnosticReason.MEDIA_SESSION_UNAVAILABLE)
+        assertThat(failedResult.detail).contains("nestedAction=MEDIA_PAUSE")
+        assertThat(failedResult.detail).contains("nestedReason=MEDIA_SESSION_UNAVAILABLE")
+        assertThat(failedResult.detail).contains("sessions=0")
+
+        // Webhook HTTP failure status preserved for run reports & history
+        val webhook = """{"version":1,"action":"HTTP_WEBHOOK","params":{"url":"https://example.com/hook?secret=topsecret"}}"""
+        val failedWebhook = JsonCommandExecution.execute(webhook) { _, _ ->
+            ActionResult(
+                false,
+                "HTTP Webhook failed: status 502",
+                reasonCode = com.flowpilot.app.diagnostics.ReasonCode.HTTP_ERROR,
+                detail = "status=502",
+            )
+        }
+        val webhookRecord = com.flowpilot.app.data.model.ActionExecutionRecord.create(
+            ActionType.EXECUTE_JSON_COMMAND,
+            failedWebhook.toActionResult(),
+        )
+        assertThat(webhookRecord.resolvedHttpFailureStatus()).isEqualTo(502)
+        assertThat(webhookRecord.detail).doesNotContain("topsecret")
+        assertThat(webhookRecord.detail).doesNotContain("example.com")
+    }
+
+    @Test fun unauthorizedAndParserErrorsRecordSpecificReasonsAndKnownFieldsOnly() = runBlocking {
+        val unauthorized = JsonCommandExecution.execute(
+            """{"version":1,"token":"wrong-secret","action":"TORCH_ON","params":{}}""",
+            expectedToken = "real-secret",
+        ) { _, _ -> error("must not dispatch") }
+        assertThat(unauthorized.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.JSON_UNAUTHORIZED)
+        assertThat(unauthorized.detail).contains("unauthorized=token_mismatch")
+        assertThat(unauthorized.detail).doesNotContain("wrong-secret")
+        assertThat(unauthorized.detail).doesNotContain("real-secret")
+
+        val badRoot = JsonCommandExecution.execute("""{"version":1,"secretKey":"secretVal","action":"TORCH_ON","params":{}}""") { _, _ -> error("must not dispatch") }
+        assertThat(badRoot.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.JSON_INVALID_SCHEMA)
+        assertThat(badRoot.detail).isEqualTo("parser=INVALID_SCHEMA, field=root")
+        assertThat(badRoot.detail).doesNotContain("secretKey")
+        assertThat(badRoot.detail).doesNotContain("secretVal")
+
+        val badVersion = JsonCommandExecution.execute("""{"version":99,"action":"TORCH_ON","params":{}}""") { _, _ -> error("must not dispatch") }
+        assertThat(badVersion.detail).isEqualTo("parser=UNSUPPORTED_VERSION, field=version")
+
+        val badAction = JsonCommandExecution.execute("""{"version":1,"action":"SECRET_ACTION","params":{}}""") { _, _ -> error("must not dispatch") }
+        assertThat(badAction.detail).isEqualTo("parser=UNSUPPORTED_ACTION, field=action")
+        assertThat(badAction.detail).doesNotContain("SECRET_ACTION")
     }
 }

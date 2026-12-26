@@ -115,6 +115,26 @@ class SoundProfileExecutorTest {
     }
 
     @Test
+    fun execute_silentProfile_whenAlreadySilent_marksAlreadyInStateAndStillWrites() {
+        val context = RuntimeEnvironment.getApplication()
+        var wrote = false
+        val executor = SoundProfileExecutor(
+            context = context,
+            policyAccessChecker = { true },
+            ringerModeWriter = { _, _ -> wrote = true },
+            ringerModeReader = { AudioManager.RINGER_MODE_SILENT },
+        )
+
+        val result = executor.execute(ActionType.SOUND_PROFILE_SILENT)
+
+        assertThat(result.success).isTrue()
+        assertThat(wrote).isTrue()
+        assertThat(result.message).isEqualTo("Sound profile was already Silent")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+    }
+
+    @Test
     fun execute_whenReadbackMismatches_returnsFailureHonestMismatch() {
         val context = RuntimeEnvironment.getApplication()
 

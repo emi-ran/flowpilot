@@ -67,11 +67,12 @@ class PowerSaverExecutor(
         // Preferred because it is instantaneous and requires no Shizuku or shell processes.
         if (hasWriteSecureSettings()) {
             return try {
+                val alreadyInState = try { currentStateReader() } catch (_: Throwable) { null } == (target == 1)
                 val ok = settingsWriter(context.contentResolver, LOW_POWER_SETTING, target)
                 if (!ok) {
                     ActionResult(false, "Failed to write battery saver setting", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "target=$target")
                 } else {
-                    verifyState(target)
+                    verifyState(target, alreadyInState)
                 }
             } catch (t: Throwable) {
                 ActionResult(false, "Battery saver setting error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
@@ -83,11 +84,12 @@ class PowerSaverExecutor(
         val shizukuRunning = shell.isShizukuRunning()
         if (shizukuRunning && shell.hasPermission()) {
             return try {
+                val alreadyInState = try { currentStateReader() } catch (_: Throwable) { null } == (target == 1)
                 shell.run("cmd power set-mode $target")
                 try { shell.run("settings put system POWER_SAVE_MODE_OPEN $target") } catch (_: Throwable) {}
                 try { shell.run("settings put global $LOW_POWER_SETTING $target") } catch (_: Throwable) {}
                 // Exit codes are advisory; only the platform setting decides the result.
-                verifyState(target)
+                verifyState(target, alreadyInState)
             } catch (t: Throwable) {
                 ActionResult(false, "Battery saver command error", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
             }
@@ -103,7 +105,7 @@ class PowerSaverExecutor(
         )
     }
 
-    private fun verifyState(target: Int): ActionResult {
+    private fun verifyState(target: Int, alreadyInState: Boolean): ActionResult {
         val observed = awaitState(target)
             ?: return ActionResult(
                 false,
@@ -118,7 +120,17 @@ class PowerSaverExecutor(
                 detail = "expected=$target, observed=$observed",
             )
         }
-        return ActionResult(true, "Battery saver ${describe(target)}", detail = "expected=$target, observed=$observed")
+        return if (alreadyInState) {
+            ActionResult(
+                true,
+                "Battery saver was already ${describe(target)}",
+                resultCode = ActionResultCode.ALREADY_IN_STATE,
+                reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                detail = "expected=$target, observed=$observed",
+            )
+        } else {
+            ActionResult(true, "Battery saver ${describe(target)}", detail = "expected=$target, observed=$observed")
+        }
     }
 
     private fun awaitState(target: Int): Int? {

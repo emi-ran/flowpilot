@@ -57,6 +57,8 @@ class SoundProfileExecutor(
         }
 
         return try {
+            val initialMode = try { ringerModeReader(context) } catch (_: Throwable) { -1 }
+            val alreadyInState = initialMode == targetMode
             // Loop guard: sound-state triggers ignore the broadcasts this write causes.
             OwnSoundChangeGuard.markOwnChange()
             try { ringerModeWriter(context, targetMode) } finally { OwnSoundChangeGuard.markOwnChange() }
@@ -70,7 +72,17 @@ class SoundProfileExecutor(
                 )
             }
 
-            ActionResult(true, "Sound profile set to $modeName", detail = "expected=$targetMode, observed=$readBack")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Sound profile was already $modeName",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$targetMode, observed=$readBack",
+                )
+            } else {
+                ActionResult(true, "Sound profile set to $modeName", detail = "expected=$targetMode, observed=$readBack")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Failed to change sound profile", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

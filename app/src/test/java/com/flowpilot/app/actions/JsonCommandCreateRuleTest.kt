@@ -29,9 +29,9 @@ class JsonCommandCreateRuleTest {
 
     @Test fun rejectsUnknownParamKeysAndBadRule() {
         assertThat(JsonCommandParser.parse("""{"version":1,"action":"CREATE_RULE","params":{"rule":{"name":1}}}"""))
-            .isEqualTo(JsonCommandParser.Result.Error(JsonCommandParser.ErrorReason.INVALID_PARAMETERS))
+            .isEqualTo(JsonCommandParser.Result.Error(JsonCommandParser.ErrorReason.INVALID_PARAMETERS, "rule"))
         assertThat(JsonCommandParser.parse("""{"version":1,"action":"CREATE_RULE","params":{"rule":{},"x":1}}"""))
-            .isEqualTo(JsonCommandParser.Result.Error(JsonCommandParser.ErrorReason.INVALID_PARAMETERS))
+            .isEqualTo(JsonCommandParser.Result.Error(JsonCommandParser.ErrorReason.INVALID_PARAMETERS, "params"))
     }
 
     @Test fun createdRuleIsAlwaysDisabled() = runBlocking {

@@ -34,6 +34,8 @@ class ScreenTimeoutExecutor(
         }
 
         return try {
+            val initial = try { settingsReader(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, -1) } catch (_: Throwable) { -1 }
+            val alreadyInState = initial == target
             if (!settingsWriter(context.contentResolver, Settings.System.SCREEN_OFF_TIMEOUT, target)) {
                 return ActionResult(false, "Failed to write screen timeout", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "targetMs=$target")
             }
@@ -49,7 +51,17 @@ class ScreenTimeoutExecutor(
                     detail = "targetMs=$target, observedMs=$readBack",
                 )
             }
-            ActionResult(true, "Screen timeout set to ${target / 1000}s", detail = "targetMs=$target, observedMs=$readBack")
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    "Screen timeout was already ${target / 1000}s",
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "targetMs=$target, observedMs=$readBack",
+                )
+            } else {
+                ActionResult(true, "Screen timeout set to ${target / 1000}s", detail = "targetMs=$target, observedMs=$readBack")
+            }
         } catch (t: Throwable) {
             ActionResult(false, "Failed to change screen timeout", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

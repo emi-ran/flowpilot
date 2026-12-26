@@ -130,6 +130,56 @@ class BrightnessExecutorTest {
     }
 
     @Test
+    fun execute_setScreenBrightness_whenAlreadyManualAtTarget_marksAlreadyInState() {
+        val context = RuntimeEnvironment.getApplication()
+        val target = (50 * 255) / 100
+        val settings = mutableMapOf(
+            Settings.System.SCREEN_BRIGHTNESS_MODE to Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            Settings.System.SCREEN_BRIGHTNESS to target,
+        )
+        val executor = BrightnessExecutor(
+            context = context,
+            permissionChecker = { true },
+            settingsWriter = { _, key, value -> settings[key] = value; true },
+            settingsReader = { _, key, defaultVal -> settings[key] ?: defaultVal },
+        )
+
+        val result = executor.execute(
+            ActionType.SET_SCREEN_BRIGHTNESS,
+            ActionParameters(screenBrightnessPercent = 50),
+        )
+
+        assertThat(result.success).isTrue()
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
+    }
+
+    @Test
+    fun execute_setScreenBrightness_whenAutoModeAtSameLevel_doesNotMarkAlreadyInState() {
+        val context = RuntimeEnvironment.getApplication()
+        val target = (50 * 255) / 100
+        val settings = mutableMapOf(
+            Settings.System.SCREEN_BRIGHTNESS_MODE to Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+            Settings.System.SCREEN_BRIGHTNESS to target,
+        )
+        val executor = BrightnessExecutor(
+            context = context,
+            permissionChecker = { true },
+            settingsWriter = { _, key, value -> settings[key] = value; true },
+            settingsReader = { _, key, defaultVal -> settings[key] ?: defaultVal },
+        )
+
+        val result = executor.execute(
+            ActionType.SET_SCREEN_BRIGHTNESS,
+            ActionParameters(screenBrightnessPercent = 50),
+        )
+
+        assertThat(result.success).isTrue()
+        assertThat(result.resultCode).isNull()
+        assertThat(result.reasonCode).isNull()
+    }
+
+    @Test
     fun execute_whenExceptionThrown_returnsFailure() {
         val context = RuntimeEnvironment.getApplication()
 

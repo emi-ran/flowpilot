@@ -25,6 +25,7 @@ import com.flowpilot.app.update.UpdatePolicy
 import com.flowpilot.app.update.UpdateRelease
 import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.ExecutionHistoryEntry
+import com.flowpilot.app.data.model.SkippedTriggerEntry
 import com.flowpilot.app.engine.ManualRuleRunner
 import com.flowpilot.app.engine.ManualRunResult
 import com.flowpilot.app.engine.AutomationService
@@ -133,6 +134,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun cancelPendingFlow(id: String) { launchRulesWrite { repository.cancelPendingFlow(id) } }
 
     val executionHistory: StateFlow<List<ExecutionHistoryEntry>> = repository.executionHistory
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val skippedTriggers: StateFlow<List<SkippedTriggerEntry>> = repository.skippedTriggers
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val hasUsageAccess = MutableStateFlow(false)
     val hasWriteSettings = MutableStateFlow(false)
@@ -725,6 +728,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearHistory() {
         viewModelScope.launch { repository.clearHistory() }
+    }
+
+    fun clearSkippedTriggers() {
+        viewModelScope.launch { repository.clearSkippedTriggers() }
     }
 
     fun startEngine() {

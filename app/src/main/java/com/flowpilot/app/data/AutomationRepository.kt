@@ -12,6 +12,7 @@ import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.normalizeTriggerStorage
 import com.flowpilot.app.data.model.normalizedTriggers
 import com.flowpilot.app.data.model.ExecutionHistoryEntry
+import com.flowpilot.app.data.model.SkippedTriggerEntry
 import com.flowpilot.app.data.security.SecretCipher
 import com.flowpilot.app.engine.EngineWake
 import com.flowpilot.app.engine.AutomationService
@@ -25,6 +26,7 @@ import com.flowpilot.app.ui.util.automaticAutomationName
 import com.flowpilot.app.ui.util.localizedForAppLanguage
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -167,6 +169,7 @@ class AutomationRepository(private val context: Context) {
     }
     private val listSerializer = ListSerializer(Automation.serializer())
     private val historySerializer = ListSerializer(ExecutionHistoryEntry.serializer())
+    private val skippedTriggerSerializer = ListSerializer(SkippedTriggerEntry.serializer())
     private val geofenceTransitionListSerializer = ListSerializer(GeofenceTransition.serializer())
     private val geofenceDiagnosticListSerializer = ListSerializer(GeofenceDiagnostic.serializer())
 
@@ -175,6 +178,7 @@ class AutomationRepository(private val context: Context) {
     private val duplicateBackupKey = stringPreferencesKey("rules_backup_duplicate_ids")
     private val executionRevisionKey = longPreferencesKey("execution_revision")
     private val historyKey = stringPreferencesKey("execution_history")
+    private val skippedTriggersKey = stringPreferencesKey("skipped_triggers")
     private val geofenceQueueKey = stringPreferencesKey("geofence_event_queue")
     private val geofenceDiagnosticsKey = stringPreferencesKey("geofence_diagnostics")
     private val engineKey = androidx.datastore.preferences.core.booleanPreferencesKey("engine_enabled")
@@ -311,7 +315,7 @@ class AutomationRepository(private val context: Context) {
                 }
             }
         } ?: emptyList()
-    }
+    }.distinctUntilChanged()
 
     /** True when stored rules exist but cannot be decoded. Never modifies or overwrites stored data. */
     val rulesLoadFailed: Flow<Boolean> = context.dataStore.data.map { prefs ->
@@ -349,6 +353,54 @@ class AutomationRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs.remove(historyKey)
         }
+    }
+
+    val skippedTriggers: Flow<List<SkippedTriggerEntry>> = context.dataStore.data.map { prefs ->
+        prefs[skippedTriggersKey]?.let(::safeDecodeSkippedTriggers).orEmpty().map { it.sanitized() }
+    }
+
+    suspend fun recordSkippedTrigger(entry: SkippedTriggerEntry) = recordSkippedTriggers(listOf(entry))
+
+    suspend fun recordSkippedTriggers(entries: List<SkippedTriggerEntry>) {
+        if (entries.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            var current = prefs[skippedTriggersKey]?.let(::safeDecodeSkippedTriggers).orEmpty()
+            for (entry in entries) current = coalesceSkipped(current, entry.sanitized())
+            prefs[skippedTriggersKey] = json.encodeToString(skippedTriggerSerializer, current)
+        }
+    }
+
+    private fun coalesceSkipped(current: List<SkippedTriggerEntry>, safe: SkippedTriggerEntry): List<SkippedTriggerEntry> {
+            val matchIndex = current.indexOfFirst { existing ->
+                existing.ruleId == safe.ruleId &&
+                    existing.trigger == safe.trigger &&
+                    existing.reason == safe.reason &&
+                    existing.conditionType == safe.conditionType &&
+                    existing.conditionIndex == safe.conditionIndex &&
+                    kotlin.math.abs(safe.timestamp - existing.timestamp) <= SkippedTriggerEntry.COALESCE_WINDOW_MS
+            }
+            return if (matchIndex >= 0) {
+                val existing = current[matchIndex]
+                val merged = existing.copy(
+                    timestamp = maxOf(existing.timestamp, safe.timestamp),
+                    count = existing.count + safe.count,
+                )
+                (listOf(merged) + current.filterIndexed { i, _ -> i != matchIndex }).take(SkippedTriggerEntry.MAX_ENTRIES)
+            } else {
+                (listOf(safe) + current).take(SkippedTriggerEntry.MAX_ENTRIES)
+            }
+    }
+
+    suspend fun clearSkippedTriggers() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(skippedTriggersKey)
+        }
+    }
+
+    private fun safeDecodeSkippedTriggers(raw: String): List<SkippedTriggerEntry> = try {
+        json.decodeFromString(skippedTriggerSerializer, raw)
+    } catch (_: Exception) {
+        emptyList()
     }
 
     suspend fun enqueueGeofenceEvents(events: List<GeofenceTransition>) {

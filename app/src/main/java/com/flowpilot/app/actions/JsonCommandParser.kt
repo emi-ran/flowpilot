@@ -26,7 +26,7 @@ object JsonCommandParser {
         data class Success(val action: ActionType, val parameters: ActionParameters, val id: String?, val token: String? = null) : Result()
         /** A `CREATE_RULE` command carrying a complete rule in the same schema as a backup export. */
         data class CreateRule(val rule: Automation, val id: String?, val token: String?) : Result()
-        data class Error(val reason: ErrorReason) : Result()
+        data class Error(val reason: ErrorReason, val field: String? = null) : Result()
     }
 
     const val CREATE_RULE = "CREATE_RULE"
@@ -38,44 +38,47 @@ object JsonCommandParser {
         val root = try { Reader(input.trim()).read() } catch (_: InvalidJson) {
             return Result.Error(ErrorReason.INVALID_JSON)
         }
-        if (root.keys.any { it !in setOf("version", "id", "action", "params", "token") }) return error(ErrorReason.INVALID_SCHEMA)
+        if (root.keys.any { it !in setOf("version", "id", "action", "params", "token") }) return error(ErrorReason.INVALID_SCHEMA, "root")
         val version = (root["version"] as? Value.Number)?.text
-            ?: return error(ErrorReason.INVALID_SCHEMA)
-        if (version != "1") return error(ErrorReason.UNSUPPORTED_VERSION)
-        val id = if (root.containsKey("id")) root.string("id") ?: return error(ErrorReason.INVALID_SCHEMA) else null
-        if (id != null && (id.isBlank() || id.length > MAX_ID_LENGTH)) return error(ErrorReason.INVALID_SCHEMA)
-        val token = if (root.containsKey("token")) root.string("token") ?: return error(ErrorReason.INVALID_SCHEMA) else null
-        if (token != null && token.length > JsonCommandToken.MAX_LENGTH) return error(ErrorReason.INVALID_SCHEMA)
-        val actionName = root.string("action") ?: return error(ErrorReason.INVALID_SCHEMA)
-        val params = (root["params"] as? Value.Object)?.fields ?: return error(ErrorReason.INVALID_SCHEMA)
-        if (params.values.any { it is Value.Text && it.text.length > MAX_FIELD_LENGTH }) return error(ErrorReason.INVALID_PARAMETERS)
+            ?: return error(ErrorReason.INVALID_SCHEMA, "version")
+        if (version != "1") return error(ErrorReason.UNSUPPORTED_VERSION, "version")
+        val id = if (root.containsKey("id")) root.string("id") ?: return error(ErrorReason.INVALID_SCHEMA, "id") else null
+        if (id != null && (id.isBlank() || id.length > MAX_ID_LENGTH)) return error(ErrorReason.INVALID_SCHEMA, "id")
+        val token = if (root.containsKey("token")) root.string("token") ?: return error(ErrorReason.INVALID_SCHEMA, "token") else null
+        if (token != null && token.length > JsonCommandToken.MAX_LENGTH) return error(ErrorReason.INVALID_SCHEMA, "token")
+        val actionName = root.string("action") ?: return error(ErrorReason.INVALID_SCHEMA, "action")
+        val params = (root["params"] as? Value.Object)?.fields ?: return error(ErrorReason.INVALID_SCHEMA, "params")
+        val oversizedKey = params.entries.firstOrNull { it.value is Value.Text && (it.value as Value.Text).text.length > MAX_FIELD_LENGTH }?.key
+        if (oversizedKey != null) return error(ErrorReason.INVALID_PARAMETERS, knownParamField(oversizedKey))
         val action = ActionType.fromId(actionName)
             ?.takeUnless { it == ActionType.EXECUTE_JSON_COMMAND }
-            ?: return error(ErrorReason.UNSUPPORTED_ACTION)
+            ?: return error(ErrorReason.UNSUPPORTED_ACTION, "action")
         val parameters = when (action) {
             ActionType.TORCH_ON, ActionType.TORCH_OFF -> {
-                if (params.isNotEmpty()) return error(ErrorReason.INVALID_PARAMETERS)
+                if (params.isNotEmpty()) return error(ErrorReason.INVALID_PARAMETERS, "params")
                 ActionParameters()
             }
             ActionType.MUSIC_SEARCH, ActionType.MUSIC_PLAY_LINK -> {
                 val field = if (action == ActionType.MUSIC_SEARCH) "query" else "link"
-                if (params.keys != setOf("appPackage", field)) return error(ErrorReason.INVALID_PARAMETERS)
-                val app = params.string("appPackage") ?: return error(ErrorReason.INVALID_PARAMETERS)
-                val value = params.string(field) ?: return error(ErrorReason.INVALID_PARAMETERS)
-                if (!MusicLinkValidator.isSupportedPackage(app) || value.isBlank() ||
-                    (action == ActionType.MUSIC_PLAY_LINK && !MusicLinkValidator.isValidLink(app, value))) {
-                    return error(ErrorReason.INVALID_PARAMETERS)
+                if (params.keys != setOf("appPackage", field)) return error(ErrorReason.INVALID_PARAMETERS, "params")
+                val app = params.string("appPackage") ?: return error(ErrorReason.INVALID_PARAMETERS, "appPackage")
+                val value = params.string(field) ?: return error(ErrorReason.INVALID_PARAMETERS, field)
+                if (!MusicLinkValidator.isSupportedPackage(app)) {
+                    return error(ErrorReason.INVALID_PARAMETERS, "appPackage")
+                }
+                if (value.isBlank() || (action == ActionType.MUSIC_PLAY_LINK && !MusicLinkValidator.isValidLink(app, value))) {
+                    return error(ErrorReason.INVALID_PARAMETERS, field)
                 }
                 ActionParameters(musicAppPackage = app, musicQuery = if (field == "query") value else "", musicLink = if (field == "link") value else "")
             }
             ActionType.SHOW_NOTIFICATION -> {
-                if (params.keys != setOf("title", "body")) return error(ErrorReason.INVALID_PARAMETERS)
-                val title = params.string("title") ?: return error(ErrorReason.INVALID_PARAMETERS)
-                val body = params.string("body") ?: return error(ErrorReason.INVALID_PARAMETERS)
+                if (params.keys != setOf("title", "body")) return error(ErrorReason.INVALID_PARAMETERS, "params")
+                val title = params.string("title") ?: return error(ErrorReason.INVALID_PARAMETERS, "title")
+                val body = params.string("body") ?: return error(ErrorReason.INVALID_PARAMETERS, "body")
                 ActionParameters(notificationTitle = title, notificationBody = body)
             }
-            ActionType.CREATE_CALENDAR_EVENT -> calendar(params) ?: return error(ErrorReason.INVALID_PARAMETERS)
-            else -> additionalParameters(action, params) ?: return error(ErrorReason.INVALID_PARAMETERS)
+            ActionType.CREATE_CALENDAR_EVENT -> calendar(params) ?: return error(ErrorReason.INVALID_PARAMETERS, "params")
+            else -> additionalParameters(action, params) ?: return error(ErrorReason.INVALID_PARAMETERS, "params")
         }
         return Result.Success(action, parameters, id, token)
     }
@@ -84,19 +87,19 @@ object JsonCommandParser {
     private fun parseCreateRule(input: String): Result? {
         val root = try { Json.parseToJsonElement(input.trim()) as? JsonObject } catch (_: Exception) { null } ?: return null
         if ((root["action"] as? JsonPrimitive)?.takeIf { it.isString }?.content != CREATE_RULE) return null
-        fun bad(reason: ErrorReason) = Result.Error(reason)
-        if (root.keys.any { it !in setOf("version", "id", "action", "params", "token") }) return bad(ErrorReason.INVALID_SCHEMA)
+        fun bad(reason: ErrorReason, field: String? = null) = Result.Error(reason, field)
+        if (root.keys.any { it !in setOf("version", "id", "action", "params", "token") }) return bad(ErrorReason.INVALID_SCHEMA, "root")
         val version = (root["version"] as? JsonPrimitive)?.takeIf { !it.isString }?.content
-            ?: return bad(ErrorReason.INVALID_SCHEMA)
-        if (version != "1") return bad(ErrorReason.UNSUPPORTED_VERSION)
+            ?: return bad(ErrorReason.INVALID_SCHEMA, "version")
+        if (version != "1") return bad(ErrorReason.UNSUPPORTED_VERSION, "version")
         val id = (root["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        if (root.containsKey("id") && (id == null || id.isBlank() || id.length > MAX_ID_LENGTH)) return bad(ErrorReason.INVALID_SCHEMA)
+        if (root.containsKey("id") && (id == null || id.isBlank() || id.length > MAX_ID_LENGTH)) return bad(ErrorReason.INVALID_SCHEMA, "id")
         val token = (root["token"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        if (root.containsKey("token") && (token == null || token.length > JsonCommandToken.MAX_LENGTH)) return bad(ErrorReason.INVALID_SCHEMA)
-        val params = root["params"] as? JsonObject ?: return bad(ErrorReason.INVALID_SCHEMA)
-        if (params.keys != setOf("rule")) return bad(ErrorReason.INVALID_PARAMETERS)
-        val ruleElement = params["rule"] as? JsonObject ?: return bad(ErrorReason.INVALID_PARAMETERS)
-        val rule = decodeRule(ruleElement) ?: return bad(ErrorReason.INVALID_PARAMETERS)
+        if (root.containsKey("token") && (token == null || token.length > JsonCommandToken.MAX_LENGTH)) return bad(ErrorReason.INVALID_SCHEMA, "token")
+        val params = root["params"] as? JsonObject ?: return bad(ErrorReason.INVALID_SCHEMA, "params")
+        if (params.keys != setOf("rule")) return bad(ErrorReason.INVALID_PARAMETERS, "params")
+        val ruleElement = params["rule"] as? JsonObject ?: return bad(ErrorReason.INVALID_PARAMETERS, "rule")
+        val rule = decodeRule(ruleElement) ?: return bad(ErrorReason.INVALID_PARAMETERS, "rule")
         return Result.CreateRule(rule, id, token)
     }
 
@@ -315,7 +318,22 @@ object JsonCommandParser {
         }
     }
 
-    private fun error(reason: ErrorReason) = Result.Error(reason)
+    private val KNOWN_PARAM_FIELDS = setOf(
+        "appPackage", "query", "link", "title", "body", "rule",
+        "accountName", "accountType", "calendarName", "startMillis", "endMillis",
+        "description", "location", "repeat", "reminderMinutes",
+        "pattern", "durationMs", "amplitude", "preset", "uri", "stopOnUnlock",
+        "percent", "name", "value", "revertAfterMinutes", "ruleName", "enabled",
+        "camera", "method", "mirror", "scope", "targetPackage",
+        "text", "voiceName", "speechRate", "hour", "minute", "days", "message",
+        "durationSeconds", "package", "url", "headers", "timeoutSeconds",
+        "number", "recipient",
+    )
+
+    private fun knownParamField(name: String): String =
+        if (name in KNOWN_PARAM_FIELDS) name else "params"
+
+    private fun error(reason: ErrorReason, field: String? = null) = Result.Error(reason, field)
     private fun Map<String, Value>.string(key: String) = (this[key] as? Value.Text)?.text
     private fun Map<String, Value>.optionalString(key: String, default: String) = if (containsKey(key)) string(key) else default
     private fun Map<String, Value>.integer(key: String): Long? {

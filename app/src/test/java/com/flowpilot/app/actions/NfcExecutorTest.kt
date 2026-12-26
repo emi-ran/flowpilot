@@ -23,7 +23,9 @@ class NfcExecutorTest {
             .execute(ActionType.NFC_ON)
 
         assertThat(result.success).isTrue()
-        assertThat(result.message).isEqualTo("NFC turned on")
+        assertThat(result.message).isEqualTo("NFC was already on")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
         assertThat(shell.commands).containsExactly("svc nfc enable")
     }
 
@@ -35,7 +37,9 @@ class NfcExecutorTest {
             .execute(ActionType.NFC_OFF)
 
         assertThat(result.success).isTrue()
-        assertThat(result.message).isEqualTo("NFC turned off")
+        assertThat(result.message).isEqualTo("NFC was already off")
+        assertThat(result.resultCode).isEqualTo(ActionResultCode.ALREADY_IN_STATE)
+        assertThat(result.reasonCode).isEqualTo(com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE)
         assertThat(shell.commands).containsExactly("svc nfc disable")
     }
 

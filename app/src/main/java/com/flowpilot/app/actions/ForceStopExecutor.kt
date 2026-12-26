@@ -36,7 +36,7 @@ class ForceStopExecutor(
         return if (exitCode == 0) {
             ActionResult(true, "Force stopped $pkg")
         } else {
-            ActionResult(false, "Failed to force stop application: system command failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED))
+            ActionResult(false, "Failed to force stop application: system command failed", diagnostic = ActionDiagnostic(ActionDiagnosticReason.SYSTEM_COMMAND_FAILED), detail = "exitCode=$exitCode")
         }
     }
 }

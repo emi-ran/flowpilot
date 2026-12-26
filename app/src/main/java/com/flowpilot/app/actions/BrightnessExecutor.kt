@@ -65,6 +65,11 @@ class BrightnessExecutor(
         return when (action) {
             ActionType.AUTO_BRIGHTNESS_ON -> {
                 try {
+                    val alreadyInState = try {
+                        settingsReader(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, -1)
+                    } catch (_: Throwable) {
+                        -1
+                    } == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC
                     val written = settingsWriter(
                         context.contentResolver,
                         Settings.System.SCREEN_BRIGHTNESS_MODE,
@@ -79,7 +84,17 @@ class BrightnessExecutor(
                             -1,
                         )
                         if (readBack == Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
-                            ActionResult(true, "Auto-brightness enabled (mode: automatic)", detail = "expected=1, observed=$readBack")
+                            if (alreadyInState) {
+                                ActionResult(
+                                    true,
+                                    "Auto-brightness was already enabled (mode: automatic)",
+                                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                                    detail = "expected=1, observed=$readBack",
+                                )
+                            } else {
+                                ActionResult(true, "Auto-brightness enabled (mode: automatic)", detail = "expected=1, observed=$readBack")
+                            }
                         } else {
                             ActionResult(true, "Auto-brightness command sent", detail = "expected=1, observed=$readBack")
                         }
@@ -91,6 +106,11 @@ class BrightnessExecutor(
 
             ActionType.AUTO_BRIGHTNESS_OFF -> {
                 try {
+                    val alreadyInState = try {
+                        settingsReader(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, -1)
+                    } catch (_: Throwable) {
+                        -1
+                    } == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL
                     val written = settingsWriter(
                         context.contentResolver,
                         Settings.System.SCREEN_BRIGHTNESS_MODE,
@@ -105,7 +125,17 @@ class BrightnessExecutor(
                             -1,
                         )
                         if (readBack == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL) {
-                            ActionResult(true, "Auto-brightness disabled (mode: manual)", detail = "expected=0, observed=$readBack")
+                            if (alreadyInState) {
+                                ActionResult(
+                                    true,
+                                    "Auto-brightness was already disabled (mode: manual)",
+                                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                                    detail = "expected=0, observed=$readBack",
+                                )
+                            } else {
+                                ActionResult(true, "Auto-brightness disabled (mode: manual)", detail = "expected=0, observed=$readBack")
+                            }
                         } else {
                             ActionResult(true, "Auto-brightness command sent", detail = "expected=0, observed=$readBack")
                         }
@@ -120,6 +150,19 @@ class BrightnessExecutor(
                 val targetBrightness = (percent * 255) / 100
 
                 try {
+                    val initialMode = try {
+                        settingsReader(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS_MODE, -1)
+                    } catch (_: Throwable) {
+                        -1
+                    }
+                    val initialBrightness = try {
+                        settingsReader(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, -1)
+                    } catch (_: Throwable) {
+                        -1
+                    }
+                    val alreadyInState = initialMode == Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL &&
+                        initialBrightness >= 0 && kotlin.math.abs(initialBrightness - targetBrightness) <= 2
+
                     // Set manual brightness mode (0 = manual, 1 = automatic) so adaptive brightness does not immediately revert
                     settingsWriter(
                         context.contentResolver,
@@ -139,7 +182,17 @@ class BrightnessExecutor(
                     val readBack = settingsReader(context.contentResolver, Settings.System.SCREEN_BRIGHTNESS, -1)
                     // Allow ±2 difference due to rounding/hardware scaling
                     if (readBack >= 0 && kotlin.math.abs(readBack - targetBrightness) <= 2) {
-                        ActionResult(true, "Screen brightness set to $percent% ($readBack/255)", detail = "target=$targetBrightness, observed=$readBack")
+                        if (alreadyInState) {
+                            ActionResult(
+                                true,
+                                "Screen brightness was already $percent% ($readBack/255)",
+                                resultCode = ActionResultCode.ALREADY_IN_STATE,
+                                reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                                detail = "target=$targetBrightness, observed=$readBack",
+                            )
+                        } else {
+                            ActionResult(true, "Screen brightness set to $percent% ($readBack/255)", detail = "target=$targetBrightness, observed=$readBack")
+                        }
                     } else {
                         ActionResult(true, "Screen brightness set command sent ($percent%)", detail = "target=$targetBrightness, observed=$readBack")
                     }

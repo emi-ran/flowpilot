@@ -899,6 +899,16 @@
     <string name="history_branch_state_unavailable">Dal durumu okunamadı</string>
     <string name="history_deleted_rule">Silinmiş kural</string>
     <string name="history_trigger_pending_flow">Bekleyen akış</string>
+    <string name="history_trigger_revert">Geri alma zamanlayıcısı</string>
+    <string name="history_skipped_triggers_title">Atlanan tetikleyiciler (%1$d)</string>
+    <string name="history_skipped_triggers_clear">Temizle</string>
+    <string name="history_skipped_triggers_clear_title">Atlanan tetikleyicileri temizle</string>
+    <string name="history_skipped_triggers_clear_confirm">Atlanan tetikleyiciler listesi silinsin mi? Bu işlem geri alınamaz.</string>
+    <string name="history_skipped_reason_cooldown">Bekleme süresi etkin</string>
+    <string name="history_skipped_reason_branch_empty">Seçilen dalda eylem yok</string>
+    <string name="history_skipped_reason_condition">Koşul sağlanmadı</string>
+    <string name="history_skipped_reason_condition_typed">Koşul sağlanmadı: %1$s</string>
+    <string name="history_skipped_reason_condition_indexed">Koşul sağlanmadı: %1$s (#%2$d)</string>
     <string name="automatic_name_schedule">Zamanlama %1$02d:%2$02d · %3$s</string>
     <string name="automatic_name_any_wifi">Herhangi bir Wi-Fi</string>
     <string name="automatic_name_nfc_tag">NFC etiketi (%1$s) · %2$s</string>
@@ -1342,6 +1352,8 @@
     <string name="history_fix_json_invalid_parameters">params içindeki zorunlu alanları, değer aralıklarını ve fazladan alanları kontrol edin.</string>
     <string name="history_reason_json_dispatch_failed">Komut geçerliydi ancak başlattığı eylem başarısız oldu.</string>
     <string name="history_fix_json_dispatch_failed">Teknik ayrıntılardaki iç eylem nedenini kontrol edin.</string>
+    <string name="history_reason_json_unauthorized">Komut belirteci eksikti veya eşleşmedi.</string>
+    <string name="history_fix_json_unauthorized">Bu kuralda tanımlı @token= sırrını ve komutta gönderilen token alanını kontrol edin.</string>
     <string name="history_reason_permission_missing">Gerekli bir Android izni veya özel erişim eksik.</string>
     <string name="history_fix_permission_missing">FlowPilot izin ekranını açıp istenen erişimi verin.</string>
     <string name="history_reason_shizuku_not_running">Shizuku çalışmıyor.</string>

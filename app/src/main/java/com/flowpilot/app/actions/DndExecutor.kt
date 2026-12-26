@@ -65,6 +65,8 @@ class DndExecutor(
         }
 
         return try {
+            val initialFilter = try { interruptionFilterReader(context) } catch (_: Throwable) { NotificationManager.INTERRUPTION_FILTER_UNKNOWN }
+            val alreadyInState = initialFilter == targetFilter
             // Loop guard: sound-state triggers ignore the broadcasts this write causes.
             OwnSoundChangeGuard.markOwnChange()
             try { interruptionFilterWriter(context, targetFilter) } finally { OwnSoundChangeGuard.markOwnChange() }
@@ -81,12 +83,26 @@ class DndExecutor(
                 )
             }
 
-            val message = if (targetFilter == NotificationManager.INTERRUPTION_FILTER_NONE) {
-                "Do Not Disturb turned on"
+            if (alreadyInState) {
+                ActionResult(
+                    true,
+                    if (targetFilter == NotificationManager.INTERRUPTION_FILTER_NONE) {
+                        "Do Not Disturb was already on"
+                    } else {
+                        "Do Not Disturb was already off"
+                    },
+                    resultCode = ActionResultCode.ALREADY_IN_STATE,
+                    reasonCode = com.flowpilot.app.diagnostics.ReasonCode.ALREADY_IN_STATE,
+                    detail = "expected=$targetFilter, observed=$readBack",
+                )
             } else {
-                "Do Not Disturb turned off"
+                val message = if (targetFilter == NotificationManager.INTERRUPTION_FILTER_NONE) {
+                    "Do Not Disturb turned on"
+                } else {
+                    "Do Not Disturb turned off"
+                }
+                ActionResult(true, message, detail = "expected=$targetFilter, observed=$readBack")
             }
-            ActionResult(true, message, detail = "expected=$targetFilter, observed=$readBack")
         } catch (t: Throwable) {
             ActionResult(false, "Failed to change Do Not Disturb setting", reasonCode = com.flowpilot.app.diagnostics.ReasonCode.SYSTEM_COMMAND_FAILED, detail = "exception=${t.javaClass.simpleName}")
         }

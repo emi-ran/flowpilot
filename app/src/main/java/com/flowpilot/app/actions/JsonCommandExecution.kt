@@ -2,6 +2,7 @@ package com.flowpilot.app.actions
 
 import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
+import com.flowpilot.app.diagnostics.DiagnosticText
 import com.flowpilot.app.diagnostics.ReasonCode
 
 /** Per-run, in-memory result; command IDs and payloads are never part of history records. */
@@ -12,13 +13,19 @@ internal data class CommandOutcome(
     val id: String = "",
     val reasonCode: ReasonCode? = null,
     val detail: String? = null,
+    val diagnostic: ActionDiagnostic? = null,
+    val resultCode: ActionResultCode? = null,
 ) {
     /** The single mapping from a command outcome to the history-facing action result. */
     fun toActionResult(): ActionResult = ActionResult(
         success = success,
         message = message,
-        resultCode = if (status == "unverified") ActionResultCode.REQUEST_UNVERIFIED
-        else if (success) ActionResultCode.JSON_CONFIRMED else null,
+        resultCode = resultCode ?: when {
+            status == "unverified" -> ActionResultCode.REQUEST_UNVERIFIED
+            success -> ActionResultCode.JSON_CONFIRMED
+            else -> null
+        },
+        diagnostic = diagnostic,
         reasonCode = reasonCode,
         detail = detail,
     )
@@ -52,27 +59,39 @@ internal object JsonCommandExecution {
                 JsonCommandParser.ErrorReason.UNSUPPORTED_ACTION -> ReasonCode.JSON_UNSUPPORTED_ACTION
                 JsonCommandParser.ErrorReason.INVALID_PARAMETERS -> ReasonCode.JSON_INVALID_PARAMETERS
             },
-            detail = "parser=" + parsed.reason.name,
+            detail = "parser=" + parsed.reason.name + (parsed.field?.let { ", field=$it" } ?: ""),
         )
         is JsonCommandParser.Result.CreateRule -> when {
             !JsonCommandToken.isAuthorized(expectedToken, parsed.token) ->
-                CommandOutcome(false, "unauthorized", "Command not authorized", parsed.id.orEmpty())
-            createRule == null -> CommandOutcome(false, "execution_failed", "Command execution failed", parsed.id.orEmpty(), ReasonCode.JSON_DISPATCH_FAILED)
+                CommandOutcome(
+                    false, "unauthorized", "Command not authorized", parsed.id.orEmpty(),
+                    reasonCode = ReasonCode.JSON_UNAUTHORIZED,
+                    detail = "nestedAction=CREATE_RULE, unauthorized=token_mismatch",
+                )
+            createRule == null -> CommandOutcome(false, "execution_failed", "Command execution failed", parsed.id.orEmpty(), ReasonCode.JSON_DISPATCH_FAILED, "nestedAction=CREATE_RULE")
             else -> try {
                 createRule(parsed.rule.copy(enabled = false))
                 CommandOutcome(true, "success", "Rule created (disabled)", parsed.id.orEmpty(), detail = "nestedAction=CREATE_RULE")
             } catch (ce: java.util.concurrent.CancellationException) {
                 throw ce
             } catch (_: IllegalArgumentException) {
-                CommandOutcome(false, "invalid_command", "Invalid or unsupported command", parsed.id.orEmpty(), ReasonCode.JSON_INVALID_PARAMETERS, "parser=INVALID_PARAMETERS")
-            } catch (_: Exception) {
-                CommandOutcome(false, "execution_failed", "Command execution failed", parsed.id.orEmpty(), ReasonCode.JSON_DISPATCH_FAILED, "nestedAction=CREATE_RULE")
+                CommandOutcome(false, "invalid_command", "Invalid or unsupported command", parsed.id.orEmpty(), ReasonCode.JSON_INVALID_PARAMETERS, "parser=INVALID_PARAMETERS, field=rule")
+            } catch (e: Exception) {
+                CommandOutcome(false, "execution_failed", "Command execution failed", parsed.id.orEmpty(), ReasonCode.JSON_DISPATCH_FAILED, "nestedAction=CREATE_RULE, exception=${e.javaClass.simpleName}")
             }
         }
         is JsonCommandParser.Result.Success -> if (!JsonCommandToken.isAuthorized(expectedToken, parsed.token)) {
-            CommandOutcome(false, "unauthorized", "Command not authorized", parsed.id.orEmpty())
+            CommandOutcome(
+                false, "unauthorized", "Command not authorized", parsed.id.orEmpty(),
+                reasonCode = ReasonCode.JSON_UNAUTHORIZED,
+                detail = "nestedAction=${parsed.action.name}, unauthorized=token_mismatch",
+            )
         } else {
             val result = dispatch(parsed.action, parsed.parameters)
+            val alreadyInState = result.success && (
+                result.resultCode == ActionResultCode.ALREADY_IN_STATE ||
+                    result.reasonCode == ReasonCode.ALREADY_IN_STATE
+                )
             val status = when {
                 result.success && result.resultCode == ActionResultCode.REQUEST_UNVERIFIED -> "unverified"
                 result.success -> "success"
@@ -83,20 +102,41 @@ internal object JsonCommandExecution {
                 !result.success && status == "permission_required" -> "Permission required"
                 !result.success -> "Command execution failed"
                 status == "unverified" -> "Request sent; outcome not verified"
+                alreadyInState -> "Already in that state"
                 else -> "Command completed"
             }
             val nestedReason = if (result.success) null else
                 result.reasonCode ?: ReasonCode.derive(false, result.resultCode, result.diagnostic?.reason)
             val reason = when {
+                alreadyInState -> ReasonCode.ALREADY_IN_STATE
                 result.success && status == "unverified" -> ReasonCode.REQUEST_UNVERIFIED
                 result.success -> null
                 // Permission/runtime-capability causes stay specific so the suggested fix is actionable.
                 nestedReason != null && nestedReason != ReasonCode.UNKNOWN -> nestedReason
                 else -> ReasonCode.JSON_DISPATCH_FAILED
             }
-            val detail = "nestedAction=${parsed.action.name}" +
-                (if (!result.success) ", nestedReason=${(nestedReason ?: ReasonCode.UNKNOWN).name}" else "")
-            CommandOutcome(result.success, status, message, parsed.id.orEmpty(), reason, detail)
+            val safeNestedDetail = DiagnosticText.sanitize(result.detail, 120)
+            val detailParts = buildList {
+                add("nestedAction=${parsed.action.name}")
+                if (!result.success) add("nestedReason=${(nestedReason ?: ReasonCode.UNKNOWN).name}")
+                if (safeNestedDetail != null) add(safeNestedDetail)
+            }
+            val resultCode = when {
+                alreadyInState -> ActionResultCode.ALREADY_IN_STATE
+                status == "unverified" -> ActionResultCode.REQUEST_UNVERIFIED
+                result.success -> ActionResultCode.JSON_CONFIRMED
+                else -> null
+            }
+            CommandOutcome(
+                result.success,
+                status,
+                message,
+                parsed.id.orEmpty(),
+                reason,
+                detailParts.joinToString(", "),
+                diagnostic = result.diagnostic,
+                resultCode = resultCode,
+            )
         }
     }
 
