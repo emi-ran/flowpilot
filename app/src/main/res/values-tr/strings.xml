@@ -833,6 +833,8 @@
     <string name="history_result_unverified">Doğrulanmadı</string>
     <string name="history_result_unverified_detail">İstek gönderildi; sonuç doğrulanmadı ve engellenmiş olabilir.</string>
     <string name="history_result_legacy_unverified">Bu eski kayıttan komutun sonucu doğrulanamıyor.</string>
+    <string name="perms_exact_alarm_title">Alarmlar ve hatırlatıcılar</string>
+    <string name="perms_exact_alarm_desc">Ekran kapalıyken zamanlanmış otomasyonların tam saatinde çalışabilmesi için FlowPilot\'ın cihazı uyandırmasına izin verir.</string>
     <string name="perms_battery_opt_title">Pil kısıtlamaları</string>
     <string name="perms_battery_opt_desc">Pil kısıtlamalarını kaldırmak, ekran kapalıyken zamanlanmış kurallar gibi arka plan işlemlerinin güvenilirliğini artırabilir. Kesintisiz çalışmayı garanti etmez.</string>
     <string name="perms_battery_opt_pill">Kısıtlama etkin</string>

@@ -404,6 +404,10 @@ class CapabilityManager(private val context: Context) {
         return pm.isIgnoringBatteryOptimizations(context.packageName)
     }
 
+    /** Can FlowPilot schedule exact / Doze-exempt alarms for time-based automations? */
+    fun canScheduleExactAlarms(): Boolean =
+        com.flowpilot.app.engine.ScheduleAlarmScheduler.canScheduleExact(context)
+
     /** Does this device have the necessary sensors for flip detection (Accelerometer/Gravity + Proximity)? */
     fun hasFlipSensors(): Boolean {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? android.hardware.SensorManager ?: return false

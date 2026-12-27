@@ -21,12 +21,20 @@ class BootReceiver : BroadcastReceiver() {
         ) {
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
+                val app = context.applicationContext
                 try {
-                    if (!AutomationService.reconcileEnabled(context.applicationContext)) {
+                    val repository = AutomationRepository(app)
+                    val enabled = repository.isEngineEnabled.first()
+                    if (enabled) {
+                        ScheduleAlarmScheduler.reschedule(app, repository.automations.first())
+                    } else {
+                        ScheduleAlarmScheduler.cancel(app)
+                    }
+                    if (!AutomationService.reconcileEnabled(app)) {
                         Log.w("BootReceiver", "AutomationService startup blocked; failure saved in automation_service_status")
                     }
                 } catch (t: Throwable) {
-                    AutomationService.reportStartupFailure(context.applicationContext)
+                    AutomationService.reportStartupFailure(app)
                     Log.e("BootReceiver", "Failed to start AutomationService on boot: ${t.javaClass.simpleName}")
                 } finally {
                     try {

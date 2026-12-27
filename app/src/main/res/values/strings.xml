@@ -833,6 +833,8 @@
     <string name="history_result_unverified">Unverified</string>
     <string name="history_result_unverified_detail">Request sent; the final outcome was not verified and may have been blocked.</string>
     <string name="history_result_legacy_unverified">The original command outcome cannot be verified from this older record.</string>
+    <string name="perms_exact_alarm_title">Alarms &amp; reminders</string>
+    <string name="perms_exact_alarm_desc">Allows FlowPilot to wake the device on time for scheduled automations while the screen is off.</string>
     <string name="perms_battery_opt_title">Battery restrictions</string>
     <string name="perms_battery_opt_desc">Removing battery restrictions can improve background reliability, such as scheduled rules with the screen off. It does not guarantee uninterrupted operation.</string>
     <string name="perms_battery_opt_pill">Restriction active</string>
