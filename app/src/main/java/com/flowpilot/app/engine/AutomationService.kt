@@ -318,6 +318,7 @@ class AutomationService : Service() {
         internal suspend fun handleScheduleAlarm(
             context: Context,
             scheduledAtMs: Long,
+            wakeLock: ScheduleWakeLock? = null,
         ): ScheduleAlarmOutcome = controlMutex.withLock {
             withContext(NonCancellable) {
                 val enabled = AutomationRepository(context.applicationContext).isEngineEnabled.first()
@@ -326,7 +327,7 @@ class AutomationService : Service() {
                     ScheduleAlarmScheduler.cancel(context)
                     return@withContext ScheduleAlarmOutcome.DISABLED
                 }
-                ScheduleAlarmHandoff.record(scheduledAtMs)
+                ScheduleAlarmHandoff.record(scheduledAtMs, wakeLock)
                 val live = activeService
                 if (live != null && live.isEngineRunning()) {
                     live.notifyScheduleAlarm()

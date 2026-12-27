@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.os.Looper
 import androidx.datastore.preferences.core.edit
 import com.flowpilot.app.data.AutomationRepository
 import com.flowpilot.app.data.model.ActionType
@@ -12,11 +13,15 @@ import com.flowpilot.app.data.model.Automation
 import com.flowpilot.app.data.model.TriggerDefinition
 import com.flowpilot.app.data.model.TriggerEvent
 import com.google.common.truth.Truth.assertThat
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Test
@@ -111,7 +116,7 @@ class ScheduleAlarmTest {
     }
 
     @Test
-    fun scheduler_armsAlarmClockWithTargetTimestampAndCancelsWhenDisabled() {
+    fun scheduler_armsExactAlarmWithTargetTimestampAndCancelsWhenDisabled() {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val shadowAm = shadowOf(am)
         org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
@@ -131,12 +136,14 @@ class ScheduleAlarmTest {
 
         ScheduleAlarmScheduler.reschedule(context, listOf(rule), now = now, zone = zone)
 
-        val alarmClock = am.nextAlarmClock
-        assertThat(alarmClock).isNotNull()
-        assertThat(alarmClock!!.triggerTime).isEqualTo(expected.toEpochMilli() + 1_000L)
+        // A rule must not show up as the phone's next alarm clock.
+        assertThat(am.nextAlarmClock).isNull()
         val scheduled = shadowAm.nextScheduledAlarm
         assertThat(scheduled).isNotNull()
-        val intent = shadowOf(scheduled!!.operation).savedIntent
+        assertThat(scheduled!!.triggerAtMs).isEqualTo(expected.toEpochMilli() + 1_000L)
+        assertThat(scheduled.isAllowWhileIdle).isTrue()
+        assertThat(scheduled.windowLengthMs).isEqualTo(0L)
+        val intent = shadowOf(scheduled.operation).savedIntent
         assertThat(intent.action).isEqualTo(ScheduleAlarmScheduler.ACTION_FIRE)
         assertThat(intent.getLongExtra(ScheduleAlarmScheduler.EXTRA_SCHEDULED_AT_MS, -1L))
             .isEqualTo(expected.toEpochMilli())
@@ -222,5 +229,133 @@ class ScheduleAlarmTest {
         assertThat(history.first().ruleId).isEqualTo("fallback-silent")
         assertThat(history.first().trigger).isEqualTo(TriggerEvent.TIME_SCHEDULE.name)
         assertThat(ScheduleAlarmHandoff.hasPending()).isFalse()
+    }
+
+    @Test
+    fun poll_runsTargetOfAlarmThatIsStillUndeliveredAfterTenMinutes() = runTest {
+        val repository = AutomationRepository(context)
+        repository.setEngineEnabled(true)
+        val rule = silentRuleDueMinutesAgo(10)
+        repository.replaceAll(listOf(rule))
+        ScheduleAlarmScheduler.reschedule(context, listOf(rule), now = Instant.now().minusSeconds(11 * 60))
+        val engine = AutomationEngine(context)
+        val auth = AutomationService.authorizeEventExecution(context)!!
+
+        engine.executeScheduledAlarmFallback(auth)
+        assertThat(repository.executionHistory.first()).hasSize(1)
+
+        // The late alarm itself must not run the rule again.
+        ScheduleAlarmHandoff.record(Instant.now().minusSeconds(10 * 60).toEpochMilli())
+        engine.executeScheduledAlarmFallback(auth)
+        assertThat(repository.executionHistory.first()).hasSize(1)
+    }
+
+    @Test
+    fun scheduler_handsOffOnlyDueTargetsAndOnlyOnce() {
+        val rule = silentRuleDueMinutesAgo(10)
+        val armedAt = Instant.now().minusSeconds(11 * 60)
+        ScheduleAlarmScheduler.reschedule(context, listOf(rule), now = armedAt)
+
+        assertThat(ScheduleAlarmScheduler.handOffOverdue(context, armedAt)).isFalse()
+        assertThat(ScheduleAlarmScheduler.handOffOverdue(context, Instant.now())).isTrue()
+        assertThat(ScheduleAlarmHandoff.drainAll().scheduledAtMs).hasSize(1)
+        assertThat(ScheduleAlarmScheduler.handOffOverdue(context, Instant.now())).isFalse()
+    }
+
+    @Test
+    fun wakeLocks_areReleasedWhenScheduledWorkFinishes() = runTest {
+        val repository = AutomationRepository(context)
+        repository.setEngineEnabled(true)
+        repository.replaceAll(listOf(silentRuleDueMinutesAgo(0)))
+        val alarmLock = ScheduleWakeLock.acquire(context)!!
+        val alarmShadow = org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock()
+        assertThat(alarmShadow.isHeld).isTrue()
+
+        ScheduleAlarmHandoff.record(Instant.now().toEpochMilli(), alarmLock)
+        AutomationEngine(context).executeScheduledAlarmFallback(AutomationService.authorizeEventExecution(context)!!)
+
+        val ruleLock = org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock()
+        assertThat(repository.executionHistory.first()).hasSize(1)
+        assertThat(ruleLock).isNotSameInstanceAs(alarmShadow)
+        assertThat(ruleLock.isHeld).isFalse()
+        assertThat(alarmShadow.isHeld).isFalse()
+    }
+
+    @Test
+    fun clearingTheHandoffReleasesItsWakeLock() {
+        val lock = ScheduleWakeLock.acquire(context)
+        val shadow = org.robolectric.shadows.ShadowPowerManager.getLatestWakeLock()
+        ScheduleAlarmHandoff.record(Instant.now().toEpochMilli(), lock)
+        assertThat(shadow.isHeld).isTrue()
+        ScheduleAlarmHandoff.clear()
+        assertThat(shadow.isHeld).isFalse()
+    }
+
+    @Test
+    fun engineStart_runsRuleWhoseDelayedAlarmNeverArrivedAndArmsTheNextOne() = runBlocking<Unit> {
+        val repository = AutomationRepository(context)
+        repository.setEngineEnabled(true)
+        val rule = silentRuleDueMinutesAgo(10)
+        repository.replaceAll(listOf(rule))
+        ScheduleAlarmScheduler.reschedule(context, listOf(rule), now = Instant.now().minusSeconds(11 * 60))
+        // Nothing is handed over in memory: only the stored target survives a killed process.
+        assertThat(ScheduleAlarmHandoff.hasPending()).isFalse()
+
+        val engine = AutomationEngine(context)
+        engine.start()
+        try {
+            withTimeout(20_000) { while (repository.executionHistory.first().isEmpty()) runMainLooper() }
+            repeat(30) { runMainLooper() } // Further polls must not repeat it.
+            assertThat(repository.executionHistory.first().map { it.ruleId }).containsExactly("late-silent")
+            assertThat(ScheduleAlarmScheduler.handOffOverdue(context, Instant.now())).isFalse()
+            assertThat(ScheduleAlarmScheduler.handOffOverdue(context, Instant.now().plusSeconds(24 * 3600))).isTrue()
+        } finally {
+            engine.stop()
+            withTimeout(10_000) { while (engine.running) runMainLooper() }
+        }
+    }
+
+    @Test
+    fun bootBroadcast_keepsAnOverdueTargetForTheEngine() = runBlocking<Unit> {
+        val repository = AutomationRepository(context)
+        repository.setEngineEnabled(true)
+        val rule = silentRuleDueMinutesAgo(10)
+        repository.replaceAll(listOf(rule))
+        val armedAt = Instant.now().minusSeconds(11 * 60)
+        ScheduleAlarmScheduler.reschedule(context, listOf(rule), now = armedAt)
+        val target = ScheduleAlarmScheduler.nextOccurrence(listOf(rule), armedAt, ZoneId.systemDefault())!!
+
+        context.sendBroadcast(Intent(context, BootReceiver::class.java).setAction(Intent.ACTION_BOOT_COMPLETED))
+        withTimeout(10_000) { while (!ScheduleAlarmHandoff.hasPending()) runMainLooper() }
+
+        assertThat(ScheduleAlarmHandoff.drainAll().scheduledAtMs).containsExactly(target.toEpochMilli())
+    }
+
+    @Test
+    fun cancel_forgetsTheArmedTarget() {
+        ScheduleAlarmScheduler.reschedule(
+            context, listOf(silentRuleDueMinutesAgo(10)), now = Instant.now().minusSeconds(11 * 60),
+        )
+        ScheduleAlarmScheduler.cancel(context)
+        assertThat(ScheduleAlarmScheduler.handOffOverdue(context, Instant.now())).isFalse()
+    }
+
+    /** The engine runs on the main dispatcher, which Robolectric only advances on request. */
+    private suspend fun runMainLooper() {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+        delay(20)
+    }
+
+    private fun silentRuleDueMinutesAgo(minutes: Long): Automation {
+        val due = LocalDateTime.now().minusMinutes(minutes)
+        return Automation(
+            id = "late-silent",
+            name = "Late Silent",
+            triggerEvent = TriggerEvent.TIME_SCHEDULE,
+            scheduledMinute = due.hour * 60 + due.minute,
+            action = ActionType.SOUND_PROFILE_SILENT,
+            enabled = true,
+            createdAt = 1L,
+        )
     }
 }

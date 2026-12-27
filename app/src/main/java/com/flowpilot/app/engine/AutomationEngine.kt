@@ -463,6 +463,7 @@ class AutomationEngine(
     }
 
     private suspend fun runLoop() = coroutineScope {
+        ScheduleAlarmScheduler.handOffOverdue(appContext, java.time.Instant.now())
         if (!ScheduleAlarmHandoff.hasPending()) {
             scheduleWindow.advance(LocalDateTime.now())
             intervalScheduleWindow.reset(java.time.Instant.now(), java.time.ZoneId.systemDefault())
@@ -486,6 +487,7 @@ class AutomationEngine(
                 wifiSsidNeeded = needsWifiSsid(rules)
                 // Keep an AlarmManager alarm armed for the next TIME_SCHEDULE occurrence so schedules
                 // fire while the screen is off and the CPU sleeps.
+                ScheduleAlarmScheduler.handOffOverdue(appContext, java.time.Instant.now())
                 ScheduleAlarmScheduler.reschedule(appContext, rules)
                 while (isActive) {
                     val seen = EngineWake.mark()
@@ -597,7 +599,6 @@ class AutomationEngine(
         screenOn: Boolean?,
         rules: suspend () -> List<com.flowpilot.app.data.model.Automation>,
     ) {
-        if (ScheduleAlarmHandoff.hasPending()) return
         val idle = isIdleRound(screenOn, rules)
         if (idle) {
             EngineWake.awaitNextRound(seen, idle = true, POLL_INTERVAL_MS)
@@ -817,11 +818,51 @@ class AutomationEngine(
         eventAuthorization: EventExecutionAuthorization.Token? = null,
     ) {
         val rules = repository.automations.first()
-        val zone = java.time.ZoneId.systemDefault()
         val nowInstant = java.time.Instant.now()
-        val nowLocal = LocalDateTime.ofInstant(nowInstant, zone)
-        val pendingAlarms = ScheduleAlarmHandoff.drainAll()
+        if (ScheduleAlarmScheduler.handOffOverdue(appContext, nowInstant)) {
+            // This poll got here before the alarm; it covers the target, so arm the next one.
+            ScheduleAlarmScheduler.reschedule(appContext, rules, now = nowInstant)
+        }
+        val alarms = ScheduleAlarmHandoff.drainAll()
+        try {
+            runDueSchedules(rules, nowInstant, alarms.scheduledAtMs, liveState, eventAuthorization)
+        } finally {
+            alarms.release()
+        }
+    }
 
+    /** Runs matching rules with the CPU held awake only until their actions finish. */
+    private suspend fun executeScheduled(
+        rules: List<com.flowpilot.app.data.model.Automation>,
+        liveState: LiveSystemState,
+        eventAuthorization: EventExecutionAuthorization.Token?,
+        eventId: String,
+    ) {
+        val wakeLock = ScheduleWakeLock.acquire(appContext)
+        var running: Job? = null
+        try {
+            running = executeAll(
+                rules,
+                liveState = liveState,
+                eventContext = EventTemplateContext.live(liveState),
+                eventAuthorization = eventAuthorization,
+                eventId = eventId,
+            )
+        } finally {
+            val job = running
+            if (job == null) wakeLock?.release() else job.invokeOnCompletion { wakeLock?.release() }
+        }
+    }
+
+    private suspend fun runDueSchedules(
+        rules: List<com.flowpilot.app.data.model.Automation>,
+        nowInstant: java.time.Instant,
+        pendingAlarms: List<Long>,
+        liveState: LiveSystemState,
+        eventAuthorization: EventExecutionAuthorization.Token?,
+    ) {
+        val zone = java.time.ZoneId.systemDefault()
+        val nowLocal = LocalDateTime.ofInstant(nowInstant, zone)
         val intervalRules = rules.triggerViews().filter {
             it.enabled && it.triggerEvent == TriggerEvent.TIME_SCHEDULE && it.intervalMinutes != null
         }
@@ -839,13 +880,7 @@ class AutomationEngine(
         for ((index, occurrence) in occurrences) {
             val rule = intervalRules[index]
             if (!rule.isCoolingDown(nowInstant.toEpochMilli()) && RuleEvaluator.matchesRuleConditions(rule, liveState, nowInstant.toEpochMilli())) {
-                executeAll(
-                    listOf(rule),
-                    liveState = liveState,
-                    eventContext = EventTemplateContext.live(liveState),
-                    eventAuthorization = eventAuthorization,
-                    eventId = occurrence.toString(),
-                )
+                executeScheduled(listOf(rule), liveState, eventAuthorization, occurrence.toString())
             }
         }
         if (!TriggerListenerDemand.from(rules).needs(TriggerEvent.TIME_SCHEDULE)) {
@@ -862,13 +897,7 @@ class AutomationEngine(
             currentCoroutineContext().ensureActive()
             val matches = ScheduleEvaluator.matchingRules(repository.automations.first(), minute, liveState)
             if (matches.isNotEmpty()) {
-                executeAll(
-                    matches,
-                    liveState = liveState,
-                    eventContext = EventTemplateContext.live(liveState),
-                    eventAuthorization = eventAuthorization,
-                    eventId = minute.toString(),
-                )
+                executeScheduled(matches, liveState, eventAuthorization, minute.toString())
             }
         }
     }
@@ -1504,13 +1533,13 @@ class AutomationEngine(
         geofenceTransition: GeofenceTransition? = null,
         eventAuthorization: EventExecutionAuthorization.Token? = null,
         eventId: String? = null,
-    ) {
+    ): Job? {
         val activeScope = executionScope
         if (activeScope == null) {
             executeAllNow(rules, eventContext, geofenceTransition, eventAuthorization, eventId)
-            return
+            return null
         }
-        activeScope.launch {
+        return activeScope.launch {
             try {
                 executeAllNow(rules, eventContext, geofenceTransition, eventAuthorization, eventId)
             } catch (e: CancellationException) {

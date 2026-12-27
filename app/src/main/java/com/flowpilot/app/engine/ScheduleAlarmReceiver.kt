@@ -21,33 +21,66 @@ import kotlinx.coroutines.withTimeoutOrNull
  * [IntervalScheduleWindow] claim the due occurrence instead of silently discarding it as startup replay.
  */
 internal object ScheduleAlarmHandoff {
-    private val pendingScheduledAtMs = ArrayDeque<Long>()
+    private class Entry(val scheduledAtMs: Long, val wakeLock: ScheduleWakeLock?)
 
+    private val pending = ArrayDeque<Entry>()
+
+    /** Takes ownership of [wakeLock]: it is released when the entry is drained or dropped. */
     @Synchronized
-    fun record(scheduledAtMs: Long) {
-        if (scheduledAtMs <= 0L) return
-        if (pendingScheduledAtMs.lastOrNull() == scheduledAtMs) return
-        pendingScheduledAtMs.addLast(scheduledAtMs)
-        while (pendingScheduledAtMs.size > MAX_PENDING) pendingScheduledAtMs.removeFirst()
+    fun record(scheduledAtMs: Long, wakeLock: ScheduleWakeLock? = null) {
+        if (scheduledAtMs <= 0L) {
+            wakeLock?.release()
+            return
+        }
+        pending.addLast(Entry(scheduledAtMs, wakeLock))
+        while (pending.size > MAX_PENDING) pending.removeFirst().wakeLock?.release()
     }
 
     @Synchronized
-    fun hasPending(): Boolean = pendingScheduledAtMs.isNotEmpty()
+    fun hasPending(): Boolean = pending.isNotEmpty()
 
+    /** Pending targets plus the wake locks the caller must release once their rules have started. */
     @Synchronized
-    fun drainAll(): List<Long> {
-        if (pendingScheduledAtMs.isEmpty()) return emptyList()
-        val drained = pendingScheduledAtMs.toList()
-        pendingScheduledAtMs.clear()
+    fun drainAll(): Drained {
+        val drained = Drained(pending.map { it.scheduledAtMs }.distinct(), pending.mapNotNull { it.wakeLock })
+        pending.clear()
         return drained
     }
 
     @Synchronized
     fun clear() {
-        pendingScheduledAtMs.clear()
+        drainAll().release()
+    }
+
+    class Drained(val scheduledAtMs: List<Long>, private val wakeLocks: List<ScheduleWakeLock>) {
+        fun release() = wakeLocks.forEach { it.release() }
     }
 
     private const val MAX_PENDING = 16
+}
+
+/**
+ * Keeps the CPU awake for one piece of schedule work. Each holder has its own lock, so a rule that
+ * finishes early never cuts off another one. [MAX_HOLD_MS] is only a limit for work that never reports back.
+ */
+internal class ScheduleWakeLock private constructor(private val lock: PowerManager.WakeLock) {
+    fun release() {
+        // The timeout may release the lock between the check and the call.
+        runCatching { if (lock.isHeld) lock.release() }
+    }
+
+    companion object {
+        const val MAX_HOLD_MS = 60_000L
+
+        fun acquire(context: Context): ScheduleWakeLock? = runCatching {
+            val pm = context.applicationContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FlowPilot:ScheduleAlarm")?.let {
+                it.setReferenceCounted(false)
+                it.acquire(MAX_HOLD_MS)
+                ScheduleWakeLock(it)
+            }
+        }.getOrNull()
+    }
 }
 
 /**
@@ -66,16 +99,8 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
             action != AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED
         ) return
 
-        val wakeLock = if (isAlarmFire) {
-            // Keeps the CPU awake while the engine wakes, evaluates rules, and dispatches actions.
-            val pm = app.getSystemService(Context.POWER_SERVICE) as? PowerManager
-            pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FlowPilot:ScheduleAlarm")?.apply {
-                setReferenceCounted(false)
-                acquire(WAKE_LOCK_MS)
-            }
-        } else {
-            null
-        }
+        // Covers the gap until the engine picks the alarm up; rules then hold their own lock.
+        val wakeLock = if (isAlarmFire) ScheduleWakeLock.acquire(app) else null
 
         val scheduledAtMs = if (isAlarmFire) {
             val extra = intent.getLongExtra(ScheduleAlarmScheduler.EXTRA_SCHEDULED_AT_MS, -1L)
@@ -86,11 +111,13 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
 
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
+            var handedOff = false
             try {
                 val repository = AutomationRepository(app)
                 if (repository.isEngineEnabled.first()) {
                     if (isAlarmFire) {
-                        val outcome = AutomationService.handleScheduleAlarm(app, scheduledAtMs)
+                        val outcome = AutomationService.handleScheduleAlarm(app, scheduledAtMs, wakeLock)
+                        handedOff = outcome != AutomationService.ScheduleAlarmOutcome.DISABLED
                         if (outcome == AutomationService.ScheduleAlarmOutcome.SERVICE_START_BLOCKED) {
                             Log.w(TAG, "Background service start blocked on schedule alarm; running bounded fallback")
                             val authorization = AutomationService.authorizeEventExecution(app)
@@ -103,6 +130,8 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
                             ScheduleAlarmHandoff.clear()
                         }
                     } else {
+                        // Rescheduling below would otherwise replace a target that is still undelivered.
+                        ScheduleAlarmScheduler.handOffOverdue(app, Instant.now())
                         AutomationService.reconcileEnabledIfStopped(app)
                     }
                     ScheduleAlarmScheduler.reschedule(app, repository.automations.first())
@@ -113,9 +142,7 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
             } catch (t: Throwable) {
                 Log.e(TAG, "Schedule alarm handling failed (${t.javaClass.simpleName})")
             } finally {
-                if (!isAlarmFire && wakeLock?.isHeld == true) {
-                    try { wakeLock.release() } catch (_: Throwable) {}
-                }
+                if (!handedOff) wakeLock?.release()
                 try { pending.finish() } catch (_: Throwable) {}
             }
         }
@@ -123,7 +150,7 @@ class ScheduleAlarmReceiver : BroadcastReceiver() {
 
     private companion object {
         const val TAG = "ScheduleAlarmReceiver"
-        const val WAKE_LOCK_MS = 60_000L
-        const val FALLBACK_EXECUTION_TIMEOUT_MS = 8_000L
+        // Alarm broadcasts run in the background queue, which allows 60 s before an ANR.
+        const val FALLBACK_EXECUTION_TIMEOUT_MS = 45_000L
     }
 }

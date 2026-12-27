@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.time.Instant
 
 /** Restarts the automation engine after device reboot or app update. */
 class BootReceiver : BroadcastReceiver() {
@@ -26,6 +27,9 @@ class BootReceiver : BroadcastReceiver() {
                     val repository = AutomationRepository(app)
                     val enabled = repository.isEngineEnabled.first()
                     if (enabled) {
+                        // Android also sends BOOT_COMPLETED when a force-stopped app is opened again, often
+                        // before the engine starts: keep a due rule from being replaced by the next one.
+                        ScheduleAlarmScheduler.handOffOverdue(app, Instant.now())
                         ScheduleAlarmScheduler.reschedule(app, repository.automations.first())
                     } else {
                         ScheduleAlarmScheduler.cancel(app)
