@@ -71,4 +71,50 @@ internal class IntervalScheduleWindow {
             latest?.let { index to it }
         }
     }
+
+    /**
+     * Claims due interval occurrences for an explicit AlarmManager wakeup targeting [scheduledAt].
+     * Preserves watermark monotonicity while allowing a cold start or Doze-delayed alarm to fire
+     * its target occurrence without replaying already-claimed ones.
+     */
+    fun claimAlarm(
+        scheduledAt: Instant,
+        now: Instant,
+        currentZone: ZoneId,
+        configs: List<TriggerDefinition.Schedule>,
+        maxCatchUpSeconds: Long = MAX_ALARM_CATCH_UP_SECONDS,
+    ): List<Pair<Int, Instant>> {
+        val previous = watermark
+        val previousZone = zone
+        if (now < scheduledAt) {
+            if (previous == null) {
+                watermark = now
+                zone = currentZone
+            }
+            return emptyList()
+        }
+        val earliestAllowed = now.minusSeconds(maxCatchUpSeconds.coerceAtLeast(0L))
+        val targetFloor = maxOf(scheduledAt, earliestAllowed).minusNanos(1)
+        val since = if (previous != null && previousZone == currentZone) {
+            maxOf(previous, targetFloor)
+        } else {
+            targetFloor
+        }
+        watermark = if (previous != null && previous > now) previous else now
+        zone = currentZone
+        if (now <= since) return emptyList()
+        return configs.mapIndexedNotNull { index, config ->
+            var next = nextIntervalOccurrence(config, since, currentZone)
+            var latest: Instant? = null
+            while (next != null && next <= now) {
+                latest = next
+                next = nextIntervalOccurrence(config, next, currentZone)
+            }
+            latest?.let { index to it }
+        }
+    }
+
+    companion object {
+        const val MAX_ALARM_CATCH_UP_SECONDS = 3_600L
+    }
 }

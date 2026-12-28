@@ -40,7 +40,14 @@ class AutomationService : Service() {
 
     private val lifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val lifecycleLock = Mutex()
+    @Volatile
     private var engine: AutomationEngine? = null
+
+    internal fun isEngineRunning(): Boolean = engine?.running == true
+
+    internal fun notifyScheduleAlarm() {
+        engine?.notifyScheduleAlarm()
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -205,6 +212,13 @@ class AutomationService : Service() {
         data class Poll(val pollName: String, val errorClass: String) : EngineFailure
     }
 
+    internal enum class ScheduleAlarmOutcome {
+        DISABLED,
+        NOTIFIED_RUNNING,
+        STARTED_SERVICE,
+        SERVICE_START_BLOCKED,
+    }
+
     companion object {
         private val controlMutex = Mutex()
         private val eventExecutionAuthorization = EventExecutionAuthorization()
@@ -277,6 +291,55 @@ class AutomationService : Service() {
 
         suspend fun reconcileEnabled(context: Context) = control(context) { isEngineEnabled.first() }
 
+        /**
+         * Starts the service only when enabled and not already running; avoids unnecessary background
+         * startForegroundService calls from system broadcasts such as TIME_SET.
+         */
+        internal suspend fun reconcileEnabledIfStopped(context: Context): Boolean = controlMutex.withLock {
+            withContext(NonCancellable) {
+                val enabled = AutomationRepository(context.applicationContext).isEngineEnabled.first()
+                if (!enabled) {
+                    eventExecutionAuthorization.invalidate()
+                    clearTransientEventState()
+                    ScheduleAlarmScheduler.cancel(context)
+                    stop(context)
+                    clearFailure(context)
+                    return@withContext true
+                }
+                val live = activeService
+                if (live != null && live.isEngineRunning()) true else start(context)
+            }
+        }
+
+        /**
+         * Serializes schedule-alarm handoff with engine disable. If the service is already running,
+         * wakes the engine loop directly without calling startForegroundService from the background.
+         */
+        internal suspend fun handleScheduleAlarm(
+            context: Context,
+            scheduledAtMs: Long,
+            wakeLock: ScheduleWakeLock? = null,
+        ): ScheduleAlarmOutcome = controlMutex.withLock {
+            withContext(NonCancellable) {
+                val enabled = AutomationRepository(context.applicationContext).isEngineEnabled.first()
+                if (!enabled) {
+                    ScheduleAlarmHandoff.clear()
+                    ScheduleAlarmScheduler.cancel(context)
+                    return@withContext ScheduleAlarmOutcome.DISABLED
+                }
+                ScheduleAlarmHandoff.record(scheduledAtMs, wakeLock)
+                val live = activeService
+                if (live != null && live.isEngineRunning()) {
+                    live.notifyScheduleAlarm()
+                    ScheduleAlarmOutcome.NOTIFIED_RUNNING
+                } else if (start(context)) {
+                    ScheduleAlarmOutcome.STARTED_SERVICE
+                } else {
+                    ScheduleAlarmOutcome.SERVICE_START_BLOCKED
+                }
+            }
+        }
+
         /** Authorizes a just-drained transient event batch against current persisted engine state. */
         internal suspend fun authorizeEventExecution(context: Context): EventExecutionAuthorization.Token? = controlMutex.withLock {
             eventExecutionAuthorization.authorize(
@@ -337,6 +400,7 @@ class AutomationService : Service() {
                     if (enabled) start(context) else {
                         eventExecutionAuthorization.invalidate()
                         clearTransientEventState()
+                        ScheduleAlarmScheduler.cancel(context)
                         stop(context)
                         clearFailure(context)
                         com.flowpilot.app.widget.FlowPilotWidgetProvider.updateAllWidgets(context)
@@ -521,6 +585,7 @@ class AutomationService : Service() {
         private fun clearTransientEventState() {
             SmsEventTracker.clear()
             FlowPilotNotificationListener.clearTransientState()
+            ScheduleAlarmHandoff.clear()
         }
     }
 }

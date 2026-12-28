@@ -65,6 +65,7 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
     val hasNfcHardware by vm.hasNfcHardware.collectAsState()
     val isNfcEnabled by vm.isNfcEnabled.collectAsState()
     val ignoresBatteryOptimizations by vm.ignoresBatteryOptimizations.collectAsState()
+    val canScheduleExactAlarms by vm.canScheduleExactAlarms.collectAsState()
     val shizuku by vm.shizukuState.collectAsState()
     var showAdbDialog by remember { mutableStateOf(false) }
     var overlayGranted by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
@@ -372,6 +373,21 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
                         overlayGranted,
                     ) {
                         val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
+                            context.startActivity(Intent(Settings.ACTION_SETTINGS))
+                        }
+                    }
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && show(null)) {
+                    PermissionCard(
+                        stringResource(R.string.perms_exact_alarm_title),
+                        stringResource(R.string.perms_exact_alarm_desc),
+                        canScheduleExactAlarms,
+                    ) {
+                        val intent = com.flowpilot.app.engine.ScheduleAlarmScheduler.exactAlarmSettingsIntent(context)
+                            ?: Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))
                         try {
                             context.startActivity(intent)
                         } catch (_: Exception) {
