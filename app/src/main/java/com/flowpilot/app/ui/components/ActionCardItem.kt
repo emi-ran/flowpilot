@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
 import com.flowpilot.app.ui.screens.hasSettingsCard
 import com.flowpilot.app.actions.ActionParameters
+import com.flowpilot.app.actions.ClipboardExecutor
+import com.flowpilot.app.actions.JsonCommandToken
 import com.flowpilot.app.actions.MusicLinkValidator
 import com.flowpilot.app.actions.WebhookExecutor
 import com.flowpilot.app.camera.hasCameraHardware
@@ -67,9 +69,11 @@ import com.flowpilot.app.data.model.VibrationPattern
 import com.flowpilot.app.ui.util.localizedLabel
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.ClipboardManager
 import android.media.AudioManager
 import android.os.Build
 import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import kotlin.math.roundToInt
 import java.util.Calendar
@@ -1017,9 +1021,50 @@ fun ActionCardItem(
                     )
                 }
                 ActionType.EXECUTE_JSON_COMMAND -> {
+                    val context = LocalContext.current
+                    val (token, template) = remember(jsonCommandSource) { JsonCommandToken.split(jsonCommandSource) }
+                    val hasToken = token.isNotEmpty()
                     Spacer(Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = token,
+                        onValueChange = { updated ->
+                            val trimmed = updated.trim()
+                            if (JsonCommandToken.isValidToken(trimmed)) {
+                                onJsonCommandSourceChange(JsonCommandToken.compose(trimmed, template, jsonCommandSource))
+                            }
+                        },
+                        label = { Text(stringResource(R.string.json_command_token)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TextButton(onClick = {
+                            onJsonCommandSourceChange(JsonCommandToken.compose(JsonCommandToken.generate(), template, jsonCommandSource))
+                        }) {
+                            Text(stringResource(R.string.json_command_generate_token))
+                        }
+                        TextButton(
+                            enabled = token.length <= JsonCommandToken.MAX_LENGTH,
+                            onClick = {
+                                val clipboard = context.getSystemService(ClipboardManager::class.java)
+                                if (clipboard != null) {
+                                    clipboard.setPrimaryClip(
+                                        ClipboardExecutor.buildClip(JsonCommandToken.exampleCommand(token), sensitive = hasToken),
+                                    )
+                                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                        Toast.makeText(context, R.string.json_command_example_copied, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.json_command_copy_example))
+                        }
+                    }
                     Surface(
-                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+                        color = if (hasToken) MaterialTheme.colorScheme.surfaceContainerHigh
+                            else MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -1027,25 +1072,30 @@ fun ActionCardItem(
                             modifier = Modifier.padding(12.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            Icon(
-                                Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.padding(top = 1.dp).size(16.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
+                            if (!hasToken) {
+                                Icon(
+                                    Icons.Default.Warning,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                                    modifier = Modifier.padding(top = 1.dp).size(16.dp),
+                                )
+                                Spacer(Modifier.width(8.dp))
+                            }
                             Text(
-                                stringResource(R.string.json_command_warning),
+                                stringResource(if (hasToken) R.string.json_command_token_hint else R.string.json_command_warning),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                color = if (hasToken) MaterialTheme.colorScheme.onSurfaceVariant
+                                    else MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.weight(1f),
                             )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
                     TemplateTextField(
-                        value = jsonCommandSource,
-                        onValueChange = onJsonCommandSourceChange,
+                        value = template,
+                        onValueChange = { updated ->
+                            onJsonCommandSourceChange(JsonCommandToken.compose(token, updated, jsonCommandSource))
+                        },
                         triggers = triggerEvents,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(stringResource(R.string.json_command_source)) },

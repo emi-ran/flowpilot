@@ -4,7 +4,11 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Control phone with ntfy** preset uses the ntfy app's notification text, generates a fresh token each time it is applied, and lets you change the source app.
+
 ### Changed
+- **Run JSON command** has a separate optional Token field, a generator, and a one-tap flashlight example. Android 13 and later hide examples containing a token in clipboard previews. Existing encrypted sources keep their storage format.
 - Trigger, condition, action and wait cards in the rule editor share one header: the same icon square, title size and grey remove button. A single action can now be removed too; order numbers appear only with two or more actions.
 - Set-to-state device actions (Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC, location, dark theme, auto-rotate, auto-brightness, screen brightness, battery saver, Do Not Disturb, sound profile, volume, screen timeout and torch) now mark `ALREADY_IN_STATE` when the current state can be read reliably beforehand and already matches the target, while still performing the action and keeping toggle actions unchanged.
 - `EXECUTE_JSON_COMMAND` history and run reports now preserve the nested action's safe detail, diagnostic, HTTP failure status (for webhooks), `ALREADY_IN_STATE` outcome, hardcoded parser field name on schema/parameter errors, and `JSON_UNAUTHORIZED` on unauthorized commands without exposing payloads or tokens.

@@ -83,6 +83,7 @@ import com.flowpilot.app.data.model.RuleCondition
 import com.flowpilot.app.data.model.flattenConditions
 import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.actions.MusicLinkValidator
+import com.flowpilot.app.actions.JsonCommandToken
 import com.flowpilot.app.ui.components.rememberMusicAppAvailability
 import com.flowpilot.app.data.model.TriggerEvent
 import com.flowpilot.app.engine.isValidGeofenceConfig
@@ -303,7 +304,7 @@ fun CreateScreen(
                                     ActionType.MUSIC_SEARCH in allActions && (!musicAppAvailable(musicAppPackage) || !MusicLinkValidator.isSupportedPackage(musicAppPackage) || musicQuery.isBlank()) -> ActionType.MUSIC_SEARCH
                                     ActionType.MUSIC_PLAY_LINK in allActions && (!musicAppAvailable(musicAppPackage) || !MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)) -> ActionType.MUSIC_PLAY_LINK
                                     ActionType.HTTP_WEBHOOK in allActions && (!isWebUrl(webhookUrl) || WebhookExecutor.validateHeaders(webhookHeaders) != null) -> ActionType.HTTP_WEBHOOK
-                                    ActionType.EXECUTE_JSON_COMMAND in allActions && (jsonCommandSource.isBlank() || jsonCommandSource.length > com.flowpilot.app.actions.TemplateRenderer.MAX_TEMPLATE_LENGTH) -> ActionType.EXECUTE_JSON_COMMAND
+                                    ActionType.EXECUTE_JSON_COMMAND in allActions && !JsonCommandToken.hasValidSource(jsonCommandSource) -> ActionType.EXECUTE_JSON_COMMAND
                                     ActionType.PLAY_SOUND in allActions && soundPreset == SoundPreset.CUSTOM && soundUri.isEmpty() -> ActionType.PLAY_SOUND
                                     ActionType.SPEAK_TEXT in allActions && !canSaveTtsConfiguration(ttsText, ttsSpeechRate, ttsAudioFileName, triggerItems.map { it.event }, ttsManager) -> ActionType.SPEAK_TEXT
                                     ActionType.DIAL_NUMBER in allActions && phoneNumber.trim().isEmpty() -> ActionType.DIAL_NUMBER
@@ -331,7 +332,7 @@ fun CreateScreen(
                                 }
 
     val applyPreset: (com.flowpilot.app.data.model.AutomationPreset) -> Unit = { preset ->
-        val t = preset.template
+        val t = preset.instantiate()
         name = t.name
         event = t.triggerEvent
         triggerItems = t.normalizedTriggers()
@@ -810,7 +811,7 @@ fun CreateScreen(
                             (ActionType.MUSIC_SEARCH !in allActions || (MusicLinkValidator.isSupportedPackage(musicAppPackage) && musicQuery.isNotBlank())) &&
                             (ActionType.MUSIC_PLAY_LINK !in allActions || MusicLinkValidator.isValidTemplate(musicAppPackage, musicLink)) &&
                             (ActionType.HTTP_WEBHOOK !in allActions || (isWebUrl(webhookUrl) && WebhookExecutor.validateHeaders(webhookHeaders) == null)) &&
-                            (ActionType.EXECUTE_JSON_COMMAND !in allActions || (jsonCommandSource.isNotBlank() && jsonCommandSource.length <= com.flowpilot.app.actions.TemplateRenderer.MAX_TEMPLATE_LENGTH)) &&
+                            (ActionType.EXECUTE_JSON_COMMAND !in allActions || JsonCommandToken.hasValidSource(jsonCommandSource)) &&
                             (ActionType.PLAY_SOUND !in allActions || soundPreset != SoundPreset.CUSTOM || soundUri.isNotEmpty()) &&
                             (ActionType.SPEAK_TEXT !in allActions || canSaveTtsConfiguration(ttsText, ttsSpeechRate, ttsAudioFileName, triggerItems.map { it.event }, ttsManager)) &&
                             (ActionType.DIAL_NUMBER !in allActions && ActionType.CALL_NUMBER !in allActions || phoneNumber.trim().isNotEmpty()) &&
