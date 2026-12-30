@@ -1,5 +1,6 @@
 package com.flowpilot.app.data.model
 
+import com.flowpilot.app.actions.JsonCommandToken
 import com.flowpilot.app.data.backup.ImportValidator
 import com.flowpilot.app.engine.FlipOrientation
 import com.flowpilot.app.engine.LiveSystemState
@@ -53,11 +54,11 @@ class AutomationPresetsTest {
             listOf(
                 "night_mode", "flip_silence", "headphones", "in_car", "focus_mode", "leaving_home", "welcome_home",
                 "rotate_video", "forgotten_flashlight", "shake_torch", "back_tap_screenshot", "battery_emergency", "full_battery",
-                "forgotten_hotspot", "find_phone", "sms_location_responder",
+                "forgotten_hotspot", "find_phone", "sms_location_responder", "ntfy_control",
             ),
             AutomationPresets.all.map { it.id.removePrefix("preset_") },
         )
-        assertEquals(16, AutomationPresets.all.map { it.iconName }.toSet().size)
+        assertEquals(17, AutomationPresets.all.map { it.iconName }.toSet().size)
         assertEquals(PresetCategory.entries.toSet(), AutomationPresets.all.map { it.category }.toSet())
     }
 
@@ -70,6 +71,31 @@ class AutomationPresetsTest {
             assertEquals(preset.id, 0, rule.cooldownMinutes)
         }
         ImportValidator.validate(AutomationPresets.all.mapIndexed { index, preset -> filled(preset).copy(id = "rule$index") })
+    }
+
+    @Test
+    fun `ntfy preset preselects its app and generates a fresh token on each application`() {
+        val preset = preset("ntfy_control")
+        val template = "\${notification.text}"
+        assertEquals(PresetCategory.CONNECTIVITY, preset.category)
+        assertNull(preset.requirement)
+        assertEquals(template, preset.template.jsonCommandSource)
+
+        val first = preset.instantiate()
+        assertEquals(
+            listOf(TriggerDefinition.Notification(notificationAppPackage = "io.heckel.ntfy", notificationAppName = "ntfy")),
+            first.normalizedTriggers(),
+        )
+        assertEquals(listOf(ActionType.EXECUTE_JSON_COMMAND), first.effectiveActions)
+        val (firstToken, firstSource) = JsonCommandToken.split(first.jsonCommandSource)
+        val (secondToken, secondSource) = JsonCommandToken.split(preset.instantiate().jsonCommandSource)
+        assertEquals(template, firstSource)
+        assertEquals(template, secondSource)
+        assertTrue(firstToken.isNotEmpty() && JsonCommandToken.isValidToken(firstToken))
+        assertTrue(secondToken.isNotEmpty() && JsonCommandToken.isValidToken(secondToken))
+        assertNotEquals(firstToken, secondToken)
+        assertEquals(template, preset.template.jsonCommandSource)
+        assertEquals("", preset("rotate_video").instantiate().jsonCommandSource)
     }
 
     @Test

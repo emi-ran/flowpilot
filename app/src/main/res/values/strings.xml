@@ -223,6 +223,8 @@
     <string name="preset_find_phone_desc">An SMS with FINDMYPHONE sounds the alarm at full volume and turns on the flashlight. Unlocking stops the alarm.</string>
     <string name="preset_sms_location_title">Send My Location by SMS</string>
     <string name="preset_sms_location_desc">When a sender you trust texts WHEREAREYOU, replies with your location.</string>
+    <string name="preset_ntfy_control_title">Control phone with ntfy</string>
+    <string name="preset_ntfy_control_desc">Runs commands from ntfy notifications. Requires the ntfy app. Use a topic that is hard to guess.</string>
     <string name="preset_full_battery_notif_title">Battery Fully Charged</string>
     <string name="preset_full_battery_notif_body" formatted="false">Battery has reached 100%. You can disconnect your charger.</string>
     <string name="preset_sms_location_message" formatted="false">My current location: ${location.maps_url} (Battery: %${batteryPercent})</string>
@@ -1256,8 +1258,13 @@
     <string name="notification_any_app">Any app</string>
     <string name="action_execute_json_command">Execute JSON command</string>
     <string name="action_execute_json_command_desc">Run a supported action from a JSON object</string>
-    <string name="json_command_source">JSON source template</string>
-    <string name="json_command_warning">Matching messages can run actions on this device. Choose trusted sources and restrictive filters. The source template is stored encrypted with the rule. To require a shared secret, start the template with a line @token=YOUR_SECRET and send the same value as \"token\" in each command.</string>
+    <string name="json_command_source">Command source</string>
+    <string name="json_command_token">Token (optional)</string>
+    <string name="json_command_generate_token">Generate token</string>
+    <string name="json_command_copy_example">Copy example command</string>
+    <string name="json_command_example_copied">Example command copied</string>
+    <string name="json_command_warning">Copy the example and send it through your chosen source to toggle the flashlight. Anyone who can send a message that reaches this rule can run actions on your phone.</string>
+    <string name="json_command_token_hint">Copy the example and send it through your chosen source to toggle the flashlight. Every command needs this token. Anyone who can read the messages can see it, so keep the channel private too.</string>
     <string name="variable_desc_command_success">Whether the latest JSON command succeeded</string>
     <string name="variable_desc_command_status">Latest JSON command status</string>
     <string name="variable_desc_command_message">Safe summary of the latest JSON command</string>

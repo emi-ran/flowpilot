@@ -2,6 +2,7 @@ package com.flowpilot.app.data.model
 
 import androidx.annotation.StringRes
 import com.flowpilot.app.R
+import com.flowpilot.app.actions.JsonCommandToken
 
 /**
  * Predefined automation preset categories for UI filtering.
@@ -77,7 +78,14 @@ data class AutomationPreset(
     val iconName: String,
     val template: Automation,
     val requiredChoice: PresetChoice? = null,
+    val generateCommandToken: Boolean = false,
 ) {
+    fun instantiate(): Automation {
+        if (!generateCommandToken) return template
+        val source = JsonCommandToken.compose(JsonCommandToken.generate(), template.jsonCommandSource)
+        return template.copy(jsonCommandSource = source)
+    }
+
     val requirement: PresetRequirement?
         get() = requiredChoice?.let { choice ->
             PresetRequirement(choice, template.normalizedTriggers().map { it.event }.toSet())
@@ -346,6 +354,24 @@ object AutomationPresets {
                 smsRecipient = "\${sms.sender}",
                 smsMessage = "Şu anki konumum: \${location.maps_url} (Pil: %\${batteryPercent})",
             ),
+        ),
+        AutomationPreset(
+            id = "preset_ntfy_control",
+            titleRes = R.string.preset_ntfy_control_title,
+            descriptionRes = R.string.preset_ntfy_control_desc,
+            category = PresetCategory.CONNECTIVITY,
+            iconName = "Code",
+            template = template(
+                "Control phone with ntfy",
+                listOf(
+                    TriggerDefinition.Notification(
+                        notificationAppPackage = "io.heckel.ntfy",
+                        notificationAppName = "ntfy",
+                    ),
+                ),
+                listOf(ActionType.EXECUTE_JSON_COMMAND),
+            ).copy(jsonCommandSource = "\${notification.text}"),
+            generateCommandToken = true,
         ),
     )
 }

@@ -222,6 +222,8 @@
     <string name="preset_find_phone_title">SMS ile telefonumu bul</string>
     <string name="preset_find_phone_desc">FINDMYPHONE yazan SMS gelince alarmı en yüksek seste çalar ve feneri açar. Kilidi açınca alarm susar.</string>
     <string name="preset_sms_location_title">SMS gelince konumumu gönder</string>
+    <string name="preset_ntfy_control_title">Telefonu ntfy ile yönet</string>
+    <string name="preset_ntfy_control_desc">ntfy bildirimlerinden komut çalıştırır. ntfy uygulaması gerekir. Tahmin edilmesi zor bir konu adı kullanın.</string>
     <string name="preset_sms_location_desc">Güvendiğiniz numara NEREDESIN yazınca konumunuzu SMS ile gönderir.</string>
     <string name="preset_full_battery_notif_title">Şarj Tamamlandı</string>
     <string name="preset_full_battery_notif_body" formatted="false">Pil %100 seviyesine ulaştı. Cihazınızı şarjdan çıkarabilirsiniz.</string>
@@ -1256,8 +1258,13 @@
     <string name="notification_any_app">Herhangi bir uygulama</string>
     <string name="action_execute_json_command">JSON komutunu çalıştır</string>
     <string name="action_execute_json_command_desc">JSON nesnesinden desteklenen bir eylemi çalıştır</string>
-    <string name="json_command_source">JSON kaynak şablonu</string>
-    <string name="json_command_warning">Eşleşen mesajlar bu cihazda eylem çalıştırabilir. Güvenilir kaynaklar ve kısıtlayıcı filtreler seçin. Kaynak şablonu kuralla birlikte şifreli saklanır. Ortak sır istemek için şablonu @token=SIRRINIZ satırıyla başlatın ve her komutta aynı değeri \"token\" olarak gönderin.</string>
+    <string name="json_command_source">Komut kaynağı</string>
+    <string name="json_command_token">Token (isteğe bağlı)</string>
+    <string name="json_command_generate_token">Token oluştur</string>
+    <string name="json_command_copy_example">Örnek komutu kopyala</string>
+    <string name="json_command_example_copied">Örnek komut kopyalandı</string>
+    <string name="json_command_warning">Feneri açıp kapatmak için örneği kopyalayıp seçtiğiniz kaynaktan mesaj olarak gönderin. Bu kurala ulaşan mesaj gönderebilen herkes telefonunuzda eylem çalıştırabilir.</string>
+    <string name="json_command_token_hint">Feneri açıp kapatmak için örneği kopyalayıp seçtiğiniz kaynaktan mesaj olarak gönderin. Her komut bu tokenı içermelidir. Mesajları okuyabilen herkes tokenı görebilir. Kanalı da gizli tutun.</string>
     <string name="variable_desc_command_success">Son JSON komutunun başarılı olup olmadığı</string>
     <string name="variable_desc_command_status">Son JSON komutunun durumu</string>
     <string name="variable_desc_command_message">Son JSON komutunun güvenli özeti</string>

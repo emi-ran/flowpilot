@@ -270,5 +270,6 @@ private fun presetIcon(name: String): ImageVector = when (name) {
     "WifiTetheringOff" -> Icons.Default.WifiTetheringOff
     "NotificationsActive" -> Icons.Default.NotificationsActive
     "MyLocation" -> Icons.Default.MyLocation
+    "Code" -> Icons.Default.Code
     else -> Icons.Default.AutoAwesome
 }

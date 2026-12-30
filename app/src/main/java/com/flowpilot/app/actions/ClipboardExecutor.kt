@@ -59,9 +59,9 @@ class ClipboardExecutor(
         /** Sensitive-clip hint is honored by Android 13 (API 33) and later. */
         fun shouldMarkSensitive(sdkInt: Int): Boolean = sdkInt >= Build.VERSION_CODES.TIRAMISU
 
-        private fun buildClip(text: String): ClipData {
+        internal fun buildClip(text: String, sensitive: Boolean = true): ClipData {
             val clip = ClipData.newPlainText("FlowPilot", text)
-            if (shouldMarkSensitive(Build.VERSION.SDK_INT)) {
+            if (sensitive && shouldMarkSensitive(Build.VERSION.SDK_INT)) {
                 clip.description.extras = PersistableBundle().apply {
                     putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
                 }
