@@ -38,6 +38,13 @@ val ReasonCode.explanationRes: Int
         ReasonCode.REQUEST_UNVERIFIED -> R.string.history_reason_request_unverified
         ReasonCode.ALREADY_IN_STATE -> R.string.history_reason_already_in_state
         ReasonCode.UNSUPPORTED_ACTION -> R.string.history_reason_unsupported_action
+        ReasonCode.TERMUX_DISABLED -> R.string.history_reason_termux_disabled
+        ReasonCode.TERMUX_REMOTE_DENIED -> R.string.history_reason_termux_remote_denied
+        ReasonCode.TERMUX_NOT_INSTALLED -> R.string.history_reason_termux_not_installed
+        ReasonCode.TERMUX_UNSUPPORTED -> R.string.history_reason_termux_unsupported
+        ReasonCode.TERMUX_PERMISSION_MISSING -> R.string.history_reason_termux_permission_missing
+        ReasonCode.TERMUX_REFUSED -> R.string.history_reason_termux_refused
+        ReasonCode.TERMUX_COMMAND_FAILED -> R.string.history_reason_termux_command_failed
         ReasonCode.UNKNOWN -> R.string.history_reason_unknown
     }
 
@@ -76,5 +83,12 @@ val ReasonCode.fixRes: Int
         ReasonCode.REQUEST_UNVERIFIED -> R.string.history_fix_request_unverified
         ReasonCode.ALREADY_IN_STATE -> R.string.history_fix_already_in_state
         ReasonCode.UNSUPPORTED_ACTION -> R.string.history_fix_unsupported_action
+        ReasonCode.TERMUX_DISABLED -> R.string.history_fix_termux_disabled
+        ReasonCode.TERMUX_REMOTE_DENIED -> R.string.history_fix_termux_remote_denied
+        ReasonCode.TERMUX_NOT_INSTALLED -> R.string.history_fix_termux_not_installed
+        ReasonCode.TERMUX_UNSUPPORTED -> R.string.history_fix_termux_unsupported
+        ReasonCode.TERMUX_PERMISSION_MISSING -> R.string.history_fix_termux_permission_missing
+        ReasonCode.TERMUX_REFUSED -> R.string.history_fix_termux_refused
+        ReasonCode.TERMUX_COMMAND_FAILED -> R.string.history_fix_termux_command_failed
         ReasonCode.UNKNOWN -> R.string.history_fix_unknown
     }

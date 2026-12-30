@@ -41,6 +41,7 @@ class ActionDispatcher private constructor(
     private val photo: PhotoExecutor,
     private val variable: VariableExecutor,
     private val ruleControl: RuleControlExecutor,
+    private val termux: TermuxExecutor,
 ) {
     private val map: Map<ActionType, ActionExecutor> by lazy {
         listOf(
@@ -49,7 +50,7 @@ class ActionDispatcher private constructor(
             clock, calendar, webhook, phone, wifi, mobileData, airplaneMode, hotspot, torch,
             brightness, lockScreen, forceStop, location, sms,
             dismissNotification, clipboard, screenTimeout, screenshot, photo,
-            variable, ruleControl,
+            variable, ruleControl, termux,
         )
             .flatMap { e -> e.supportedTypes.map { it to e } }
             .toMap()
@@ -134,6 +135,7 @@ class ActionDispatcher private constructor(
                     PhotoExecutor(context.applicationContext),
                     VariableExecutor(context.applicationContext),
                     RuleControlExecutor(context.applicationContext),
+                    TermuxExecutor(context.applicationContext),
                 ).also { instance = it }
             }
     }

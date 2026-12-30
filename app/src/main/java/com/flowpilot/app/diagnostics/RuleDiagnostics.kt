@@ -35,6 +35,7 @@ object RuleDiagnostics {
             ActionType.HTTP_WEBHOOK -> "method=${rule.webhookMethod}, timeoutSeconds=${rule.webhookTimeoutSeconds}, url=${DiagnosticText.REDACTED}"
             ActionType.SPEAK_TEXT -> "speechRate=${rule.ttsSpeechRate}, text=${DiagnosticText.REDACTED}"
             ActionType.SHOW_NOTIFICATION -> "title=${DiagnosticText.REDACTED}, body=${DiagnosticText.REDACTED}"
+            ActionType.RUN_TERMUX_COMMAND -> "command=${DiagnosticText.REDACTED}"
             ActionType.EXECUTE_JSON_COMMAND -> "source=${DiagnosticText.REDACTED}"
             ActionType.OPEN_URL -> "url=${DiagnosticText.REDACTED}"
             ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER -> "number=${DiagnosticText.REDACTED}"

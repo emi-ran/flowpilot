@@ -157,6 +157,7 @@ object BackupManager {
         webhookHeaders = "",
         webhookBody = "",
         jsonCommandSource = "",
+        termux = rule.termux.mapPrivateFields { "" },
         calendarAccountName = "",
         calendarAccountType = "",
         calendarName = "",

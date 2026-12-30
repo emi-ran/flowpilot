@@ -96,6 +96,7 @@ fun actionIcon(action: ActionType): ImageVector = when (action) {
     ActionType.LAUNCH_APP -> Icons.Default.Apps
     ActionType.OPEN_URL -> Icons.AutoMirrored.Filled.OpenInNew
     ActionType.COPY_TO_CLIPBOARD -> Icons.Default.ContentCopy
+    ActionType.RUN_TERMUX_COMMAND -> Icons.Default.Code
     ActionType.CREATE_ALARM -> Icons.Default.Alarm
     ActionType.CREATE_CALENDAR_EVENT -> Icons.Default.Event
     ActionType.START_TIMER -> Icons.Default.HourglassEmpty
@@ -268,6 +269,8 @@ fun ActionCardItem(
     // Clipboard
     clipboardText: String = "",
     onClipboardTextChange: (String) -> Unit = {},
+    termux: com.flowpilot.app.data.model.TermuxCommand = com.flowpilot.app.data.model.TermuxCommand(),
+    onTermuxChange: (com.flowpilot.app.data.model.TermuxCommand) -> Unit = {},
     // Reorder modifiers & callbacks
     cardModifier: Modifier = Modifier,
     dragModifier: Modifier = Modifier,
@@ -837,6 +840,9 @@ fun ActionCardItem(
                         shape = RoundedCornerShape(12.dp),
                         singleLine = true,
                     )
+                }
+                ActionType.RUN_TERMUX_COMMAND -> {
+                    TermuxCommandFields(termux, onTermuxChange, triggerEvents)
                 }
                 ActionType.COPY_TO_CLIPBOARD -> {
                     Spacer(Modifier.height(8.dp))

@@ -80,7 +80,7 @@ class RevertProcessor(
                     }
                     val displayName = if (ruleName.isNullOrBlank()) "Revert · Rule" else "Revert · $ruleName"
                     val entryOutcome = try {
-                        repository.setEnabled(entry.target, targetEnabled)
+                        val applied = repository.setEnabledChecked(entry.target, targetEnabled, entry.termuxRemoteTokenMatched)
                         ExecutionHistoryEntry.create(
                             ruleId = entry.target,
                             ruleName = displayName,
@@ -88,7 +88,8 @@ class RevertProcessor(
                             timestamp = nowMs,
                             actions = emptyList(),
                             detail = baseDetail,
-                            statusOverride = ExecutionStatus.SUCCESS,
+                            reasonCode = if (applied) null else ReasonCode.TERMUX_REMOTE_DENIED.name,
+                            statusOverride = if (applied) ExecutionStatus.SUCCESS else ExecutionStatus.FAILURE,
                         )
                     } catch (ce: CancellationException) {
                         throw ce

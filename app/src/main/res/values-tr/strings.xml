@@ -986,7 +986,7 @@
     <string name="backup_decrypt_failed">Hatalı şifre veya geçersiz yedekleme dosyası</string>
     <string name="backup_btn_export_encrypted">Parolalı tam yedek</string>
     <string name="backup_encrypted_action_title">Şifre Korumalı Tam Yedekleme</string>
-    <string name="backup_import_encrypted_notice">Bu şifreli yedekleme eksiksiz webhook URL’lerini, başlıklarını ve istek gövdelerini içerir. İçe aktarılan kurallar kaydedilmiş etkin durumlarını korur.</string>
+    <string name="backup_import_encrypted_notice">Bu şifreli yedekleme eksiksiz webhook URL’lerini, başlıklarını, istek gövdelerini ve Termux komut ayarlarını içerir. İçe aktarılan kurallar kaydedilmiş etkin durumlarını korur.</string>
     <string name="backup_replace_encrypted_warning">Tümünü değiştir, mevcut kurallarınızı ve kayıtlı webhook ayarlarını kalıcı olarak siler. Bu şifreli yedekleme tüm alanları ve kuralların kaydedilmiş etkin durumlarını geri yükler. Mevcut kuralları korumak için Birleştirmeyi seçin.</string>
 
     <!-- Quick Settings Tile -->
@@ -1728,4 +1728,44 @@
     <string name="history_diagnostic_photo_not_saved">Yeni bir fotoğraf kaydedilmedi</string>
     <string name="history_reason_photo_not_saved">Fotoğraf çekilip kaydedilemedi.</string>
     <string name="history_fix_photo_not_saved">Telefonun kilidini açın, kamerayı kullanan diğer uygulamaları kapatın ve kuralın izinlerini kontrol edip yeniden deneyin.</string>
+    <string name="settings_termux_advanced">Gelişmiş</string>
+    <string name="settings_termux_commands">Termux komutları</string>
+    <string name="settings_termux_remote">Mesajlardan Termux komutlarına izin ver</string>
+    <string name="settings_termux_remote_warning">Bir kuralın tokenını bilen ve kurala uyan bir mesaj gönderebilen herkes Termux’ta komut çalıştırabilir.</string>
+    <string name="btn_enable_termux_remote">İzin ver</string>
+    <string name="settings_termux_setup">1. Termux’u F-Droid veya GitHub’dan yükleyin.\n2. ~/.termux/termux.properties dosyasına allow-external-apps=true yazın.\n3. Eylem kartından veya İzinler ekranından gerekli izni verin.</string>
+    <string name="termux_enable_in_settings">Ayarlar › Gelişmiş bölümünden Termux komutlarını açın.</string>
+    <string name="termux_not_installed">Bu eylemi kullanmak için Termux’u yükleyin veya etkinleştirin.</string>
+    <string name="termux_unsupported">Bu Termux sürümü (örneğin Google Play sürümü) diğer uygulamalardan gelen komutları çalıştıramaz. Termux’u F-Droid veya GitHub’dan yükleyin. Geçiş için mevcut Termux’u kaldırmanız gerekir. Kaldırınca Termux’un dosyaları silinir, önce yedekleyin.</string>
+    <string name="termux_permission_denied">FlowPilot’un uygulama ayarlarından Termux komutu çalıştırma iznini verin.</string>
+    <string name="termux_open_app_settings">FlowPilot uygulama ayarlarını aç</string>
+    <string name="history_reason_termux_unsupported">Bu Termux sürümü diğer uygulamalardan gelen komutları çalıştıramaz.</string>
+    <string name="history_fix_termux_unsupported">@string/termux_unsupported</string>
+    <string name="termux_grant_permission">Termux iznini ver</string>
+    <string name="termux_permission_description">FlowPilot’un Termux’ta komut çalıştırmasına izin verir.</string>
+    <string name="termux_command">Komut</string>
+    <string name="termux_command_example">python ~/bot.py</string>
+    <string name="termux_variables_hint">FlowPilot değişkenleri yalnızca Gelişmiş moddaki argümanlarda kullanılabilir.</string>
+    <string name="validation_termux_command_missing">Bir Termux komutu girin.</string>
+    <string name="validation_termux_command_invalid">En fazla 4.000 karakter girin ve varsa NUL karakterlerini kaldırın.</string>
+    <string name="termux_executable_path">Çalıştırılabilir dosyanın yolu</string>
+    <string name="termux_arguments">Argümanlar, her satıra bir tane</string>
+    <string name="termux_working_directory">Çalışma dizini (isteğe bağlı)</string>
+    <string name="termux_background">Arka planda çalıştır</string>
+    <string name="termux_foreground_hint">Oturumu açmak için Android, Termux bildirimine dokunmanızı isteyebilir.</string>
+    <string name="validation_action_termux">Geçerli bir çalıştırılabilir dosya yolu girin. Argümanları ve çalışma dizinini kontrol edin.</string>
+    <string name="action_run_termux">Termux komutu çalıştır</string>
+    <string name="action_run_termux_desc">Termux’ta bir betik veya program çalıştırın</string>
+    <string name="history_reason_termux_disabled">Termux komutları kapalı.</string>
+    <string name="history_fix_termux_disabled">Ayarlar › Gelişmiş bölümünden Termux komutlarını açın.</string>
+    <string name="history_reason_termux_remote_denied">Bu istek Termux güvenlik ayarlarını karşılamadı.</string>
+    <string name="history_fix_termux_remote_denied">Her iki Termux ayarını açın ve komutla birlikte komutu alan kuralın tokenını gönderin.</string>
+    <string name="history_reason_termux_not_installed">Termux kullanılamıyor.</string>
+    <string name="history_fix_termux_not_installed">Termux’u yükleyin veya etkinleştirin.</string>
+    <string name="history_reason_termux_permission_missing">FlowPilot’un Termux komutu çalıştırma izni yok.</string>
+    <string name="history_fix_termux_permission_missing">Kuralı veya İzinler ekranını açıp Termux iznini verin.</string>
+    <string name="history_reason_termux_refused">Termux isteği reddetti veya komutu başlatamadı.</string>
+    <string name="history_reason_termux_command_failed">Komut Termux’ta çalıştı ve hata koduyla sonlandı.</string>
+    <string name="history_fix_termux_command_failed">Komutu Termux’ta elle çalıştırıp çıktısına bakın. Çıkış kodunu teknik ayrıntılarda bulabilirsiniz.</string>
+    <string name="history_fix_termux_refused">Ayarlar › Gelişmiş bölümündeki Termux ayarlarını kontrol edin. Komutu veya dosya yolunu inceleyin. Android başlatmayı engelliyorsa Termux’u açın veya pil kısıtlamalarını kaldırın.</string>
 </resources>

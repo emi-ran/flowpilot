@@ -117,6 +117,11 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
+    <queries>
+        <package android:name="com.termux" />
+    </queries>
+
     <application
         android:name=".FlowPilotApp"
         android:allowBackup="false"
@@ -276,6 +281,8 @@
             android:exported="true"
             android:multiprocess="false"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <receiver android:name=".actions.TermuxResultReceiver" android:exported="false" />
 
         <!-- FileProvider for sharing backup and automation JSON files -->
         <provider

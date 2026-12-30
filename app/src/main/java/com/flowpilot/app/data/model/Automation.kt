@@ -108,6 +108,7 @@ enum class ActionType(val label: String, val category: ActionCategory, val requi
     LAUNCH_APP("Launch app", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
     OPEN_URL("Open URL", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
     COPY_TO_CLIPBOARD("Copy to clipboard", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
+    RUN_TERMUX_COMMAND("Run Termux command", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
     HTTP_WEBHOOK("Send HTTP webhook", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
     EXECUTE_JSON_COMMAND("Execute JSON command", ActionCategory.APPS_LINKS, CapabilityRequirement.NONE),
     OPEN_DIALER("Open dialer", ActionCategory.PHONE, CapabilityRequirement.NONE),
@@ -610,6 +611,7 @@ data class Automation(
     val webhookTimeoutSeconds: Int = 10,
     /** Template supplying the entire JSON command; never logged as execution output. */
     val jsonCommandSource: String = "",
+    val termux: TermuxCommand = TermuxCommand(),
     /** Telephone number used for DIAL_NUMBER and CALL_NUMBER actions. */
     val phoneNumber: String = "",
     /** Sender filter for SMS_RECEIVED trigger (empty matches any). */
@@ -716,13 +718,15 @@ data class Automation(
      * Returns a copy with sensitive webhook and JSON source fields encrypted for storage.
      */
     fun withEncryptedSecrets(): Automation {
-        val needsEncryption = webhookUrl.isNotEmpty() || webhookHeaders.isNotEmpty() || webhookBody.isNotEmpty() || jsonCommandSource.isNotEmpty()
+        val needsEncryption = webhookUrl.isNotEmpty() || webhookHeaders.isNotEmpty() || webhookBody.isNotEmpty() ||
+            jsonCommandSource.isNotEmpty() || termux.privateFields().any(String::isNotEmpty)
         if (!needsEncryption) return this
         return copy(
             webhookUrl = SecretCipher.encrypt(webhookUrl),
             webhookHeaders = SecretCipher.encrypt(webhookHeaders),
             webhookBody = SecretCipher.encrypt(webhookBody),
             jsonCommandSource = SecretCipher.encrypt(jsonCommandSource),
+            termux = termux.mapPrivateFields(SecretCipher::encrypt),
         )
     }
 
@@ -732,13 +736,15 @@ data class Automation(
     fun withDecryptedSecrets(): Automation {
         val needsDecryption = SecretCipher.isEncrypted(webhookUrl) ||
             SecretCipher.isEncrypted(webhookHeaders) ||
-            SecretCipher.isEncrypted(webhookBody) || SecretCipher.isEncrypted(jsonCommandSource)
+            SecretCipher.isEncrypted(webhookBody) || SecretCipher.isEncrypted(jsonCommandSource) ||
+            termux.privateFields().any(SecretCipher::isEncrypted)
         if (!needsDecryption) return this
         return copy(
             webhookUrl = SecretCipher.decrypt(webhookUrl),
             webhookHeaders = SecretCipher.decrypt(webhookHeaders),
             webhookBody = SecretCipher.decrypt(webhookBody),
             jsonCommandSource = SecretCipher.decrypt(jsonCommandSource),
+            termux = termux.mapPrivateFields(SecretCipher::decrypt),
         )
     }
 
@@ -754,6 +760,7 @@ data class Automation(
             webhookHeaders = open(webhookHeaders),
             webhookBody = open(webhookBody),
             jsonCommandSource = open(jsonCommandSource),
+            termux = termux.mapPrivateFields(::open),
         )
     }
 
@@ -766,6 +773,7 @@ data class Automation(
         webhookHeaders = SecretCipher.decryptStrict(webhookHeaders),
         webhookBody = SecretCipher.decryptStrict(webhookBody),
         jsonCommandSource = SecretCipher.decryptStrict(jsonCommandSource),
+        termux = termux.mapPrivateFields(SecretCipher::decryptStrict),
     )
 
     companion object {

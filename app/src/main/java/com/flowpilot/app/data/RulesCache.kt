@@ -51,5 +51,6 @@ internal object RulesCache {
 
     private fun Automation.hasSealedSecret() =
         SecretCipher.isEncrypted(webhookUrl) || SecretCipher.isEncrypted(webhookHeaders) ||
-            SecretCipher.isEncrypted(webhookBody) || SecretCipher.isEncrypted(jsonCommandSource)
+            SecretCipher.isEncrypted(webhookBody) || SecretCipher.isEncrypted(jsonCommandSource) ||
+            termux.privateFields().any(SecretCipher::isEncrypted)
 }

@@ -986,7 +986,7 @@
     <string name="backup_decrypt_failed">Incorrect password or invalid backup file</string>
     <string name="backup_btn_export_encrypted">Full backup with password</string>
     <string name="backup_encrypted_action_title">Password-Protected Full Backup</string>
-    <string name="backup_import_encrypted_notice">This encrypted backup includes complete webhook URLs, headers, and request bodies. Imported rules retain their original enabled state upon restoration.</string>
+    <string name="backup_import_encrypted_notice">This encrypted backup includes complete webhook URLs, headers, request bodies, and Termux command settings. Imported rules retain their original enabled state upon restoration.</string>
     <string name="backup_replace_encrypted_warning">Replace all permanently deletes existing rules and saved webhook secrets. This encrypted backup restores all fields and the saved enabled state for every included rule. Choose Merge to keep current rules.</string>
 
     <!-- Quick Settings Tile -->
@@ -1728,4 +1728,44 @@
     <string name="history_diagnostic_photo_not_saved">No new photo was saved</string>
     <string name="history_reason_photo_not_saved">No photo could be taken and saved.</string>
     <string name="history_fix_photo_not_saved">Unlock the phone, close other apps using the camera, and check the rule\'s permissions. Then try again.</string>
+    <string name="settings_termux_advanced">Advanced</string>
+    <string name="settings_termux_commands">Termux commands</string>
+    <string name="settings_termux_remote">Allow Termux commands from messages</string>
+    <string name="settings_termux_remote_warning">Anyone who knows a receiving rule’s token and can send it a matching message can run commands in Termux.</string>
+    <string name="btn_enable_termux_remote">Allow</string>
+    <string name="settings_termux_setup">1. Install Termux from F-Droid or GitHub.\n2. Set allow-external-apps=true in ~/.termux/termux.properties.\n3. Grant the permission from the action card or Permissions screen.</string>
+    <string name="termux_enable_in_settings">Turn on Termux commands in Settings › Advanced.</string>
+    <string name="termux_not_installed">Install or enable Termux to use this action.</string>
+    <string name="termux_unsupported">This Termux version (such as the Google Play version) cannot run commands from other apps. Install Termux from F-Droid or GitHub. Switching requires uninstalling Termux, which deletes its files. Back them up first.</string>
+    <string name="termux_permission_denied">Allow the Termux command permission in FlowPilot’s app settings.</string>
+    <string name="termux_open_app_settings">Open FlowPilot app settings</string>
+    <string name="history_reason_termux_unsupported">This Termux version cannot run commands from other apps.</string>
+    <string name="history_fix_termux_unsupported">@string/termux_unsupported</string>
+    <string name="termux_grant_permission">Grant Termux permission</string>
+    <string name="termux_permission_description">Allows FlowPilot to run commands in Termux.</string>
+    <string name="termux_command">Command</string>
+    <string name="termux_command_example">python ~/bot.py</string>
+    <string name="termux_variables_hint">FlowPilot variables work only in Advanced arguments.</string>
+    <string name="validation_termux_command_missing">Enter a Termux command.</string>
+    <string name="validation_termux_command_invalid">Use up to 4,000 characters and remove any null characters.</string>
+    <string name="termux_executable_path">Executable path</string>
+    <string name="termux_arguments">Arguments, one per line</string>
+    <string name="termux_working_directory">Working directory (optional)</string>
+    <string name="termux_background">Run in background</string>
+    <string name="termux_foreground_hint">Android may require you to tap a Termux notification to open the session.</string>
+    <string name="validation_action_termux">Enter a valid executable path and check the argument and working directory fields.</string>
+    <string name="action_run_termux">Run Termux command</string>
+    <string name="action_run_termux_desc">Run a script or executable in Termux</string>
+    <string name="history_reason_termux_disabled">Termux commands are turned off.</string>
+    <string name="history_fix_termux_disabled">Turn on Termux commands in Settings › Advanced.</string>
+    <string name="history_reason_termux_remote_denied">This request did not meet the Termux security settings.</string>
+    <string name="history_fix_termux_remote_denied">Enable both Termux settings and send the receiving rule’s token with the command.</string>
+    <string name="history_reason_termux_not_installed">Termux is unavailable.</string>
+    <string name="history_fix_termux_not_installed">Install or enable Termux.</string>
+    <string name="history_reason_termux_permission_missing">FlowPilot lacks permission to run Termux commands.</string>
+    <string name="history_fix_termux_permission_missing">Open the rule or Permissions and grant Termux permission.</string>
+    <string name="history_reason_termux_refused">Termux refused the request or could not start the command.</string>
+    <string name="history_reason_termux_command_failed">The command ran in Termux and exited with an error.</string>
+    <string name="history_fix_termux_command_failed">Run the command manually in Termux and check its output. The exit code is in the technical details.</string>
+    <string name="history_fix_termux_refused">Check the Termux setup in Settings › Advanced and review the command or executable path. If Android blocks the start, open Termux or remove battery restrictions.</string>
 </resources>
