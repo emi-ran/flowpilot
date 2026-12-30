@@ -87,6 +87,8 @@ Last updated: 2026-12-24
 
 ## Implemented; device validation partial or pending
 
+- Termux command action (#131) with separate local and authenticated remote opt-ins, encrypted command settings, and a short wait for an exit code. Verified on Android 16 with Termux 0.118.3 from GitHub: Command mode, background execution with the screen off, exit code 7, and remote execution from notifications. The matching token allowed execution and wrong or missing tokens were rejected. An earlier Advanced-mode rule also completed with the screen off and Termux closed. Foreground sessions and the unsupported-version warning still need device verification.
+
 - Per-rule pinned home-screen shortcuts: Edit → Advanced requests a `ShortcutManagerCompat` pin with only the rule id; `RuleShortcutActivity` reloads the rule, blocks missing/disabled rules, and confirms before running. `ManualRuleRunner` is shared with editor test runs, so shortcut runs bypass trigger/conditions/cooldown and the engine pause state while recording redacted history and leaving enabled/last-trigger state unchanged. Full local gate passes. Verified on Xiaomi 15T Pro / HyperOS 3: a denied Home screen shortcuts app-op opens the MIUI permission page, granting it allows pinning, the shortcut runs an enabled rule after confirmation, and a disabled rule is blocked with the Open FlowPilot offer.
 - Per-rule Quick Settings tiles (10 slots, `2.6.0`): verified on Xiaomi 15T Pro / HyperOS 3 (2026-12-20): the system add dialog, the added tile and one-tap run. HyperOS shows the tile as icon only. One-tap run also confirmed on an unlocked and locked device by the maintainer (2026-12-22). Not yet verified: removing a tile, and two rule tiles side by side.
 

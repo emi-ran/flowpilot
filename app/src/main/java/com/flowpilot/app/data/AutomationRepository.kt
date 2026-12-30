@@ -6,6 +6,7 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -340,6 +341,29 @@ class AutomationRepository(private val context: Context) {
             prefs[engineKey] = enabled
         }
         notifyWidgets()
+    }
+
+    private val termuxEnabledKey = booleanPreferencesKey("termux_commands_enabled")
+    private val termuxRemoteKey = booleanPreferencesKey("termux_commands_remote")
+
+    private fun Preferences.termuxSettings() = com.flowpilot.app.actions.TermuxPreferences(
+        enabled = this[termuxEnabledKey] == true,
+        remote = this[termuxRemoteKey] == true,
+    )
+
+    internal val termuxPreferences = context.dataStore.data.map { it.termuxSettings() }
+
+    internal suspend fun setTermuxEnabled(enabled: Boolean) = withStateLock {
+        context.dataStore.edit { prefs ->
+            prefs[termuxEnabledKey] = enabled
+            if (!enabled) prefs[termuxRemoteKey] = false
+        }
+    }
+
+    internal suspend fun setTermuxRemoteEnabled(enabled: Boolean) = withStateLock {
+        context.dataStore.edit { prefs ->
+            prefs[termuxRemoteKey] = enabled && prefs[termuxEnabledKey] == true
+        }
     }
 
     val tutorialCompleted: Flow<Boolean> = context.dataStore.data.map { prefs ->
@@ -710,6 +734,7 @@ class AutomationRepository(private val context: Context) {
         webhookBody: String = "",
         webhookTimeoutSeconds: Int = 10,
         jsonCommandSource: String = "",
+        termux: com.flowpilot.app.data.model.TermuxCommand = com.flowpilot.app.data.model.TermuxCommand(),
         phoneNumber: String = "",
         lightLux: Int = 10,
         shakeThreshold: Float = com.flowpilot.app.data.model.Automation.DEFAULT_SHAKE_THRESHOLD,
@@ -819,6 +844,7 @@ class AutomationRepository(private val context: Context) {
             webhookBody = webhookBody,
             webhookTimeoutSeconds = webhookTimeoutSeconds,
             jsonCommandSource = jsonCommandSource,
+            termux = termux,
             phoneNumber = phoneNumber,
             smsSenderFilter = smsSenderFilter,
             smsMatchMode = smsMatchMode,
@@ -1068,10 +1094,22 @@ class AutomationRepository(private val context: Context) {
             ?: false
 
     suspend fun setEnabled(id: String, enabled: Boolean) {
+        setEnabledChecked(id, enabled, termuxRemoteTokenMatched = null)
+    }
+
+    /** The check and update share the same snapshot, including both branches of the rule. */
+    internal suspend fun setEnabledChecked(id: String, enabled: Boolean, termuxRemoteTokenMatched: Boolean?): Boolean {
+        var denied = false
         withStateLock {
         editRules { prefs ->
             migrateHistory(prefs)
             val current = loadRulesForWrite(prefs) ?: return@editRules
+            if (enabled && termuxRemoteTokenMatched != null && current.any {
+                    it.id == id && prefs.termuxSettings().rejectsRuleEnable(it, termuxRemoteTokenMatched)
+                }) {
+                denied = true
+                return@editRules
+            }
             val revision = if (current.any { it.id == id && it.enabled != enabled }) {
                 nextExecutionRevision(prefs)
             } else null
@@ -1085,7 +1123,8 @@ class AutomationRepository(private val context: Context) {
             purgeStalePendingEventValues(prefs, updated)
         }
         }
-        notifyWidgets()
+        if (!denied) notifyWidgets()
+        return !denied
     }
 
     suspend fun delete(id: String) {
@@ -1486,7 +1525,8 @@ class AutomationRepository(private val context: Context) {
                 (rule.webhookUrl.isNotEmpty() && !SecretCipher.isEncrypted(rule.webhookUrl)) ||
                 (rule.webhookHeaders.isNotEmpty() && !SecretCipher.isEncrypted(rule.webhookHeaders)) ||
                 (rule.webhookBody.isNotEmpty() && !SecretCipher.isEncrypted(rule.webhookBody)) ||
-                (rule.jsonCommandSource.isNotEmpty() && !SecretCipher.isEncrypted(rule.jsonCommandSource))
+                (rule.jsonCommandSource.isNotEmpty() && !SecretCipher.isEncrypted(rule.jsonCommandSource)) ||
+                rule.termux.privateFields().any { it.isNotEmpty() && !SecretCipher.isEncrypted(it) }
             }
             if (hasPlaintext) {
                 val encryptedList = list.map { it.withEncryptedSecrets() }

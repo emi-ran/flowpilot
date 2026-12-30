@@ -69,7 +69,7 @@ Most Android automation tools force you to choose between steep complexity, heav
     </td>
     <td width="50%">
       <h3>🔐 JSON Export &amp; Encrypted Backups</h3>
-      <p>Basic (plain JSON) exports leave out phone numbers, SMS sender filters, webhook details, JSON command source, and calendar accounts; SMS text, Wi-Fi names, and locations stay in the file, so review before sharing. Protect full backups with <b>AES-256-GCM password encryption</b> (PBKDF2 with 600,000 iterations, 8+ character password).</p>
+      <p>Basic (plain JSON) exports leave out phone numbers, SMS sender filters, webhook details, JSON command source, Termux command settings, and calendar accounts; SMS text, Wi-Fi names, and locations stay in the file, so review before sharing. Protect full backups with <b>AES-256-GCM password encryption</b> (PBKDF2 with 600,000 iterations, 8+ character password).</p>
     </td>
   </tr>
 </table>
@@ -214,6 +214,8 @@ When a rule is incomplete, Save points to the invalid trigger or action and expl
 - 📅 **Calendar event:** Create an event directly in a selected writable calendar with templated details, optional daily, weekly, monthly or yearly recurrence and a preset or custom reminder up to four weeks before. Each trigger creates a new event or series; the calendar provider controls reminders and synchronization. Calendar permissions and an explicit selection are required.
 - 🚀 **Apps & Web:** Launch installed app or open web URL.
 - 💬 **Phone & SMS:** Open dialer, place direct phone call, send automated background SMS, or prepare SMS draft.
+- **Run Termux command:** Install Termux from [F-Droid](https://f-droid.org/packages/com.termux/) or [GitHub](https://github.com/termux/termux-app/releases). Back up Termux’s files before uninstalling to switch sources. Enable the action under **Settings → Advanced** and follow the setup checklist. Type a command as you would in Termux, for example `python ~/bot.py`. Use **Advanced** to enter an executable path, one argument per line and an optional working directory. FlowPilot variables work only in Advanced arguments. Messages also require a separate setting and a matching rule token. Root and Shizuku are unnecessary.
+  - To clean up old APKs, run `termux-setup-storage` once in Termux, then use `find ~/storage/downloads -name '*.apk' -mtime +30 -delete`. This permanently deletes matching files.
 - 🔗 **HTTPS Webhook:** Send outbound HTTP requests (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`) with custom headers, JSON body, AES-256-GCM Keystore encrypted secrets, and dynamic template variables.
 - 📋 **Copy to clipboard:** Copy rendered text, such as an SMS OTP via `${sms.otp}`, to the clipboard. Copied text is never logged or stored in history, and Android 13+ hides it in clipboard previews.
 - 🧾 **JSON commands:** Run a bounded, versioned command from a notification, SMS, or another template source. All normal actions are supported; nested `EXECUTE_JSON_COMMAND` is rejected. Existing action permissions and capability checks still apply, but by default the receiver does not authenticate senders; to require a shared secret, start the source template with a line `@token=YOUR_SECRET` and include `"token":"YOUR_SECRET"` in each command (opt-in; existing rules are unchanged). Without it, matching content can trigger SMS or calls (potentially incurring charges), network changes, or device locking. Use trusted sources and restrictive filters. Subsequent webhook or SMS actions can report the result; notification title and message filters are independent. See the [command contract](skills/flowpilot-json-command/references/json-commands.md) and [installable agent skill](skills/flowpilot-json-command/SKILL.md) for the detailed schema and safety guidance. `SET_VARIABLE` and `SET_RULE_ENABLED` store variables and turn other rules on or off, optionally reverting after N minutes. An agent can also send a `CREATE_RULE` command with a complete rule; it always creates the rule disabled (the shared token applies only if you configured one), so you review permissions and turn it on yourself. You can also import a `CREATE_RULE` JSON directly from the **Create automation** screen via **Import JSON** (with a one-tap **Copy AI prompt** button). `SET_VARIABLE` and `SET_RULE_ENABLED` are JSON-only. Most of these paths are covered by unit tests only.
@@ -271,6 +273,7 @@ FlowPilot declares sensitive permissions solely to power explicit automation fea
 - `SYSTEM_ALERT_WINDOW`: Optional special access that may allow background automations to open other apps. It also permits drawing over other apps; Android or device restrictions can still block launches, and playback is not guaranteed.
 - `CAMERA` (and `WRITE_EXTERNAL_STORAGE` up to Android 9): requested only for Take photo with FlowPilot's camera, which also requires `SYSTEM_ALERT_WINDOW`. No hidden capture.
 - **Notification access:** Required for notification triggers and media-session triggers and controls; enable FlowPilot in Android's notification access settings.
+- `com.termux.permission.RUN_COMMAND`: Requested for rules that use Termux. Termux must allow external apps.
 - `RECEIVE_SMS` & `SEND_SMS`: Used exclusively by the SMS trigger and direct SMS responder actions.
 - `ACCESS_BACKGROUND_LOCATION`: Supports Google Play Services geofencing (`GeofencingClient`) and location values in user-configured automations; power use depends on device and conditions.
 - `FOREGROUND_SERVICE_LOCATION`: Required by Android 14+ to keep geofencing and active location tasks compliant while running in the background.
@@ -302,7 +305,7 @@ If any check fails, do not install the APK. Gradle dependency checksums, reposit
 
 | Mode | Format | Security | Ideal For |
 | :--- | :--- | :--- | :--- |
-| **Basic backup** | Plain JSON | Leaves out phone numbers, SMS sender filters, webhook details, JSON command source, and calendar accounts; SMS text, Wi-Fi names, and locations remain | Export after reviewing remaining content before sharing |
+| **Basic backup** | Plain JSON | Leaves out phone numbers, SMS sender filters, webhook details, JSON command source, Termux command settings, and calendar accounts; SMS text, Wi-Fi names, and locations remain | Export after reviewing remaining content before sharing |
 | **Full backup with password** | Encrypted Container | **AES-256-GCM + PBKDF2** (600k iterations, salt + IV, 8+ character password) | Full backup including secrets, phone numbers, and enabled states |
 
 Restoring is effortless: choose your file, enter your password, and select **Merge** or **Replace**. Secrets are automatically re-encrypted with your new device's local Android Keystore.

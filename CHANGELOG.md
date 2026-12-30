@@ -4,6 +4,9 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Added
+- Enter commands as you would in Termux, or use Advanced mode to specify an executable and its arguments. Enable the action under Settings → Advanced. Running it from messages requires a separate setting and a matching rule token.
+
 ### Changed
 - Trigger, condition, action and wait cards in the rule editor share one header: the same icon square, title size and grey remove button. A single action can now be removed too; order numbers appear only with two or more actions.
 - Set-to-state device actions (Wi-Fi, Bluetooth, mobile data, airplane mode, hotspot, NFC, location, dark theme, auto-rotate, auto-brightness, screen brightness, battery saver, Do Not Disturb, sound profile, volume, screen timeout and torch) now mark `ALREADY_IN_STATE` when the current state can be read reliably beforehand and already matches the target, while still performing the action and keeping toggle actions unchanged.

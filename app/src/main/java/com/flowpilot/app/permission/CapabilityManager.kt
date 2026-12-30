@@ -223,6 +223,12 @@ class CapabilityManager(private val context: Context) {
     fun statusFor(action: ActionType, photoMethod: PhotoMethod = PhotoMethod.AUTOMATIC): CapabilityStatus = when (action.requirement) {
         CapabilityRequirement.NONE -> when (action) {
             ActionType.TAKE_PHOTO -> photoStatus(photoMethod)
+            ActionType.RUN_TERMUX_COMMAND -> when (com.flowpilot.app.actions.TermuxAccess.status(context)) {
+                com.flowpilot.app.actions.TermuxAccess.Status.NOT_INSTALLED,
+                com.flowpilot.app.actions.TermuxAccess.Status.UNSUPPORTED -> CapabilityStatus.UNSUPPORTED
+                com.flowpilot.app.actions.TermuxAccess.Status.PERMISSION_MISSING -> CapabilityStatus.PERMISSION_REQUIRED
+                com.flowpilot.app.actions.TermuxAccess.Status.READY -> CapabilityStatus.AVAILABLE
+            }
             ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.TORCH_TOGGLE ->
                 if (hasCameraFlash()) CapabilityStatus.AVAILABLE else CapabilityStatus.UNSUPPORTED
             else -> CapabilityStatus.AVAILABLE

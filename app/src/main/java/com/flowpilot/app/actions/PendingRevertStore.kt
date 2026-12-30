@@ -13,6 +13,8 @@ data class PendingRevert(
     /** Previous variable value (null = was unset) or "true"/"false" for rule enabled state. */
     val previous: String?,
     val dueAtMs: Long,
+    /** A missing value denotes a local or legacy revert. A remote request records its token match. */
+    val termuxRemoteTokenMatched: Boolean? = null,
 ) {
     enum class Kind { VARIABLE, RULE_ENABLED }
 }
@@ -33,7 +35,8 @@ class PendingRevertStore(context: Context) {
             val parsed = (0 until array.length()).mapNotNull { i ->
                 val o = array.getJSONObject(i)
                 val kind = PendingRevert.Kind.entries.firstOrNull { it.name == o.optString("k") } ?: return@mapNotNull null
-                PendingRevert(kind, o.getString("t"), if (o.has("p") && !o.isNull("p")) o.getString("p") else null, o.getLong("d"))
+                PendingRevert(kind, o.getString("t"), if (o.has("p") && !o.isNull("p")) o.getString("p") else null,
+                    o.getLong("d"), termuxRemoteTokenMatched = o.opt("termuxAuthorized") as? Boolean)
             }
             cachedRaw = raw
             cachedList = parsed
@@ -50,7 +53,13 @@ class PendingRevertStore(context: Context) {
     fun schedule(revert: PendingRevert): Boolean {
         val existing = all()
         val sameTarget = existing.firstOrNull { it.kind == revert.kind && it.target == revert.target }
-        val entry = if (sameTarget != null) revert.copy(previous = sameTarget.previous) else revert
+        val entry = if (sameTarget != null) {
+            revert.copy(
+                previous = sameTarget.previous,
+                // Rescheduling locally must not remove a gate already attached to this revert.
+                termuxRemoteTokenMatched = revert.termuxRemoteTokenMatched ?: sameTarget.termuxRemoteTokenMatched,
+            )
+        } else revert
         val list = existing.filterNot { it.kind == revert.kind && it.target == revert.target } + entry
         if (list.size > MAX_PENDING) return false
         return write(list).also { EngineWake.wake() }
@@ -73,7 +82,8 @@ class PendingRevertStore(context: Context) {
     private fun write(list: List<PendingRevert>): Boolean {
         val array = JSONArray()
         list.forEach {
-            array.put(JSONObject().put("k", it.kind.name).put("t", it.target).put("p", it.previous ?: JSONObject.NULL).put("d", it.dueAtMs))
+            array.put(JSONObject().put("k", it.kind.name).put("t", it.target).put("p", it.previous ?: JSONObject.NULL)
+                .put("d", it.dueAtMs).put("termuxAuthorized", it.termuxRemoteTokenMatched))
         }
         val encoded = array.toString()
         val committed = prefs.edit().putString(KEY, encoded).commit()

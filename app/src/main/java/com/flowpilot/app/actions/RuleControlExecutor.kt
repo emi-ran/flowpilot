@@ -33,16 +33,29 @@ class RuleControlExecutor(
             else -> return ActionResult(false, "More than one rule has that name", diagnostic = ActionDiagnostic(ActionDiagnosticReason.INVALID_INPUT), detail = "matches=${matches.size}")
         }
         val target = parameters.targetRuleEnabled
-        val alreadyInState = rule.enabled == target
-        if (!alreadyInState) {
-            repository.setEnabled(rule.id, target)
-            val after = repository.automations.first().firstOrNull { it.id == rule.id }
-            if (after?.enabled != target) return ActionResult(false, "Rule state readback mismatch", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$target, observed=${after?.enabled}")
-        }
+        val remote = parameters.termuxRemoteTokenMatched
         val minutes = parameters.revertAfterMinutes
+        val alreadyInState = rule.enabled == target
+        if (remote != null && !target && minutes > 0) {
+            val prior = reverts.all().firstOrNull { it.kind == PendingRevert.Kind.RULE_ENABLED && it.target == rule.id }
+            val willRestoreEnabled = prior?.previous?.let { it == "true" } ?: rule.enabled
+            if (willRestoreEnabled && repository.termuxPreferences.first().rejectsRuleEnable(rule, remote)) {
+                return termuxDenied()
+            }
+        }
+        if (!alreadyInState || (target && remote != null)) {
+            if (!repository.setEnabledChecked(rule.id, target, remote)) return termuxDenied()
+            if (!alreadyInState) {
+                val after = repository.automations.first().firstOrNull { it.id == rule.id }
+                if (after?.enabled != target) return ActionResult(false, "Rule state readback mismatch", diagnostic = ActionDiagnostic(ActionDiagnosticReason.STATE_MISMATCH), detail = "expected=$target, observed=${after?.enabled}")
+            }
+        }
         if (minutes > 0) {
             val scheduled = reverts.schedule(
-                PendingRevert(PendingRevert.Kind.RULE_ENABLED, rule.id, rule.enabled.toString(), clock() + minutes * 60_000L),
+                PendingRevert(
+                    PendingRevert.Kind.RULE_ENABLED, rule.id, rule.enabled.toString(), clock() + minutes * 60_000L,
+                    termuxRemoteTokenMatched = remote,
+                ),
             )
             if (!scheduled) {
                 val msg = if (alreadyInState) {
@@ -67,4 +80,9 @@ class RuleControlExecutor(
             ActionResult(true, if (target) "Rule enabled" else "Rule disabled", detail = "wasEnabled=${rule.enabled}, targetEnabled=$target")
         }
     }
+
+    private fun termuxDenied() = ActionResult(
+        false, "Not authorized to enable a rule that can run Termux",
+        reasonCode = com.flowpilot.app.diagnostics.ReasonCode.TERMUX_REMOTE_DENIED,
+    )
 }

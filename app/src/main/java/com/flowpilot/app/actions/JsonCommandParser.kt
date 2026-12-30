@@ -127,6 +127,16 @@ object JsonCommandParser {
         return Result.CreateRule(rule, null, null)
     }
 
+    internal fun hasShellCommand(input: String): Boolean {
+        if (input.length > MAX_INPUT_LENGTH || nestingDepth(input) > MAX_RULE_DEPTH) return false
+        val root = try { Json.parseToJsonElement(input.trim()) as? JsonObject } catch (_: Exception) { null }
+            ?: return false
+        val params = root["params"] as? JsonObject
+        val rule = (params?.get("rule") as? JsonObject) ?: root
+        val termux = rule["termux"] as? JsonObject
+        return params?.containsKey("command") == true || termux?.containsKey("command") == true
+    }
+
     /** Deepest bracket nesting, counted before the recursive parser runs; brackets in strings do not count. */
     private fun nestingDepth(input: String): Int {
         var depth = 0
@@ -301,6 +311,25 @@ object JsonCommandParser {
                 if (ClipboardExecutor.validationReason(value) != null) return null
                 ActionParameters(clipboardText = value)
             }
+            ActionType.RUN_TERMUX_COMMAND -> {
+                val shell = p.containsKey("command")
+                if (shell) {
+                    if (!fields(setOf("command"), setOf("background"))) return null
+                } else if (!fields(setOf("path"), setOf("arguments", "workingDirectory", "background"))) {
+                    return null
+                }
+                val command = com.flowpilot.app.data.model.TermuxCommand(
+                    path = text("path") ?: return null,
+                    command = text("command") ?: return null,
+                    arguments = text("arguments") ?: return null,
+                    workingDirectory = text("workingDirectory") ?: return null,
+                    background = if (p.containsKey("background")) {
+                        (p["background"] as? Value.Bool)?.value ?: return null
+                    } else true,
+                )
+                val arguments = TermuxArguments.resolve(command) ?: return null
+                ActionParameters(termux = command, termuxArguments = arguments)
+            }
             ActionType.EXECUTE_JSON_COMMAND, ActionType.TORCH_ON, ActionType.TORCH_OFF, ActionType.MUSIC_SEARCH,
             ActionType.MUSIC_PLAY_LINK, ActionType.CREATE_CALENDAR_EVENT, ActionType.SHOW_NOTIFICATION -> null
             ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.NFC_ON, ActionType.NFC_OFF,
@@ -329,6 +358,7 @@ object JsonCommandParser {
         "text", "voiceName", "speechRate", "hour", "minute", "days", "message",
         "durationSeconds", "package", "url", "headers", "timeoutSeconds",
         "number", "recipient",
+        "command", "path", "arguments", "workingDirectory", "background",
     )
 
     private fun knownParamField(name: String): String =

@@ -13,7 +13,7 @@ import com.flowpilot.app.data.model.hasTrigger
 enum class PermissionKind {
     USAGE, NOTIFICATIONS, PHONE_STATE, CALL_PHONE, RECEIVE_SMS, SEND_SMS, CALENDAR, NOTIFICATION_LISTENER,
     BLUETOOTH, NFC, WIFI_LOCATION, BACKGROUND_LOCATION, DND, WRITE_SETTINGS, SECURE_SETTINGS, SHIZUKU,
-    CAMERA, OVERLAY,
+    CAMERA, OVERLAY, TERMUX,
 }
 
 /** Permissions this rule's triggers, conditions and actions depend on, whether or not already granted. */
@@ -32,6 +32,7 @@ fun requiredPermissions(rule: Automation): Set<PermissionKind> = buildSet {
             CapabilityRequirement.NONE, CapabilityRequirement.VIBRATION, CapabilityRequirement.UNSUPPORTED -> Unit
         }
         if (action in setOf(ActionType.BLUETOOTH_ON, ActionType.BLUETOOTH_OFF, ActionType.BLUETOOTH_TOGGLE)) add(PermissionKind.BLUETOOTH)
+        if (action == ActionType.RUN_TERMUX_COMMAND) add(PermissionKind.TERMUX)
         if (action == ActionType.TAKE_PHOTO) {
             // Each method needs only its own access; Automatic can use either.
             if (rule.photoMethod != PhotoMethod.FLOWPILOT) add(PermissionKind.SHIZUKU)

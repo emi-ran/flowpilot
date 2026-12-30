@@ -52,6 +52,25 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engine by vm.engineEnabled.collectAsState()
+    val repository = remember(context) { com.flowpilot.app.data.AutomationRepository(context.applicationContext) }
+    val termux by repository.termuxPreferences.collectAsState(com.flowpilot.app.actions.TermuxPreferences())
+    var confirmRemoteTermux by remember { mutableStateOf(false) }
+    if (confirmRemoteTermux) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoteTermux = false },
+            title = { Text(stringResource(R.string.settings_termux_remote)) },
+            text = { Text(stringResource(R.string.settings_termux_remote_warning)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRemoteTermux = false
+                    scope.launch { repository.setTermuxRemoteEnabled(true) }
+                }) { Text(stringResource(R.string.btn_enable_termux_remote)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoteTermux = false }) { Text(stringResource(R.string.btn_cancel)) }
+            },
+        )
+    }
     val appLanguage by vm.appLanguage.collectAsState()
     var showLanguagePicker by remember { mutableStateOf(false) }
     val appTheme by vm.appTheme.collectAsState()
@@ -269,6 +288,37 @@ fun SettingsScreen(
                     icon = Icons.Default.TouchApp,
                     onClick = { vm.startTutorial() },
                 )
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                stringResource(R.string.settings_termux_advanced),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+            Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)) {
+                SettingRow(stringResource(R.string.settings_termux_commands), Icons.Default.Code, termux.enabled) {
+                    scope.launch { repository.setTermuxEnabled(it) }
+                }
+                if (termux.enabled) {
+                    Text(
+                        stringResource(R.string.settings_termux_setup),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.surfaceContainerHigh)
+                SettingRow(
+                    stringResource(R.string.settings_termux_remote),
+                    Icons.Default.Lock,
+                    termux.enabled && termux.remote,
+                    enabled = termux.enabled,
+                ) { enabled ->
+                    if (enabled) confirmRemoteTermux = true
+                    else scope.launch { repository.setTermuxRemoteEnabled(false) }
+                }
             }
 
             // Updates Card (release builds only: debug APKs cannot replace a signed release)
@@ -607,17 +657,21 @@ private fun SettingRowWithSubtitle(
 }
 
 @Composable
-fun SettingRow(label: String, icon: ImageVector, checked: Boolean?, action: (Boolean) -> Unit = {}) {
+fun SettingRow(label: String, icon: ImageVector, checked: Boolean?, enabled: Boolean = true, action: (Boolean) -> Unit = {}) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable { action(!checked.orFalse()) }
+            .clickable(enabled = enabled) { action(!checked.orFalse()) }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(label, Modifier.weight(1f).padding(start = 16.dp), style = MaterialTheme.typography.bodyLarge)
-        if (checked != null) FollowSwitch(checked, action) else Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        when {
+            checked == null -> Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            enabled -> FollowSwitch(checked, action)
+            else -> Switch(checked = checked, onCheckedChange = null, enabled = false)
+        }
     }
 }
 

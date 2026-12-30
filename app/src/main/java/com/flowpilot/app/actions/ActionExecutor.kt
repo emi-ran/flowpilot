@@ -161,6 +161,10 @@ data class ActionParameters(
     val triggerNotificationPackage: String = "",
     /** Rendered clipboard text; transient and never logged or written to execution history. */
     val clipboardText: String = "",
+    val termux: com.flowpilot.app.data.model.TermuxCommand = com.flowpilot.app.data.model.TermuxCommand(),
+    val termuxArguments: List<String>? = null,
+    /** Null for rule actions. Set by JSON dispatch for message-supplied actions. */
+    val termuxRemoteTokenMatched: Boolean? = null,
 )
 
 /** A capability-aware executor for one family of system actions. */

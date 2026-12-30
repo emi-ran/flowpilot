@@ -87,7 +87,11 @@ internal object JsonCommandExecution {
                 detail = "nestedAction=${parsed.action.name}, unauthorized=token_mismatch",
             )
         } else {
-            val result = dispatch(parsed.action, parsed.parameters)
+            val parameters = if (parsed.action == ActionType.RUN_TERMUX_COMMAND || parsed.action == ActionType.SET_RULE_ENABLED) {
+                // The token check above passed. Blank expected tokens never grant Termux access.
+                parsed.parameters.copy(termuxRemoteTokenMatched = expectedToken.isNotBlank())
+            } else parsed.parameters
+            val result = dispatch(parsed.action, parameters)
             val alreadyInState = result.success && (
                 result.resultCode == ActionResultCode.ALREADY_IN_STATE ||
                     result.reasonCode == ReasonCode.ALREADY_IN_STATE

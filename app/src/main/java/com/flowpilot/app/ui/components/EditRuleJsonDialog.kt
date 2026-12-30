@@ -59,7 +59,7 @@ private fun requireSmsFilterFields(element: JsonElement) {
 private val protectedKeys = listOf(
     "id", "enabled", "executionRevision", "createdAt", "lastTriggeredAt",
     "executionLeaseToken", "executionLeaseExpiresAt", "webhookUrl", "webhookHeaders",
-    "webhookBody", "jsonCommandSource", "calendarAccountName", "calendarAccountType",
+    "webhookBody", "jsonCommandSource", "termux", "calendarAccountName", "calendarAccountType",
     "calendarName", "phoneNumber", "smsRecipient", "smsSenderFilter",
 )
 

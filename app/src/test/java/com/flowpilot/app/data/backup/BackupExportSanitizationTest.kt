@@ -2,6 +2,7 @@ package com.flowpilot.app.data.backup
 
 import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
+import com.flowpilot.app.data.model.TermuxCommand
 import com.flowpilot.app.data.model.TriggerDefinition
 import com.flowpilot.app.data.model.TriggerDefinitions
 import com.flowpilot.app.data.model.TriggerEvent
@@ -41,6 +42,22 @@ class BackupExportSanitizationTest {
                 assertThat(json).doesNotContain(secret)
             }
         }
+    }
+
+    @Test
+    fun termuxFieldsAreStrippedFromPlainButIncludedInEncryptedBackups() {
+        val command = TermuxCommand("/private/script", "private-arg", "/private/workdir", background = false, command = "echo private-shell")
+        val rule = base.copy(actions = listOf(ActionType.RUN_TERMUX_COMMAND), termux = command)
+        for (json in exports(rule)) {
+            for (field in command.privateFields()) assertThat(json).doesNotContain(field)
+            val restored = BackupManager.parseImport(json).getOrThrow().single()
+            assertThat(restored.termux).isEqualTo(TermuxCommand(background = false))
+        }
+        val password = "password-123"
+        val encrypted = BackupManager.exportEncryptedToString(listOf(rule), password)
+        for (field in command.privateFields()) assertThat(encrypted).doesNotContain(field)
+        assertThat(BackupManager.parseEncryptedImport(encrypted, password).getOrThrow().single().termux)
+            .isEqualTo(command)
     }
 
     @Test

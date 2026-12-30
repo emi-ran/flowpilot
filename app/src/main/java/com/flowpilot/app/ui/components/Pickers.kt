@@ -91,7 +91,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
 import com.flowpilot.app.R
+import com.flowpilot.app.actions.TermuxPreferences
 import com.flowpilot.app.camera.hasCameraHardware
+import com.flowpilot.app.data.AutomationRepository
 import com.flowpilot.app.data.model.*
 import com.flowpilot.app.ui.util.labelRes
 import com.flowpilot.app.ui.util.descriptionRes
@@ -918,6 +920,14 @@ internal fun actionPickerGroups(context: Context): List<PickerCategoryGroup<Acti
                     keywords = listOf("copy", "clipboard", "paste", "text", "otp", "code", "panel", "pano", "kopyala"),
                 ),
                 PickerItem(
+                    value = ActionType.RUN_TERMUX_COMMAND,
+                    title = ActionType.RUN_TERMUX_COMMAND.label,
+                    subtitle = context.getString(ActionType.RUN_TERMUX_COMMAND.descriptionRes),
+                    icon = Icons.Default.Code,
+                    iconTint = Color(0xFF4DB6AC),
+                    keywords = listOf("termux", "script", "komut", "betik"),
+                ),
+                PickerItem(
                     value = ActionType.HTTP_WEBHOOK,
                     title = ActionType.HTTP_WEBHOOK.label,
                     subtitle = context.getString(ActionType.HTTP_WEBHOOK.descriptionRes),
@@ -1681,12 +1691,17 @@ fun ActionPicker(
     val context = LocalContext.current
     val allGroups = remember(context) { actionPickerGroups(context) }
 
-    val availableGroups = remember(unavailable, selected) {
+    val repository = remember(context) { AutomationRepository(context.applicationContext) }
+    val termux by repository.termuxPreferences.collectAsState(TermuxPreferences())
+    val termuxHint = stringResource(R.string.termux_enable_in_settings)
+
+    val availableGroups = remember(allGroups, unavailable, selected, termux.enabled) {
         // Timeout durations need no setup, so allowing one allows them all.
         val anyTimeout = ActionType.entries.any { it.name.startsWith("SCREEN_TIMEOUT_") && it !in unavailable }
         val hasCamera = context.hasCameraHardware()
         allGroups.mapNotNull { group ->
             val filteredItems = group.items.filter { item ->
+                if (item.value == ActionType.RUN_TERMUX_COMMAND) return@filter termux.enabled
                 if (item.value == ActionType.TAKE_PHOTO && !hasCamera && item.value != selected) return@filter false
                 item.value == selected || item.value !in unavailable ||
                     (anyTimeout && item.value.name.startsWith("SCREEN_TIMEOUT_"))
@@ -1699,6 +1714,7 @@ fun ActionPicker(
         title = stringResource(R.string.choose_action),
         searchPlaceholder = stringResource(R.string.search_actions_hint),
         groups = availableGroups,
+        searchNotice = { query -> termuxHint.takeIf { !termux.enabled && query.contains("termux", ignoreCase = true) } },
         isSelected = { it == selected },
         onSelect = select,
         onDismiss = onDismiss,
@@ -1775,6 +1791,7 @@ fun <T> ModernChoiceDialog(
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
     either: EitherChoice<T>? = null,
+    searchNotice: ((String) -> String?)? = null,
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
@@ -1860,6 +1877,9 @@ fun <T> ModernChoiceDialog(
 
                 Spacer(Modifier.height(8.dp))
 
+                searchNotice?.invoke(searchQuery)?.let { notice ->
+                    Text(notice, Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodyMedium)
+                }
                 if (filteredGroups.isEmpty()) {
                     Box(
                         modifier = Modifier

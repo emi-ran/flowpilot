@@ -5,7 +5,7 @@ import com.flowpilot.app.data.model.Automation
 /**
  * Single place that turns a rule's stored fields into executable [ActionParameters].
  *
- * Every user-facing text field is rendered exactly once, here. Executors receive already
+ * Template-enabled fields are rendered here. Executors receive already
  * rendered values and must never run the template engine again.
  *
  * TTS is strict: an unknown variable, a malformed expression, or an empty rendered result
@@ -27,12 +27,7 @@ object ActionParametersFactory {
         val tts = renderTts(rule, context)
         val jsonSource = JsonCommandToken.split(rule.jsonCommandSource)
         return ActionParameters(
-            jsonCommandSource = TemplateRenderer.render(
-                jsonSource.template,
-                context,
-                RenderMode.LENIENT,
-                jsonEscapeValues = !isWholePayloadVariable(jsonSource.template),
-            ),
+            jsonCommandSource = renderJsonCommandSource(jsonSource.template, context),
             jsonCommandToken = jsonSource.token,
             notificationTitle = render(rule.notificationTitle, context),
             notificationBody = render(rule.notificationBody, context),
@@ -90,6 +85,8 @@ object ActionParametersFactory {
             triggerNotificationKey = context.notificationKey.orEmpty(),
             triggerNotificationPackage = if (context.notificationKey.isNullOrBlank()) "" else context.values["notification.package"].orEmpty(),
             clipboardText = render(rule.clipboardText, context),
+            termux = rule.termux,
+            termuxArguments = TermuxArguments.resolve(rule.termux) { render(it, context) },
         )
     }
 
@@ -105,6 +102,15 @@ object ActionParametersFactory {
 
     private fun render(template: String, context: TemplateContext): String =
         TemplateRenderer.render(template, context, RenderMode.LENIENT)
+
+    private fun renderJsonCommandSource(template: String, context: TemplateContext): String {
+        if (!template.contains("\${") || JsonCommandParser.hasShellCommand(template)) return template
+        val wholePayload = isWholePayloadVariable(template)
+        val rendered = TemplateRenderer.render(template, context, RenderMode.LENIENT, jsonEscapeValues = !wholePayload)
+        // A whole message may supply authenticated JSON. Interpolated fragments cannot supply shell code.
+        if (!wholePayload && JsonCommandParser.hasShellCommand(rendered)) return ""
+        return rendered
+    }
 
     /** JSON-looking bodies get JSON-escaped values so variables cannot inject keys; other bodies are untouched. */
     private fun renderWebhookBody(body: String, context: TemplateContext): String {

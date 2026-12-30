@@ -65,6 +65,7 @@ internal fun ActionType.hasSettingsCard(): Boolean = when (this) {
     ActionType.SET_NOTIFICATION_VOLUME, ActionType.SET_ALARM_VOLUME, ActionType.MEDIA_PLAY, ActionType.MEDIA_PAUSE,
     ActionType.MEDIA_TOGGLE, ActionType.MEDIA_NEXT, ActionType.MEDIA_PREVIOUS, ActionType.MUSIC_SEARCH,
     ActionType.MUSIC_PLAY_LINK, ActionType.LAUNCH_APP, ActionType.OPEN_URL, ActionType.COPY_TO_CLIPBOARD,
+    ActionType.RUN_TERMUX_COMMAND,
     ActionType.CREATE_CALENDAR_EVENT, ActionType.CREATE_ALARM, ActionType.START_TIMER, ActionType.EXECUTE_JSON_COMMAND,
     ActionType.HTTP_WEBHOOK, ActionType.SPEAK_TEXT, ActionType.DIAL_NUMBER, ActionType.CALL_NUMBER,
     ActionType.SEND_SMS, ActionType.DRAFT_SMS, ActionType.SET_SCREEN_BRIGHTNESS, ActionType.DISMISS_NOTIFICATION,

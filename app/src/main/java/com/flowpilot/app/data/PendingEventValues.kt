@@ -181,6 +181,9 @@ data class PendingEventValues(
             for (action in actions) {
                 when (action) {
                     ActionType.EXECUTE_JSON_COMMAND -> add(JsonCommandToken.split(rule.jsonCommandSource).template)
+                    ActionType.RUN_TERMUX_COMMAND -> {
+                        if (rule.termux.usesAdvanced) add(rule.termux.arguments)
+                    }
                     ActionType.SHOW_NOTIFICATION -> {
                         add(rule.notificationTitle)
                         add(rule.notificationBody)

@@ -242,6 +242,10 @@ internal object ImportValidator {
             require(r.cooldownMinutes in 0..1440) { "Invalid cooldown" }
             require(listOf(r.webhookUrl, r.webhookHeaders, r.webhookBody, r.jsonCommandSource).none { SecretCipher.isEncrypted(it) }) { "Device-local secret references are not portable" }
             require(r.jsonCommandSource.length <= com.flowpilot.app.actions.TemplateRenderer.MAX_TEMPLATE_LENGTH) { "JSON command source too long" }
+            require(r.termux.privateFields().none(SecretCipher::isEncrypted)) { "Device-local secret references are not portable" }
+            require(r.termux.privateFields().all(String::isEmpty) || com.flowpilot.app.actions.TermuxArguments.isValid(r.termux)) {
+                "Invalid Termux command fields"
+            }
             when (r.triggerEvent) {
                 TriggerEvent.APP_OPENED, TriggerEvent.APP_CLOSED -> require(packageName.matches(r.appPackage)) { "Invalid trigger package" }
                 TriggerEvent.NOTIFICATION_RECEIVED -> require(r.notificationAppPackage.isBlank() || packageName.matches(r.notificationAppPackage)) { "Invalid notification package" }

@@ -24,6 +24,7 @@ High-priority reports include:
 
 - Exposure of webhook credentials, backup passwords, phone numbers, SMS content, or location data
 - Authentication, authorization, Android Keystore, backup, or import-validation bypasses
+- Unauthorized Termux execution or exposure of Termux paths and arguments
 - Unsafe privileged command execution through Shizuku
 - Unintended network transmission, telemetry, or persistent sensitive logging
 - Dependency or build-pipeline compromise

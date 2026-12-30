@@ -75,6 +75,7 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
     val rules by vm.automations.collectAsState()
     // Asked for only once a rule actually uses FlowPilot's camera.
     val cameraUsed = remember(rules) { rules.any { PermissionKind.CAMERA in requiredPermissions(it.rule) } }
+    val termuxUsed = remember(rules) { rules.any { PermissionKind.TERMUX in requiredPermissions(it.rule) } }
     var cameraGranted by remember { mutableStateOf(context.hasCameraRuntimePermissions()) }
 
     LaunchedEffect(Unit) {
@@ -138,6 +139,20 @@ fun PermissionsScreen(vm: AppViewModel, rule: Automation? = null, back: () -> Un
             // Two passes over the same cards: what the tapped rule needs first, everything else below.
             val cards: @Composable (Boolean) -> Unit = { forRule ->
                 fun show(kind: PermissionKind?) = (kind in required) == forRule
+                if (show(PermissionKind.TERMUX) && (forRule || termuxUsed)) {
+                    val termux = com.flowpilot.app.ui.components.rememberTermuxPermission()
+                    PermissionCard(
+                        title = stringResource(R.string.settings_termux_commands),
+                        desc = stringResource(termux.descriptionRes),
+                        granted = termux.granted,
+                        pillText = stringResource(
+                            if (termux.action == null) R.string.capability_unsupported
+                            else R.string.capability_permission_required
+                        ),
+                        actionText = stringResource(termux.actionRes),
+                        action = termux.action,
+                    )
+                }
                 if (show(PermissionKind.USAGE)) {
                     PermissionCard(stringResource(R.string.perms_usage_title), stringResource(R.string.perms_usage_desc), usage) {
                         context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))

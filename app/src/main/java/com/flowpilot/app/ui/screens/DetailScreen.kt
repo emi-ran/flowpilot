@@ -252,6 +252,7 @@ private fun DetailEditor(
     var smsRecipient by remember(initialRule.id) { mutableStateOf(initialRule.smsRecipient) }
     var smsMessage by remember(initialRule.id) { mutableStateOf(initialRule.smsMessage) }
     var clipboardText by remember(initialRule.id) { mutableStateOf(initialRule.clipboardText) }
+    var termux by remember(initialRule.id) { mutableStateOf(initialRule.termux) }
     var geofenceName by remember(initialRule.id) { mutableStateOf(initialRule.geofenceName) }
     var geofenceLatitude by remember(initialRule.id) { mutableStateOf(initialRule.geofenceLatitude) }
     var geofenceLongitude by remember(initialRule.id) { mutableStateOf(initialRule.geofenceLongitude) }
@@ -316,6 +317,7 @@ private fun DetailEditor(
                                     ActionType.DRAFT_SMS in allActions && smsRecipient.isBlank() && smsMessage.isBlank() -> ActionType.DRAFT_SMS
                                     ActionType.DISMISS_NOTIFICATION in allActions && triggerItems.none { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED } -> ActionType.DISMISS_NOTIFICATION
                                     ActionType.COPY_TO_CLIPBOARD in allActions && com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) != null -> ActionType.COPY_TO_CLIPBOARD
+                                    ActionType.RUN_TERMUX_COMMAND in allActions && !com.flowpilot.app.actions.TermuxArguments.isValid(termux) -> ActionType.RUN_TERMUX_COMMAND
                                     else -> null
                                 }
     val actionValidationMessage = when (invalidAction) {
@@ -331,6 +333,11 @@ private fun DetailEditor(
                                     ActionType.SEND_SMS, ActionType.DRAFT_SMS -> R.string.validation_action_sms
                                     ActionType.DISMISS_NOTIFICATION -> R.string.validation_action_dismiss_notification
                                     ActionType.COPY_TO_CLIPBOARD -> R.string.validation_action_clipboard
+                                    ActionType.RUN_TERMUX_COMMAND -> when {
+                                        termux.usesAdvanced -> R.string.validation_action_termux
+                                        termux.command.isBlank() -> R.string.validation_termux_command_missing
+                                        else -> R.string.validation_termux_command_invalid
+                                    }
                                     else -> R.string.validation_action_generic
                                 }
 
@@ -419,6 +426,7 @@ private fun DetailEditor(
         smsRecipient = smsRecipient.trim(),
         smsMessage = smsMessage,
         clipboardText = clipboardText,
+        termux = termux,
         lightLux = lightLux,
         shakeThreshold = shakeThreshold,
         tapStrength = tapStrength,
@@ -607,6 +615,7 @@ private fun DetailEditor(
                             (ActionType.DRAFT_SMS !in allActions || (smsRecipient.trim().isNotEmpty() || smsMessage.trim().isNotEmpty())) &&
                             (ActionType.DISMISS_NOTIFICATION !in allActions || triggerItems.any { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED }) &&
                             (ActionType.COPY_TO_CLIPBOARD !in allActions || com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) == null) &&
+                            (ActionType.RUN_TERMUX_COMMAND !in allActions || com.flowpilot.app.actions.TermuxArguments.isValid(termux)) &&
                             actions.isNotEmpty()
                         if (!valid) {
                             if (triggerItems.isEmpty() || triggerItems.any { !it.isValidTriggerDefinition() }) {
@@ -1011,6 +1020,8 @@ private fun DetailEditor(
                             onSmsMessageChange = { smsMessage = it },
                             clipboardText = clipboardText,
                             onClipboardTextChange = { clipboardText = it },
+                            termux = termux,
+                            onTermuxChange = { termux = it },
                         )
             }
             DoSection(

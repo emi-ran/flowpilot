@@ -251,6 +251,7 @@ fun CreateScreen(
     var smsRecipient by remember { mutableStateOf("") }
     var smsMessage by remember { mutableStateOf("") }
     var clipboardText by remember { mutableStateOf("") }
+    var termux by remember { mutableStateOf(com.flowpilot.app.data.model.TermuxCommand()) }
     var geofenceName by remember { mutableStateOf("") }
     var geofenceLatitude by remember { mutableStateOf(0.0) }
     var geofenceLongitude by remember { mutableStateOf(0.0) }
@@ -312,6 +313,7 @@ fun CreateScreen(
                                     ActionType.DRAFT_SMS in allActions && smsRecipient.isBlank() && smsMessage.isBlank() -> ActionType.DRAFT_SMS
                                     ActionType.DISMISS_NOTIFICATION in allActions && triggerItems.none { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED } -> ActionType.DISMISS_NOTIFICATION
                                     ActionType.COPY_TO_CLIPBOARD in allActions && com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) != null -> ActionType.COPY_TO_CLIPBOARD
+                                    ActionType.RUN_TERMUX_COMMAND in allActions && !com.flowpilot.app.actions.TermuxArguments.isValid(termux) -> ActionType.RUN_TERMUX_COMMAND
                                     else -> null
                                 }
     val actionValidationMessage = when (invalidAction) {
@@ -327,6 +329,11 @@ fun CreateScreen(
                                     ActionType.SEND_SMS, ActionType.DRAFT_SMS -> R.string.validation_action_sms
                                     ActionType.DISMISS_NOTIFICATION -> R.string.validation_action_dismiss_notification
                                     ActionType.COPY_TO_CLIPBOARD -> R.string.validation_action_clipboard
+                                    ActionType.RUN_TERMUX_COMMAND -> when {
+                                        termux.usesAdvanced -> R.string.validation_action_termux
+                                        termux.command.isBlank() -> R.string.validation_termux_command_missing
+                                        else -> R.string.validation_termux_command_invalid
+                                    }
                                     else -> R.string.validation_action_generic
                                 }
 
@@ -366,6 +373,7 @@ fun CreateScreen(
         smsRecipient = t.smsRecipient
         smsMessage = t.smsMessage
         clipboardText = t.clipboardText
+        termux = t.termux
         geofenceName = t.geofenceName
         geofenceLatitude = t.geofenceLatitude
         geofenceLongitude = t.geofenceLongitude
@@ -671,6 +679,7 @@ fun CreateScreen(
                         smsRecipient = smsRecipient.trim(),
                         smsMessage = smsMessage,
                         clipboardText = clipboardText,
+                        termux = termux,
                         lightLux = lightLux,
                         shakeThreshold = shakeThreshold,
                         tapStrength = tapStrength,
@@ -770,6 +779,7 @@ fun CreateScreen(
         smsRecipient = smsRecipient.trim(),
         smsMessage = smsMessage,
         clipboardText = clipboardText,
+        termux = termux,
         screenBrightnessPercent = screenBrightnessPercent,
         forceStopPackage = forceStopPackage,
         forceStopAppName = forceStopAppName,
@@ -818,6 +828,7 @@ fun CreateScreen(
                             (ActionType.DRAFT_SMS !in allActions || (smsRecipient.trim().isNotEmpty() || smsMessage.trim().isNotEmpty())) &&
                             (ActionType.DISMISS_NOTIFICATION !in allActions || triggerItems.any { it.event == com.flowpilot.app.data.model.TriggerEvent.NOTIFICATION_RECEIVED }) &&
                             (ActionType.COPY_TO_CLIPBOARD !in allActions || com.flowpilot.app.actions.ClipboardExecutor.validationReason(clipboardText) == null) &&
+                            (ActionType.RUN_TERMUX_COMMAND !in allActions || com.flowpilot.app.actions.TermuxArguments.isValid(termux)) &&
                             actions.isNotEmpty()
                         if (!valid) {
                             if (triggerItems.isEmpty() || triggerItems.any { !it.isValidTriggerDefinition() }) {
@@ -973,6 +984,7 @@ fun CreateScreen(
                                 smsRecipient = smsRecipient.trim(),
                                 smsMessage = smsMessage,
                                 clipboardText = clipboardText,
+                                termux = termux,
                                 lightLux = lightLux,
                                 shakeThreshold = shakeThreshold,
                                 tapStrength = tapStrength,
@@ -1374,6 +1386,8 @@ fun CreateScreen(
                             onSmsMessageChange = { smsMessage = it },
                             clipboardText = clipboardText,
                             onClipboardTextChange = { clipboardText = it },
+                            termux = termux,
+                            onTermuxChange = { termux = it },
                         )
             }
             DoSection(

@@ -2,6 +2,7 @@ package com.flowpilot.app.data.security
 
 import com.flowpilot.app.data.model.ActionType
 import com.flowpilot.app.data.model.Automation
+import com.flowpilot.app.data.model.TermuxCommand
 import com.flowpilot.app.data.model.TriggerEvent
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
@@ -26,6 +27,17 @@ class SecretCipherTest {
     @After
     fun tearDown() {
         SecretCipher.secretKeyProvider = null
+    }
+
+    @Test
+    fun automationEncryptsAllTermuxCommandFields() {
+        val command = TermuxCommand("/private/script", "private-arg\nsecond arg", "/private/workdir", command = "echo private-shell")
+        val rule = Automation(id = "termux", name = "Termux", createdAt = 1L, termux = command)
+
+        val encrypted = rule.withEncryptedSecrets()
+        assertThat(encrypted.termux.privateFields().all(SecretCipher::isEncrypted)).isTrue()
+        assertThat(encrypted.withDecryptedSecrets().termux).isEqualTo(command)
+        assertThat(encrypted.withDecryptedSecretsStrict().termux).isEqualTo(command)
     }
 
     @Test
