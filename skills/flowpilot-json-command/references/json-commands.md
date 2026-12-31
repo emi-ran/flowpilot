@@ -1,8 +1,8 @@
 # JSON commands (2.4.0+)
 
-## Version check: what needs FlowPilot 2.7.0
+## Version check: what needs FlowPilot 2.7.0 or 2.8.0
 
-This file follows `main`; the current release is 2.7.0, but older versions also link here. Ask which version the user runs if it is unclear. On 2.6.0 or older do not use any of the following, because it rejects the whole command:
+This file follows `main`; the current release is 2.8.0, but older versions also link here. Ask which version the user runs if it is unclear. `RUN_TERMUX_COMMAND` needs 2.8.0 or newer. On 2.6.0 or older also do not use any of the following, because it rejects the whole command:
 
 - Actions: `BLUETOOTH_TOGGLE`, `NFC_TOGGLE`, `BATTERY_SAVER_TOGGLE`, `DARK_THEME_TOGGLE`, `AUTO_ROTATE_TOGGLE`, `DND_TOGGLE`, `MOBILE_DATA_TOGGLE`, `WIFI_TOGGLE`, `AIRPLANE_MODE_TOGGLE`, `HOTSPOT_TOGGLE`, `AUTO_BRIGHTNESS_TOGGLE`, `LOCATION_TOGGLE` and `TAKE_PHOTO` (`TORCH_TOGGLE` and `MEDIA_TOGGLE` already work in 2.6.0).
 - Triggers: `MOBILE_NETWORK_TYPE_CHANGED`, `BACK_DOUBLE_TAP`.
@@ -23,11 +23,17 @@ The **Run JSON command** action renders its configured source template once, the
 
 ## Envelope and limits
 
+In the 2.8.0+ editor, fill the optional **Token** field or tap **Generate token**. **Copy example command** copies a one-line flashlight toggle with the configured token. Once the rule is active, send the example as a message through the rule's chosen source. Keep that channel private because anyone who can read its messages can see the token.
+
+The **Control phone with ntfy** preset starts with the ntfy app on the notification trigger, reads `${notification.text}`, and generates a new token each time you apply it. Install the ntfy app and subscribe to a hard-to-guess topic, then send the example to that topic. You can change the source app in the trigger editor.
+
+The editor stores the token as the same encrypted `@token=` first line described below and shows the rest separately as the command source. Older editors use the first-line syntax directly. The 4,000-character source limit includes this line, and the rule still needs a nonblank command source.
+
 ```json
 {"version":1,"id":"request-42","action":"TORCH_ON","params":{}}
 ```
 
-Only `version`, `id`, `action`, `params`, and optional `token` are allowed at the root. `token` is a string of at most 128 characters; when the raw rule source **starts at index 0** with a line `@token=SECRET` (no leading whitespace; value trimmed up to the first `\r`/`\n`), the command is rejected (`unauthorized`, with `id` retained) unless `token` equals `SECRET` (constant-time SHA-256 comparison). If the secret after `@token=` is blank or the line is absent, token checking is skipped. `version` is required and must be the JSON number written exactly `1` (not `1.0`, `1e0`, or a string). `id` is optional: if present it is a nonblank string of at most 128 UTF-16 code units. `action` is a required case-sensitive string; `params` is a required object. Input is limited to 16,384 UTF-16 code units before parsing and each string value in `params` to 4,096 UTF-16 code units (for `CREATE_RULE`, `ImportValidator` enforces a 64 KiB `MAX_STRING` bound inside `params.rule`). Unknown keys, types, actions, versions, missing fields and malformed JSON fail rather than being ignored. Duplicate keys also fail, except in a `CREATE_RULE` command: it is read with `kotlinx.serialization`, where a repeated key (at the root or inside `params.rule`) is accepted silently and the last value wins. Never send duplicate keys. Arrays are accepted only for alarm `days` and fields inside `CREATE_RULE.params.rule`; nested objects are accepted only inside `CREATE_RULE.params.rule`. Booleans (`true`/`false`) are accepted for boolean parameters such as `PLAY_SOUND.stopOnUnlock` and `SET_RULE_ENABLED.enabled`. There is no arbitrary intent or shell action. `EXECUTE_JSON_COMMAND` is explicitly rejected to prevent recursive JSON execution.
+Only `version`, `id`, `action`, `params`, and optional `token` are allowed at the root. `token` is a string of at most 128 characters; when the raw rule source **starts at index 0** with a line `@token=SECRET` (no leading whitespace; value trimmed up to the first `\r`/`\n`), the command is rejected (`unauthorized`, with `id` retained) unless `token` equals `SECRET` (constant-time SHA-256 comparison). If the secret after `@token=` is blank or the line is absent, token checking is skipped. `version` is required and must be the JSON number written exactly `1` (not `1.0`, `1e0`, or a string). `id` is optional: if present it is a nonblank string of at most 128 UTF-16 code units. `action` is a required case-sensitive string; `params` is a required object. Input is limited to 16,384 UTF-16 code units before parsing and each string value in `params` to 4,096 UTF-16 code units (for `CREATE_RULE`, `ImportValidator` enforces a 64 KiB `MAX_STRING` bound inside `params.rule`). Unknown keys, types, actions, versions, missing fields and malformed JSON fail rather than being ignored. Duplicate keys also fail, except in a `CREATE_RULE` command: it is read with `kotlinx.serialization`, where a repeated key (at the root or inside `params.rule`) is accepted silently and the last value wins. Never send duplicate keys. Arrays are accepted only for alarm `days` and fields inside `CREATE_RULE.params.rule`; nested objects are accepted only inside `CREATE_RULE.params.rule`. Booleans (`true`/`false`) are accepted for boolean parameters such as `PLAY_SOUND.stopOnUnlock` and `SET_RULE_ENABLED.enabled`. Termux uses its dedicated command action. Arbitrary Android intents are unsupported. `EXECUTE_JSON_COMMAND` is explicitly rejected to prevent recursive JSON execution.
 
 ## Actions and parameters
 
@@ -96,6 +102,10 @@ For a device-specific, partial inventory of observed voice names, see the [Xiaom
 
 
 Webhook methods, after trimming and uppercasing, are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`; a nonempty body is permitted only for `POST`, `PUT` or `PATCH`. `headers` is a string of newline-separated `Name: value` lines, not a JSON object; blank and `#` comment lines are allowed. Header syntax and forbidden transport headers are validated. The HTTPS destination is subject to the executor's address safety checks, TLS verification and no redirects; an HTTP 2xx response indicates request success, not downstream delivery. JSON string bounds also apply to URL, headers and body.
+
+## Termux commands (2.8.0+)
+
+`RUN_TERMUX_COMMAND` accepts either `command` (literal shell text run by Bash in Termux’s home directory) or `path` (an executable, with optional `arguments` and `workingDirectory`). Both forms accept `background` (boolean, default `true`). Advanced arguments use one argument per line. Use absolute, `~/` or `$PREFIX/` paths. A JSON message can supply the whole command. Inline JSON containing a shell command is passed through unchanged, including shell variables, and FlowPilot variables cannot assemble shell code from message fragments. Message delivery requires both Termux settings and the receiving rule's matching nonblank token. Commands that enable rules with Termux in either branch have the same requirement, including scheduled re-enablement. Rules with a JSON relay and no Termux action require a matching token when both switches are on. `CREATE_RULE` always creates the rule disabled and can set `termux` to the same fields. To store both modes in a rule, set `termux.advanced` to `true` for executable mode or `false` for shell mode. FlowPilot variables are supported in rule-configured Advanced arguments. Plain exports omit command fields, and results expose only status and an available exit code.
 
 ## Variables and rule control
 
@@ -202,7 +212,7 @@ The calendar selector shows display names and may show an account label or accou
 
 For a notification rule, grant notification access, choose the source app, and set the JSON action's source to `${notification.text}` or `${notification.bigText}`. Title and message filters can independently use case-insensitive contains or exact matching; configured app, title and message filters combine with AND. The message filter matches either text or bigText separately. For example, app ntfy + exact title `myotodelitimci` + message contains `playmusic` matches only when all enabled filters match; choose a source/template that resolves to the full JSON object, not just `playmusic`. Legacy keyword rules retain their title OR text OR bigText matching semantics. Filters restrict routing; they do **not** authenticate the sender.
 
-For SMS, grant receive permission, configure the sender/filter, and use `${sms.body}`. Treat SMS and notification content as untrusted: anyone able to send matching content may cause the configured action. There is no mandatory signature, pairing, or dedicated ntfy integration. Use trusted sources and restrictive filters, avoid loops, and do not include secrets in commands or examples. Android/OEM background restrictions, notification truncation and availability, rule conditions and cooldown can prevent delivery or execution.
+For SMS, grant receive permission, configure the sender/filter, and use `${sms.body}`. Use a token, trusted sources and restrictive filters to limit who can run commands. Send tokens through a private channel and use placeholders in shared examples. Avoid loops. Android/OEM background restrictions, notification truncation and availability, rule conditions and cooldown can prevent delivery or execution.
 
 Following actions in the same run can use `${command.success}`, `${command.status}`, `${command.message}`, `${command.id}`, `${command.result}`. Values are transient strings, scoped to this run; the last JSON action replaces the previous outcome. `command.result` currently equals `command.message`, not a structured result. An absent ID is empty; an invalid command has an empty ID even if it contained one. Status/message pairs are:
 

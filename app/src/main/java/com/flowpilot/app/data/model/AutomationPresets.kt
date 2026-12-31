@@ -367,6 +367,7 @@ object AutomationPresets {
                     TriggerDefinition.Notification(
                         notificationAppPackage = "io.heckel.ntfy",
                         notificationAppName = "ntfy",
+                        notificationMessageFilter = "\"token\"",
                     ),
                 ),
                 listOf(ActionType.EXECUTE_JSON_COMMAND),

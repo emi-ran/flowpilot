@@ -5,6 +5,7 @@ import com.flowpilot.app.data.backup.ImportValidator
 import com.flowpilot.app.engine.FlipOrientation
 import com.flowpilot.app.engine.LiveSystemState
 import com.flowpilot.app.engine.RuleEvaluator
+import com.flowpilot.app.engine.TransientNotificationEvent
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -83,7 +84,13 @@ class AutomationPresetsTest {
 
         val first = preset.instantiate()
         assertEquals(
-            listOf(TriggerDefinition.Notification(notificationAppPackage = "io.heckel.ntfy", notificationAppName = "ntfy")),
+            listOf(
+                TriggerDefinition.Notification(
+                    notificationAppPackage = "io.heckel.ntfy",
+                    notificationAppName = "ntfy",
+                    notificationMessageFilter = "\"token\"",
+                ),
+            ),
             first.normalizedTriggers(),
         )
         assertEquals(listOf(ActionType.EXECUTE_JSON_COMMAND), first.effectiveActions)
@@ -96,6 +103,27 @@ class AutomationPresetsTest {
         assertNotEquals(firstToken, secondToken)
         assertEquals(template, preset.template.jsonCommandSource)
         assertEquals("", preset("rotate_video").instantiate().jsonCommandSource)
+    }
+
+    @Test
+    fun ntfyPresetMatchesCommandAndSkipsSubscriptionStatus() {
+        val rule = preset("ntfy_control").instantiate().copy(enabled = true)
+        val status = TransientNotificationEvent(
+            packageName = "io.heckel.ntfy",
+            postTime = 1L,
+            key = "status",
+            title = "Listening for incoming notifications",
+            text = "Subscribed to phone-control topic",
+        )
+        val (token, _) = JsonCommandToken.split(rule.jsonCommandSource)
+        val command = status.copy(
+            key = "command",
+            title = "phone-control",
+            text = """{"version":1,"token" : "$token","action":"TORCH_TOGGLE","params":{}}""",
+        )
+
+        assertTrue(RuleEvaluator.evaluateNotification(listOf(rule), status).isEmpty())
+        assertEquals(1, RuleEvaluator.evaluateNotification(listOf(rule), command).size)
     }
 
     @Test

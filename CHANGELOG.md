@@ -4,8 +4,10 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-31
+
 ### Added
-- Enter commands as you would in Termux, or use Advanced mode to specify an executable and its arguments. Enable the action under Settings → Advanced. Running it from messages requires a separate setting and a matching rule token.
+- **Run Termux command** action. Enter commands as you would in Termux, or use Advanced mode to specify an executable and its arguments. Enable the action under Settings → Advanced. Running it from messages requires a separate setting and a matching rule token.
 - **Control phone with ntfy** preset uses the ntfy app's notification text, generates a fresh token each time it is applied, and lets you change the source app.
 
 ### Changed
