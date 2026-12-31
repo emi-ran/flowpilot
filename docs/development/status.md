@@ -3,7 +3,8 @@
 Last updated: 2026-12-24
 
 ## Build state
-- Unreleased JSON command editor and ntfy preset. Create and Detail show a separate token field and copy an example flashlight command. The ntfy preset preselects the app and generates a new token on every application. The source keeps its existing encrypted format. Unit tests pass; device verification is pending.
+- JSON command editor and ntfy preset (`2.8.0`). Create and Detail show a separate token field and copy an example flashlight command. The ntfy preset preselects the app and generates a new token on every application. The source keeps its existing encrypted format. Unit tests pass; device verification is pending.
+- `2.8.0` (version code 14) release prepared on `2026-12-31`: Termux command action, token field and ntfy preset, screen-off schedule alarms and run-history detail (PRs #124-#133); see `CHANGELOG.md`. Updating a 2.7.0 install, waiting rules and schedules in deep sleep or after reboot were not verified on a device.
 - `2.7.0` (version code 13) release prepared on `2026-12-24`: simpler rule editor, double tap on back, take photo, toggle actions, mobile network type trigger and lower idle CPU use (PRs #121-#123); see `CHANGELOG.md`. Screen-off waiting, photo results and most presets were not verified on a device.
 - `2.6.0` (version code 12) release prepared on `2026-12-22`: rule tiles, wait/if-else flows and fixes (PRs #114-#119); see `CHANGELOG.md`.
 - Keyless place search keeps provider names and coordinates together. Unit coverage includes address-only results, duplicate matches, preview feature IDs and existing rule persistence. Physical upgrade testing requires an APK signed by the original publisher.
