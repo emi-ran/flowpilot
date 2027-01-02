@@ -83,7 +83,8 @@ sealed class JsonRuleImportOutcome {
 }
 
 /** Accepts a CREATE_RULE command or a bare rule object; either way the rule arrives turned off. */
-internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, JsonRuleImportOutcome.Reason?> {
+internal fun parseCreateRuleJsonForImport(input: String): Pair<Automation?, JsonRuleImportOutcome.Reason?> {
+    val rawJson = stripCodeFence(input)
     val bare = JsonCommandParser.parseBareRule(rawJson.trim())
     // A placeholder stands for a value the export removed, so it must not be stored as one.
     if (bare is JsonCommandParser.Result.CreateRule && BackupManager.REDACTED_PLACEHOLDER in rawJson) {
@@ -102,6 +103,21 @@ internal fun parseCreateRuleJsonForImport(rawJson: String): Pair<Automation?, Js
         }
     }
 }
+
+/**
+ * AI answers often wrap JSON in a Markdown code fence. Removes one fence around the whole input and
+ * leaves everything else unchanged. Only the in-app import uses this, never external commands.
+ */
+private fun stripCodeFence(input: String): String {
+    val lines = input.trim().lines()
+    if (lines.size < 2 || !OPENING_FENCE.matches(lines.first()) || lines.last().trim() != "```") return input
+    val body = lines.subList(1, lines.lastIndex)
+    // A fence line inside means several blocks with other text between them.
+    if (body.any { it.trimStart().startsWith("```") }) return input
+    return body.joinToString("\n")
+}
+
+private val OPENING_FENCE = Regex("```[ \\t]*[A-Za-z0-9_+-]*[ \\t]*")
 
 /** The command reader rejects arrays and nesting, so well-formed JSON of another shape is not a syntax error. */
 private fun unreadableImportReason(rawJson: String): JsonRuleImportOutcome.Reason {

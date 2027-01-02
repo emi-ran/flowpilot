@@ -50,6 +50,27 @@ class ImportRuleFromJsonTest {
             .isEqualTo(JsonRuleImportOutcome.Reason.INVALID_PARAMETERS)
     }
 
+    @Test fun oneSurroundingCodeFenceIsRemoved() {
+        val exported = BackupManager.exportSingleToString(sampleRule)
+        listOf("```json\n$exported\n```", "\n  ```\r\n$exported\r\n```  \n", "``` JSON \n$exported\n```").forEach {
+            val (rule, reason) = parseCreateRuleJsonForImport(it)
+            assertThat(reason).isNull()
+            assertThat(rule!!.name).isEqualTo("Imported rule")
+        }
+    }
+
+    @Test fun jsonIsNotExtractedFromSurroundingText() {
+        val block = "```json\n${BackupManager.exportSingleToString(sampleRule)}\n```"
+        listOf("Here is your rule:\n$block", "$block\nEnjoy", "$block\nor\n$block", "```json\n$block\n```", "```json\n{}").forEach {
+            assertThat(parseCreateRuleJsonForImport(it).first).isNull()
+        }
+    }
+
+    @Test fun externalCommandParserStillRejectsACodeFence() {
+        val fenced = "```json\n{\"version\":1,\"action\":\"TORCH_ON\",\"params\":{}}\n```"
+        assertThat(JsonCommandParser.parse(fenced)).isInstanceOf(JsonCommandParser.Result.Error::class.java)
+    }
+
     @Test fun externalCommandParserStillRejectsABareRule() {
         val parsed = JsonCommandParser.parse(BackupManager.exportSingleToString(sampleRule))
         assertThat(parsed).isInstanceOf(JsonCommandParser.Result.Error::class.java)

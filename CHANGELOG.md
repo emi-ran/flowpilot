@@ -4,6 +4,10 @@ All notable FlowPilot changes are documented here.
 
 ## [Unreleased]
 
+### Added
+- **Import JSON** can fill its text field from a `.json` file picked from device storage; you still review it and confirm, with the same checks and size limit as pasted text.
+- **Import JSON** accepts pasted or picked text wrapped in a single Markdown code fence, as AI answers often are. Commands from notifications, SMS and other external sources are unchanged.
+
 ## [2.8.0] - 2026-12-31
 
 ### Added
