@@ -560,6 +560,7 @@ private fun EmptyState(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RuleCard(
     item: AutomationUI,
@@ -770,14 +771,19 @@ private fun RuleCard(
                     )
                 }
 
-                Row(
+                FlowRow(
                     modifier = Modifier.padding(top = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    CapabilityPill(item.capability, onClick = onPermission)
+                    CapabilityPill(
+                        item.capability,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                        onClick = onPermission,
+                    )
                     if (item.rule.effectiveCooldownMinutes > 0) {
                         Surface(
+                            modifier = Modifier.align(Alignment.CenterVertically),
                             shape = RoundedCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                         ) {

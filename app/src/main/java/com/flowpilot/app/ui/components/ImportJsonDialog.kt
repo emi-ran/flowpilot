@@ -3,6 +3,9 @@ package com.flowpilot.app.ui.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -28,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,7 +41,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.flowpilot.app.R
+import com.flowpilot.app.actions.JsonImportFile
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 const val FLOWPILOT_JSON_GUIDE_URL =
     "https://raw.githubusercontent.com/emi-ran/flowpilot/main/skills/flowpilot-json-command/references/json-commands.md"
@@ -58,6 +67,36 @@ fun ImportJsonDialog(
     val taskPlaceholder = stringResource(R.string.import_json_ai_prompt_placeholder)
     var rawJson by rememberSaveable { mutableStateOf("") }
     var promptCopied by remember { mutableStateOf(false) }
+    var readingFile by remember { mutableStateOf(false) }
+    var fileError by rememberSaveable { mutableStateOf<Int?>(null) }
+    val scope = rememberCoroutineScope()
+    val shownError = fileError?.let { stringResource(it) } ?: errorMessage
+
+    // The picked text only fills the field; the user reviews it and imports it like pasted input.
+    fun readFile(uri: Uri?) {
+        if (uri == null) return
+        readingFile = true
+        fileError = null
+        onErrorDismissed()
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openInputStream(uri)?.use { JsonImportFile.read(it) }
+                        ?: JsonImportFile.Result.Unreadable
+                } catch (_: Exception) {
+                    JsonImportFile.Result.Unreadable
+                }
+            }
+            when (result) {
+                is JsonImportFile.Result.Text -> rawJson = result.content
+                JsonImportFile.Result.TooLarge -> fileError = R.string.import_json_error_too_large
+                JsonImportFile.Result.Unreadable -> fileError = R.string.import_json_error_file_unreadable
+            }
+            readingFile = false
+        }
+    }
+    val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument(), ::readFile)
+    val legacyFilePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent(), ::readFile)
 
     LaunchedEffect(promptCopied) {
         if (promptCopied) {
@@ -115,10 +154,38 @@ fun ImportJsonDialog(
                         ),
                     )
                 }
+                OutlinedButton(
+                    onClick = {
+                        // Any type: many file managers do not report .json files as application/json.
+                        try {
+                            filePicker.launch(arrayOf("*/*"))
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            try {
+                                legacyFilePicker.launch("*/*")
+                            } catch (_: Exception) {
+                                fileError = R.string.backup_picker_missing
+                            }
+                        } catch (_: Exception) {
+                            fileError = R.string.backup_picker_missing
+                        }
+                    },
+                    enabled = !isSubmitting && !readingFile,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FolderOpen,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.import_json_choose_file_btn))
+                }
                 OutlinedTextField(
                     value = rawJson,
                     onValueChange = {
                         rawJson = it
+                        fileError = null
                         if (!errorMessage.isNullOrBlank()) onErrorDismissed()
                     },
                     label = { Text(stringResource(R.string.import_json_field_label)) },
@@ -126,15 +193,15 @@ fun ImportJsonDialog(
                     textStyle = MaterialTheme.typography.bodySmall.copy(
                         fontFamily = FontFamily.Monospace,
                     ),
-                    isError = !errorMessage.isNullOrBlank(),
-                    enabled = !isSubmitting,
+                    isError = !shownError.isNullOrBlank(),
+                    enabled = !isSubmitting && !readingFile,
                     minLines = 6,
                     maxLines = 10,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (!errorMessage.isNullOrBlank()) {
+                if (!shownError.isNullOrBlank()) {
                     Text(
-                        text = errorMessage,
+                        text = shownError,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -144,7 +211,7 @@ fun ImportJsonDialog(
         confirmButton = {
             Button(
                 onClick = { onImport(rawJson) },
-                enabled = rawJson.isNotBlank() && !isSubmitting,
+                enabled = rawJson.isNotBlank() && !isSubmitting && !readingFile,
                 shape = RoundedCornerShape(12.dp),
             ) {
                 Text(stringResource(R.string.import_json_create_btn))

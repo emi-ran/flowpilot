@@ -1605,6 +1605,7 @@
     <string name="import_json_ai_prompt_placeholder">&lt;describe what you want&gt;</string>
     <string name="import_json_field_label">Write or paste your JSON rule</string>
     <string name="import_json_field_placeholder">Paste FlowPilot JSON here…</string>
+    <string name="import_json_choose_file_btn">Choose JSON file</string>
     <string name="import_json_create_btn">Create</string>
     <string name="import_json_error_invalid_json">Invalid JSON format. Check brackets, quotes, and commas.</string>
     <string name="import_json_error_too_large">JSON input is too large to import.</string>
@@ -1616,6 +1617,7 @@
     <string name="import_json_error_invalid_parameters">One or more rule parameters are missing or invalid.</string>
     <string name="import_json_error_max_rules">You have reached the maximum number of rules.</string>
     <string name="import_json_error_unknown">Could not import rule from this JSON.</string>
+    <string name="import_json_error_file_unreadable">Could not read this file. Choose a UTF-8 text file.</string>
     <string name="import_json_created_snackbar">Rule imported (disabled)</string>
     <string name="sms_placeholder_equals">e.g. WHEREAREYOU</string>
     <string name="sms_placeholder_starts_with">e.g. CODE:</string>
